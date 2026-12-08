@@ -14,6 +14,11 @@
   <img src="assets/hero-render.png" alt="Project MK-VI V3.3 纯粹黑武士六轴机械臂 CAD 渲染图" width="100%">
 </p>
 
+<p align="center">
+  <img src="assets/grasp-demo.gif" alt="MK-VI V3.3 数字孪生抓取堆叠与目标投递演示" width="100%">
+  <br><sub><em>WebGL2 数字孪生 + 刚体物理沙盒实录：真实 STL 机械臂抓取铝块 (85g) 叠放至木块 (35g) 上方，并抓取铁块 (180g) 精准投递至目标圆环。</em></sub>
+</p>
+
 > [!NOTE]
 > **项目当前进度（`V3.3`）：** 全套 11 件水密 `.stl` 打印件、基于官方 ST-3215 双凸台图纸的 10 姿态与 7 舵机滑入扫掠零干涉验证（`0.0000 mm³`），以及 FastAPI + WebGL2 数字孪生控制台、刚体物理沙盒与单元测试均已验证完成。实体打印装机与真机测试正在推进中，实拍照片与动作演示将在 **`v3.4`** 补充——欢迎提前复刻并在 [Build Showcase](../../issues/new?template=build_showcase.md) 反馈实测体验！
 
@@ -39,12 +44,6 @@
 <p align="center">
   <img src="assets/console-preview.png" alt="MK-VI V3.3 WebGL2 数字孪生控制台" width="49%">
   <img src="assets/xray-inspector.png" alt="MK-VI V3.3 3D X-Ray 结构核验图解" width="49%">
-</p>
-
-### 物理仿真演示（真实 STL 抓取、叠放与靶心投递）
-
-<p align="center">
-  <img src="assets/grasp-demo.gif" alt="MK-VI V3.3 数字孪生抓取堆叠与目标投递演示" width="90%">
 </p>
 
 ---

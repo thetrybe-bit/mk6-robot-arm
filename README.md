@@ -14,6 +14,11 @@
   <img src="assets/hero-render.png" alt="Project MK-VI V3.3 Pure Black Knight 6-DOF Robot Arm CAD Render" width="100%">
 </p>
 
+<p align="center">
+  <img src="assets/grasp-demo.gif" alt="MK-VI V3.3 Digital Twin Grasp, Stack, and Target Delivery Demo" width="100%">
+  <br><sub><em>Live WebGL2 Digital Twin + Rigid-Body Physics Sandbox: grasping, stacking (85g aluminum on 35g wood), and delivering (180g steel) into the target zone.</em></sub>
+</p>
+
 > [!NOTE]
 > **Project Status (`V3.3`):** All 11 watertight `.stl` parts, the official ST-3215 dual-boss CAD clearances (`0.0000 mm³` interference across 10 poses and 7 servo insertion sweeps), and the complete FastAPI + WebGL2 Digital Twin + physics sandbox + unit test suite are verified and ready. Physical 3D-printed prototype assembly and real-world motion demos are currently underway and will be added in **`v3.4`** — early builders and feedback are warmly welcome via [Build Showcase](../../issues/new?template=build_showcase.md)!
 
@@ -39,12 +44,6 @@ Browse the interactive 3D verification tools directly in your browser:
 <p align="center">
   <img src="assets/console-preview.png" alt="MK-VI V3.3 WebGL2 Digital Twin Console" width="49%">
   <img src="assets/xray-inspector.png" alt="MK-VI V3.3 3D X-Ray CAD Inspector" width="49%">
-</p>
-
-### Physics Sandbox Demo (Grasp, Stack & Drop-Zone Delivery)
-
-<p align="center">
-  <img src="assets/grasp-demo.gif" alt="MK-VI V3.3 Digital Twin Grasp, Stack, and Target Delivery Demo" width="90%">
 </p>
 
 ---
