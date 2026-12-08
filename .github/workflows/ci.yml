@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install software dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r software/requirements.txt
+
+      - name: Syntax check Python files
+        run: |
+          python -m py_compile cad/generate_mk6_cad.py software/console/launch.py software/console/server.py software/calibration/calibrate_servos.py
+
+      - name: Run MK-VI core unit tests
+        run: |
+          python -m unittest discover -s software/console/tests -v
+
+      - name: Run servo calibration wizard self-test
+        run: |
+          python software/calibration/calibrate_servos.py --self-test
+
+      - name: Verify STL assets and CAD fit report
+        run: |
+          python - << 'EOF'
+          import json, os, sys
+          sys.path.insert(0, os.path.abspath("software/console"))
+          import server
+
+          assert len(server.STL_PARTS) == 11, f"Expected 11 STL parts, got {len(server.STL_PARTS)}"
+          for part_id, fpath in server.STL_PARTS.items():
+              assert os.path.isfile(fpath), f"Missing STL for {part_id}: {fpath}"
+
+          preview_stl = os.path.abspath("cad/stl/preview/00_MK6_Full_Assembly_Preview.stl")
+          assert os.path.isfile(preview_stl), f"Missing preview STL: {preview_stl}"
+
+          with open("cad/mk6_fit_verification.json", "r", encoding="utf-8") as f:
+              report = json.load(f)
+          for pose, res in report["multi_pose_interference"].items():
+              assert abs(res["hardware_mm3"]) < 1e-6 and abs(res["link_mm3"]) < 1e-6, f"Pose overlap in {pose}: {res}"
+          for label, ov in report["servo_insertion_sweeps_mm3"].items():
+              assert abs(ov) < 1e-6, f"Sweep overlap in {label}: {ov}"
+          assert abs(report["screw_head_max_overlap_mm3"]) < 1e-6
+          print("All 11 printable STLs, preview STL, and V3.3 zero-interference report verified.")
+          EOF

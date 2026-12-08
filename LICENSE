@@ -1,0 +1,7 @@
+Project MK-VI V3.3 uses a dual-license model:
+
+1. **Software, Control Stack, and CAD Generator Scripts (`software/`, `cad/*.py`)**
+   Licensed under the **MIT License** — see [`LICENSE-CODE`](./LICENSE-CODE).
+
+2. **Hardware Designs, 3D Printable Models, and Documentation (`cad/stl/`, `cad/*.json`, `docs/`, `assets/`)**
+   Licensed under the **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)** — see [`LICENSE-HARDWARE`](./LICENSE-HARDWARE).

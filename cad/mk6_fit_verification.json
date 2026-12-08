@@ -1,0 +1,230 @@
+{
+  "version": "V3.3",
+  "multi_pose_interference": {
+    "Ready_Stance (16,15,58,0,62,0,-6)": {
+      "hardware_mm3": -0.0,
+      "link_mm3": 0.0
+    },
+    "Vertical_Zero (0,0,0,0,0,0,0)": {
+      "hardware_mm3": -0.0,
+      "link_mm3": 0.0
+    },
+    "Deep_Reach_Roll (-45,40,85,90,-75,120,-12)": {
+      "hardware_mm3": -0.0,
+      "link_mm3": 0.0
+    },
+    "Extreme_Reverse (90,-60,-85,-90,80,-120,-15)": {
+      "hardware_mm3": -0.0,
+      "link_mm3": 0.0
+    },
+    "J1_Max_Limit (140,0,0,0,0,0,0)": {
+      "hardware_mm3": -0.0,
+      "link_mm3": 0.0
+    },
+    "J1_Min_Limit (-140,0,0,0,0,0,0)": {
+      "hardware_mm3": -0.0,
+      "link_mm3": 0.0
+    },
+    "J3_Max_Limit (0,0,100,0,0,0,5)": {
+      "hardware_mm3": -0.0,
+      "link_mm3": 0.0
+    },
+    "J3_Min_Limit (0,0,-92,0,0,0,-42)": {
+      "hardware_mm3": -0.0,
+      "link_mm3": 0.0
+    },
+    "J5_Max_Limit (0,0,0,0,100,0,5)": {
+      "hardware_mm3": -0.0,
+      "link_mm3": 0.0
+    },
+    "J5_Min_Limit (0,0,0,0,-92,0,-42)": {
+      "hardware_mm3": -0.0,
+      "link_mm3": 0.0
+    }
+  },
+  "screw_head_max_overlap_mm3": 0.0,
+  "servo_insertion_sweeps_mm3": {
+    "ID_1 -> 01A_base (bottom-load -Z)": 0.0,
+    "ID_2 -> 02_yoke (top-load +Z)": 0.0,
+    "ID_3 -> 03_upper (top-load +Z)": 0.0,
+    "ID_4 -> 04A_elbow (bottom-load -Z)": 0.0,
+    "ID_5 -> 04B_forearm (top-load +Z)": 0.0,
+    "ID_6 -> 05A_wrist (bottom-load -Z)": 0.0,
+    "ID_7 -> 06A_gripper_body (top-load +Z)": 0.0
+  },
+  "stl_parts": {
+    "01A_Base_Weighted_Shell.stl": {
+      "bbox_mm": [
+        148.0,
+        148.0,
+        51.4
+      ],
+      "vol_cm3": 318.6,
+      "min_z_mm": 0.0
+    },
+    "01B_Base_Bottom_Seal_Lid.stl": {
+      "bbox_mm": [
+        136.0,
+        136.0,
+        6.6
+      ],
+      "vol_cm3": 71.2,
+      "min_z_mm": 0.0
+    },
+    "02_Shoulder_Turntable_Yoke.stl": {
+      "bbox_mm": [
+        94.0,
+        94.0,
+        62.3
+      ],
+      "vol_cm3": 70.5,
+      "min_z_mm": 0.0
+    },
+    "03_Upper_Arm_Hollow_Exoskeleton.stl": {
+      "bbox_mm": [
+        33.0,
+        50.3,
+        140.8
+      ],
+      "vol_cm3": 65.2,
+      "min_z_mm": -16.5
+    },
+    "04A_Elbow_Pitch_Hub.stl": {
+      "bbox_mm": [
+        61.5,
+        50.3,
+        74.4
+      ],
+      "vol_cm3": 55.4,
+      "min_z_mm": -15.5
+    },
+    "04B_Forearm_Roll_Clevis.stl": {
+      "bbox_mm": [
+        43.0,
+        43.0,
+        70.3
+      ],
+      "vol_cm3": 33.1,
+      "min_z_mm": 0.0
+    },
+    "05A_Wrist_Pitch_Housing.stl": {
+      "bbox_mm": [
+        60.8,
+        50.3,
+        73.7
+      ],
+      "vol_cm3": 53.0,
+      "min_z_mm": -14.8
+    },
+    "05B_Wrist_Dovetail_Rotor.stl": {
+      "bbox_mm": [
+        42.0,
+        42.0,
+        12.4
+      ],
+      "vol_cm3": 10.9,
+      "min_z_mm": 0.0
+    },
+    "06A_Tool_Gripper_Body.stl": {
+      "bbox_mm": [
+        44.0,
+        40.0,
+        102.0
+      ],
+      "vol_cm3": 43.9,
+      "min_z_mm": 0.0
+    },
+    "06B_Tool_Gripper_Jaw.stl": {
+      "bbox_mm": [
+        33.5,
+        50.3,
+        59.0
+      ],
+      "vol_cm3": 16.6,
+      "min_z_mm": -13.5
+    },
+    "07_Tool_Spring_Pen_Plotter.stl": {
+      "bbox_mm": [
+        40.0,
+        40.0,
+        52.5
+      ],
+      "vol_cm3": 19.1,
+      "min_z_mm": 0.0
+    }
+  },
+  "ballast_cm3": 272.4,
+  "ballast_kg": 1.32,
+  "cable_spans_mm": {
+    "PCB->ID_1": {
+      "straight_mm": 71.7,
+      "routed_with_slack_mm": 99.7
+    },
+    "ID_1->ID_2": {
+      "straight_mm": 55.1,
+      "routed_with_slack_mm": 83.1
+    },
+    "ID_2->ID_3": {
+      "straight_mm": 111.2,
+      "routed_with_slack_mm": 139.2
+    },
+    "ID_3->ID_4": {
+      "straight_mm": 82.2,
+      "routed_with_slack_mm": 110.2
+    },
+    "ID_4->ID_5": {
+      "straight_mm": 63.2,
+      "routed_with_slack_mm": 91.2
+    },
+    "ID_5->ID_6": {
+      "straight_mm": 81.9,
+      "routed_with_slack_mm": 109.9
+    },
+    "ID_6->ID_7": {
+      "straight_mm": 63.3,
+      "routed_with_slack_mm": 91.3
+    }
+  },
+  "servo_centers_world_mm": {
+    "ID_1": [
+      0.0,
+      0.0,
+      33.38
+    ],
+    "ID_2": [
+      0.0,
+      0.0,
+      102.1
+    ],
+    "ID_3": [
+      27.86,
+      7.99,
+      210.28
+    ],
+    "ID_4": [
+      65.44,
+      18.76,
+      222.23
+    ],
+    "ID_5": [
+      135.97,
+      38.99,
+      244.67
+    ],
+    "ID_6": [
+      163.75,
+      46.96,
+      215.76
+    ],
+    "ID_7": [
+      222.53,
+      63.81,
+      163.1
+    ]
+  },
+  "pcb_center_world_mm": [
+    -48.5,
+    0.0,
+    25.6
+  ]
+}

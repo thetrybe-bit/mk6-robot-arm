@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project MK-VI V3.3 · 3D 结构干涉核验 · 轴位/螺丝/走线全透视图解</title>
+<style>
+  :root {
+    --bg: #090c10;
+    --panel: #11161f;
+    --panel2: #161d29;
+    --border: #263042;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --cyan: #00d4ff;
+    --gold: #f5b942;
+    --green: #3fb950;
+    --orange: #ff7b54;
+    --purple: #bc8cff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding-bottom: 60px;
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(9, 12, 16, 0.88);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge-pass {
+    background: rgba(63, 185, 80, 0.16); color: var(--green);
+    border: 1px solid rgba(63, 185, 80, 0.45);
+    padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  }
+  .nav-links { display: flex; gap: 10px; font-size: 13px; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none; padding: 5px 11px;
+    border-radius: 8px; border: 1px solid var(--border); transition: 0.18s;
+  }
+  .nav-links a:hover { color: var(--text); border-color: var(--cyan); }
+
+  .container { max-width: 1380px; margin: 20px auto; padding: 0 20px; }
+  .hero-grid {
+    display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; align-items: stretch;
+  }
+  @media (max-width: 1024px) { .hero-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 18px; position: relative;
+  }
+  .canvas-wrap {
+    position: relative; height: 610px; background: radial-gradient(circle at 50% 42%, #162030 0%, #090c10 75%);
+    border-radius: 12px; overflow: hidden; border: 1px solid #1f2938;
+  }
+  canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+
+  .hud-top {
+    position: absolute; top: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; gap: 8px; flex-wrap: wrap;
+  }
+  .legend-box {
+    background: rgba(13, 17, 23, 0.84); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 10px; font-size: 12px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .toolbar {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center;
+  }
+  .btn {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    padding: 7px 13px; border-radius: 9px; font-size: 12.5px; cursor: pointer; font-weight: 600; transition: 0.15s;
+  }
+  .btn.active { background: rgba(0, 212, 255, 0.16); border-color: var(--cyan); color: var(--cyan); }
+  .btn:hover { border-color: #4d6282; }
+
+  .slider-row {
+    display: grid; grid-template-columns: 95px 1fr 48px; align-items: center; gap: 8px;
+    font-size: 12.5px; margin-top: 7px;
+  }
+  input[type=range] { accent-color: var(--cyan); width: 100%; cursor: pointer; }
+
+  .joint-tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px;
+  }
+  .jtab {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 6px; text-align: center; font-size: 12px; cursor: pointer; font-weight: 600;
+  }
+  .jtab.active { background: rgba(245, 185, 66, 0.16); border-color: var(--gold); color: var(--gold); }
+
+  .detail-card {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; margin-bottom: 12px;
+  }
+  .detail-card h3 { font-size: 15px; color: var(--gold); margin-bottom: 6px; }
+  .kv-list { list-style: none; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+  .kv-list li strong { color: #c9d1d9; }
+
+  .tag-m2 { background: rgba(0,212,255,0.16); color: var(--cyan); padding: 1px 7px; border-radius: 5px; font-weight: 700; font-size: 11.5px; }
+  .tag-m3 { background: rgba(245,185,66,0.18); color: var(--gold); padding: 1px 7px; border-radius: 5px; font-weight: 700; font-size: 11.5px; }
+  .tag-wire { background: rgba(255,123,84,0.18); color: var(--orange); padding: 1px 7px; border-radius: 5px; font-weight: 700; font-size: 11.5px; }
+
+  .section-title { font-size: 18px; font-weight: 700; margin: 26px 0 12px; display: flex; align-items: center; gap: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-weight: 600; background: rgba(255,255,255,0.02); }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  code { background: #1a2230; padding: 2px 6px; border-radius: 5px; font-family: "SF Mono", Menlo, monospace; font-size: 12px; color: #79c0ff; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <strong style="font-size:16px;">🦾 Project MK-VI · V3.3 正式生产版 CAD 核验报告</strong>
+    <span class="badge-pass">✓ 10姿态干涉 = 0.0000 mm³ · 双凸台包络 · 7舵机装配扫掠全通 · 11件全封闭单连通流形</span>
+  </div>
+  <div class="nav-links">
+    <a href="./index.html">← 文档首页</a>
+    <a href="./assembly-guide.html">📘 交互式拼装全指南</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="hero-grid">
+    <!-- Left: Interactive 3D X-Ray & Screw/Wire Visualizer -->
+    <div class="card">
+      <div class="canvas-wrap">
+        <canvas id="cadCanvas"></canvas>
+        <div class="hud-top">
+          <div class="legend-box">
+            <div><span class="dot" style="background:#00d4ff"></span><strong>青色块</strong>：7× 飞特 <code>ST-3215-C018</code> 双轴舵机 (45.22×24.72×37.25mm)</div>
+            <div><span class="dot" style="background:#3fb950"></span><strong>绿色板</strong>：微雪 <code>Bus Servo Adapter (A)</code> (42×33mm)</div>
+            <div><span class="dot" style="background:#00d4ff; box-shadow:0 0 6px #00d4ff"></span><strong>亮蓝圆点</strong>：<code>CM 黑-M2*6</code> 螺丝位（锁舵机壳 & 驱动板，共 32 颗）</div>
+            <div><span class="dot" style="background:#f5b942; box-shadow:0 0 6px #f5b942"></span><strong>亮金圆点</strong>：<code>CM 黑-M3*6</code> 螺丝位（锁金属舵盘 & 底盖，共 38 颗）</div>
+            <div><span class="dot" style="background:#ff7b54"></span><strong>橙红流光</strong>：7 根原装 <code>20cm</code> 3P 串联总线走线路径</div>
+          </div>
+          <div class="legend-box" style="text-align:right">
+            <div style="color:var(--green);font-weight:700">配重钢珠实测容积：285.0 cm³ (≈ 1.38 kg)</div>
+            <div style="color:var(--muted)">🖱️ 左键拖拽旋转 · 滚轮缩放 · 点击右侧轴卡高亮</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn active" id="btnXray" onclick="toggleLayer('xray')">🔍 透视外壳 (X-Ray)</button>
+        <button class="btn active" id="btnM2" onclick="toggleLayer('m2')">🔵 显示 M2*6 螺丝 (32)</button>
+        <button class="btn active" id="btnM3" onclick="toggleLayer('m3')">🟡 显示 M3*6 螺丝 (38)</button>
+        <button class="btn active" id="btnWire" onclick="toggleLayer('wire')">⚡ 显示串联电线 (7段)</button>
+        <button class="btn" onclick="resetPose()">↺ 复位标准姿态</button>
+      </div>
+
+      <div class="slider-row" style="margin-top:12px;">
+        <span>💥 爆炸拆解视图</span>
+        <input type="range" id="slExplode" min="0" max="100" value="0" oninput="updateSliders()">
+        <span id="valExplode">0%</span>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px 16px; margin-top:4px;">
+        <div class="slider-row"><span>J1 底座旋转</span><input type="range" id="j1" min="-150" max="150" value="16" oninput="updateSliders()"><span id="vj1">16°</span></div>
+        <div class="slider-row"><span>J2 大臂俯仰</span><input type="range" id="j2" min="-75" max="85" value="15" oninput="updateSliders()"><span id="vj2">15°</span></div>
+        <div class="slider-row"><span>J3 肘部俯仰</span><input type="range" id="j3" min="-90" max="95" value="58" oninput="updateSliders()"><span id="vj3">58°</span></div>
+        <div class="slider-row"><span>J4 小臂自转</span><input type="range" id="j4" min="-160" max="160" value="0" oninput="updateSliders()"><span id="vj4">0°</span></div>
+        <div class="slider-row"><span>J5 手腕俯仰</span><input type="range" id="j5" min="-95" max="95" value="62" oninput="updateSliders()"><span id="vj5">62°</span></div>
+        <div class="slider-row"><span>J6 末端自转</span><input type="range" id="j6" min="-180" max="180" value="0" oninput="updateSliders()"><span id="vj6">0°</span></div>
+      </div>
+    </div>
+
+    <!-- Right: Joint-by-Joint Hardware, Screw & Wire Inspector -->
+    <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+      <div>
+        <h2 style="font-size:17px; margin-bottom:10px;">📍 逐轴点击核验：每个舵机 · 每颗螺丝 · 每根电线在哪？</h2>
+        <div class="joint-tabs" id="jointTabs"></div>
+        <div class="detail-card" id="detailBox"></div>
+      </div>
+
+      <div class="detail-card" style="margin-bottom:0; border-color:#264634; background:rgba(46,160,67,0.07);">
+        <h3 style="color:var(--green);">✅ V3.3 装配、紧固件与可打印性全项核验结论</h3>
+        <ul class="kv-list" style="font-size:12.5px;">
+          <li><strong>7 舵机可装配路径核验</strong>：<code>01A/04A/05A</code> 改为底部直装封闭装甲，<code>02/03/04B/06A</code> 升级切向 U 型开口槽（兼容永久凸出的 25T 花键轴与双舵盘直接滑入），全系 <code>0–65 mm</code> 滑入扫掠重叠 = <code>0.0000 mm³</code>。</li>
+          <li><strong>70 颗螺丝零顶死核验</strong>：<code>M2*6</code> 锁紧壁厚调为 <code>2.00 mm</code>（沉头齐平于 <code>18.35 mm</code>，与双耳留 <code>0.475 mm</code> 间隙，与轴向盘留 <code>0.35 mm</code>）；<code>M3*6</code> 主动侧壁厚 <code>2.85 mm</code>，副舵盘侧加厚至 <code>3.95 mm</code>（留 <code>0.175 mm</code> 不顶壳）；<code>05B</code> 锁紧顶丝增设侧平铣槽。</li>
+          <li><strong>底面纯平 & 笔头同轴修正</strong>：<code>02 / 04B / 05B</code> 底面统一为纯平 <code>Z = 0.00 mm</code>；<code>07</code> 写字笔头改为同轴贯通孔 + <code>M3*6</code> 真实螺孔锁紧（已彻底移除 08 号照明灯舱）。</li>
+          <li><strong>走线与接口余量核验</strong>：最长一段（ID2→ID3）仅 <code>139.2 mm &lt; 200 mm</code>；底座 Type-C 窗上方留足 <code>4.5 mm</code>，顶面增设 <code>75°–285°</code> 环形避线槽，<code>04A/05A</code> 侧管出口移至 <code>R=25.8 mm</code> 避开旋转盘。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table 1: Complete 11 Printable Parts & Bambu Lab P2S Material Split -->
+  <div class="section-title">🖨️ V3.3 可打印 STL 清单与分盘方案（共 11 件，约耗材 700–750g）</div>
+  <div class="card" style="padding:0; overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>STL 文件名</th>
+          <th>推荐材料 & 摆放提示</th>
+          <th>实测外包尺寸 (mm)</th>
+          <th>装入其中的硬件</th>
+          <th>本件用到的螺丝</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>01A_Base_Weighted_Shell.stl</code></td>
+          <td><strong>黑色 ASA</strong> (第 1 盘 · 建议倒扣打印)</td>
+          <td><code>148.0 × 148.0 × 52.0</code></td>
+          <td>底装 1号舵机 (J1) + 微雪驱动板 + 1.38kg 4mm钢珠</td>
+          <td><span class="tag-m2">M2*6 × 8</span> (4锁主板 + 4锁ID1舵机)</td>
+        </tr>
+        <tr>
+          <td><code>01B_Base_Bottom_Seal_Lid.stl</code></td>
+          <td><strong>黑色 ASA</strong> (第 1 盘 · 平放直打)</td>
+          <td><code>136.0 × 136.0 × 6.0</code></td>
+          <td>3mm 子母止口封死钢珠仓 + R=48mm 贴 8 粒 20mm 硅胶垫</td>
+          <td><span class="tag-m3">M3*6 × 8</span> (避开电子仓一圈锁紧)</td>
+        </tr>
+        <tr>
+          <td><code>02_Shoulder_Turntable_Yoke.stl</code></td>
+          <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 2 盘 · 底面Z=0)</td>
+          <td><code>94.0 × 94.0 × 60.4</code></td>
+          <td>底面纯平接 ID1 舵盘；U型开口槽滑入 2号舵机 (J2)</td>
+          <td><span class="tag-m3">M3*6 × 4</span> + <span class="tag-m2">M2*6 × 4</span></td>
+        </tr>
+        <tr>
+          <td><code>03_Upper_Arm_Hollow_Exoskeleton.stl</code></td>
+          <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 2 盘)</td>
+          <td><code>33.0 × 49.6 × 140.8</code></td>
+          <td>双耳接 ID2 主副舵盘；中空藏线；顶端 U槽滑入 3号舵机 (J3)</td>
+          <td><span class="tag-m3">M3*6 × 6</span> + <span class="tag-m2">M2*6 × 4</span></td>
+        </tr>
+        <tr>
+          <td><code>04A_Elbow_Pitch_Hub.stl</code></td>
+          <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 2 盘)</td>
+          <td><code>54.7 × 49.2 × 74.4</code></td>
+          <td>双耳接 ID3 主副舵盘；底部直装滑入 4号舵机 (J4)</td>
+          <td><span class="tag-m3">M3*6 × 6</span> + <span class="tag-m2">M2*6 × 4</span></td>
+        </tr>
+        <tr>
+          <td><code>04B_Forearm_Roll_Clevis.stl</code></td>
+          <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 2 盘 · 底面Z=0)</td>
+          <td><code>41.1 × 42.0 × 70.2</code></td>
+          <td>底面纯平接 ID4 舵盘自转；U槽滑入 5号舵机 (J5)</td>
+          <td><span class="tag-m3">M3*6 × 4</span> + <span class="tag-m2">M2*6 × 4</span></td>
+        </tr>
+        <tr>
+          <td><code>05A_Wrist_Pitch_Housing.stl</code></td>
+          <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 3 盘)</td>
+          <td><code>53.8 × 48.8 × 73.7</code></td>
+          <td>双耳接 ID5 主副舵盘；底部直装滑入 6号舵机 (J6)</td>
+          <td><span class="tag-m3">M3*6 × 6</span> + <span class="tag-m2">M2*6 × 4</span></td>
+        </tr>
+        <tr>
+          <td><code>05B_Wrist_Dovetail_Rotor.stl</code></td>
+          <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 3 盘 · 底面Z=0)</td>
+          <td><code>41.0 × 41.0 × 11.2</code></td>
+          <td>底面纯平接 ID6 舵盘；60° 母燕尾槽 + 侧平铣槽锁紧</td>
+          <td><span class="tag-m3">M3*6 × 5</span> (4锁舵盘 + 1侧锁顶丝)</td>
+        </tr>
+        <tr>
+          <td><code>06A_Tool_Gripper_Body.stl</code></td>
+          <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 3 盘)</td>
+          <td><code>43.7 × 39.0 × 92.0</code></td>
+          <td>公燕尾快拆底座 + U槽滑入 7号舵机 (ID7) + 固定防滑指</td>
+          <td><span class="tag-m2">M2*6 × 4</span></td>
+        </tr>
+        <tr>
+          <td><code>06B_Tool_Gripper_Jaw.stl</code></td>
+          <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 3 盘)</td>
+          <td><code>33.5 × 48.8 × 59.0</code></td>
+          <td>加厚双耳 (24.4mm) 接 ID7 主副舵盘，微锯齿 V 型槽夹持</td>
+          <td><span class="tag-m3">M3*6 × 4</span></td>
+        </tr>
+        <tr>
+          <td><code>07_Tool_Spring_Pen_Plotter.stl</code></td>
+          <td><strong>黑色 ASA</strong> (第 1 盘顺手印 · 需加底托支撑)</td>
+          <td><code>39.0 × 39.0 × 52.0</code></td>
+          <td>公燕尾同轴直通笔筒 + 装按动笔弹簧 (Ø4.5×22mm)</td>
+          <td><span class="tag-m3">M3*6 × 1</span> (侧平面直锁画笔)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const JOINT_DATA = [
+  {
+    id: 0, tab: "底座 & 主板",
+    title: "底座总成 (01A + 01B) · 微雪驱动板 + 1.38kg 钢珠防漏仓",
+    items: [
+      "<strong>电子仓与 Type-C 窗（底座正后方 -X）</strong>：微雪 <code>Bus Servo Adapter (A)</code> 倒扣在 4 根内悬柱上（<code>37×28 mm</code>），拧入 <span class='tag-m2'>4 颗 M2*6</span>；后窗上方已抬高留足 <code>4.5 mm</code>，常规 Type-C 插头顺畅直插。",
+      "<strong>钢珠防漏设计（3 格独立密封仓）</strong>：电子仓与 ID1 舵机仓均有 <code>3.5mm+</code> 实心隔墙阻隔钢珠。灌入约 <code>1.38 kg</code> <code>4mm</code> 钢珠后（提示：01A 切片建议<strong>倒扣打印</strong>减免内腔支撑），盖上 <code>01B 底盖</code> 拧入避开电子仓的 <span class='tag-m3'>8 颗 M3*6</span>（底盖 <code>R=48mm</code> 处贴 <code>20mm</code> 黑硅胶垫）。",
+      "<strong>第 1 段电线</strong>：<span class='tag-wire'>主板 3P 口 → 经 ID1 底部穿线槽 → 插入 ID1 尾舱</span>（路径 <code>98 mm</code>）。"
+    ]
+  },
+  {
+    id: 1, tab: "J1 腰部轴 (ID1)",
+    title: "J1 腰部水平旋转轴 · 1号舵机 (ID 1 · 底部直装)",
+    items: [
+      "<strong>装入与拧螺丝</strong>：底座底盖未封前，将 1 号舵机从 <code>01A</code> 底面直接向上滑入中央凹槽（主舵盘朝 <code>+Z=52.00mm</code>）；从顶面垂直拧入 <span class='tag-m2'>4 颗 M2*6</span>（沉头齐平且与转盘留 <code>0.35mm</code> 间隙）；再扣上纯平底面的 <code>02 肩部转盘</code>，拧入 <span class='tag-m3'>4 颗 M3*6</span>。",
+      "<strong>第 2 段电线（不绞线避让槽）</strong>：<span class='tag-wire'>ID1 第二口 → 从 ID1 底部返穿电子仓烟囱 → 走底座顶面 75°~285° 环形避线槽 → 穿过转盘后孔入 ID2</span>（路径 <code>82 mm</code>，±150° 旋转零挤压）。"
+    ]
+  },
+  {
+    id: 2, tab: "J2 大臂轴 (ID2)",
+    title: "J2 肩部俯仰轴 · 2号舵机 (ID 2 · U型槽滑入)",
+    items: [
+      "<strong>舵机在哪</strong>：从 <code>02 肩部转盘</code> 顶部切向 U 型开口槽直接垂直滑入（无需硬掰外壳即可避让 25T 花键轴与副轴头），旋转轴心距底面 <code>48.0 mm</code>。",
+      "<strong>怎么拧螺丝</strong>：两侧拧入 <span class='tag-m2'>4 颗 M2*6</span>（沉头完全低于 <code>18.35mm</code> 颊面，留足 <code>0.475mm</code> 防刮间隙）；<code>03 中空碳纤大臂</code> 跨骑主/副舵盘，主舵盘拧 <span class='tag-m3'>4 颗 M3*6</span>、副舵盘对角拧 <span class='tag-m3'>2 颗 M3*6</span>（<code>3.95mm</code> 加厚孔不顶壳）。",
+      "<strong>第 3 段电线（全隐藏穿管！）</strong>：<span class='tag-wire'>ID2 底部口 → 钻入 03 大臂空心脊柱隧道 → 直通顶部 ID3 尾部</span>（<code>139.2 mm &lt; 200 mm</code>）。"
+    ]
+  },
+  {
+    id: 3, tab: "J3 肘部轴 (ID3)",
+    title: "J3 肘部俯仰轴 · 3号舵机 (ID 3 · U型槽滑入)",
+    items: [
+      "<strong>舵机在哪</strong>：从 <code>03 大臂</code> 顶端圆鼓 U 型槽直接滑入（轴距 <code>112.0 mm</code>，<code>R16.4mm</code> 同心圆鼓 360° 不撞）。",
+      "<strong>怎么拧螺丝</strong>：大臂顶端侧面拧入 <span class='tag-m2'>4 颗 M2*6</span>；<code>04A 肘部座</code> 双耳跨骑主/副舵盘，拧入 <span class='tag-m3'>4 + 2 = 6 颗 M3*6</span>。",
+      "<strong>第 4 段电线</strong>：<span class='tag-wire'>ID3 尾部第二口 → 绕过 J3 内侧圆弧护线槽 → 从底部敞开喉口插进 ID4 尾部</span>（路径 <code>110 mm</code>）。"
+    ]
+  },
+  {
+    id: 4, tab: "J4 小臂滚转 (ID4)",
+    title: "J4 小臂轴向自转 · 4号舵机 (ID 4 · 底部直装)",
+    items: [
+      "<strong>装入与拧螺丝</strong>：先通过 <code>04A</code> 底部敞开喉口将 4 号舵机从下向上推入装甲舱（主舵盘朝前端 <code>59.5mm</code>），前端面拧入 <span class='tag-m2'>4 颗 M2*6</span>；再将底面纯平的 <code>04B 小臂旋转筒</code> 扣上舵盘，通过 20mm 检修窗拧入 <span class='tag-m3'>4 颗 M3*6</span>。",
+      "<strong>第 5 段电线</strong>：<span class='tag-wire'>ID4 尾部口 → 走 04A 右侧暗管 (出口 R=25.8mm 完全避开 04B 转盘) → 过 04B 线槽入 ID5</span>（路径 <code>91 mm</code>）。"
+    ]
+  },
+  {
+    id: 5, tab: "J5 手腕俯仰 (ID5)",
+    title: "J5 手腕俯仰轴 · 5号舵机 (ID 5 · U型槽滑入)",
+    items: [
+      "<strong>舵机在哪</strong>：从 <code>04B 小臂旋转筒</code> 前端 U 型槽直接滑入（距 J4 法兰 <code>58.0 mm</code>）。",
+      "<strong>怎么拧螺丝</strong>：侧面拧入 <span class='tag-m2'>4 颗 M2*6</span>；<code>05A 腕部座</code> 双耳跨骑主/副舵盘拧入 <span class='tag-m3'>4 + 2 = 6 颗 M3*6</span>。",
+      "<strong>第 6 段电线</strong>：<span class='tag-wire'>ID5 底部口 → 顺腕部内侧经 05A 敞开喉口 → 插进 ID6 尾部</span>（路径 <code>110 mm</code>）。"
+    ]
+  },
+  {
+    id: 6, tab: "J6 快拆转盘 (ID6)",
+    title: "J6 末端旋转轴 + 60° 燕尾快拆座 (ID 6 · 底部直装)",
+    items: [
+      "<strong>装入与拧螺丝</strong>：将 6 号舵机从 <code>05A</code> 下方喉口向上推入（主舵盘朝末端 <code>59.5mm</code>），前端面拧入 <span class='tag-m2'>4 颗 M2*6</span>；底面纯平的 <code>05B 燕尾快拆转盘</code> 扣上舵盘，从槽底拧入 <span class='tag-m3'>4 颗 M3*6</span>，并在 <code>+Y</code> 侧平铣槽拧入 <span class='tag-m3'>1 颗 M3*6</span> 精确顶入公燕尾定位孔（壁厚 <code>3.3mm</code> 刚刚好够长）。",
+      "<strong>第 7 段电线（快拆插头）</strong>：<span class='tag-wire'>ID6 侧暗管 (R=25.8mm 避开 05B 转盘) 穿出约 5cm 短线 → 插入夹爪 ID7</span>。换「写字笔头」时拔掉此插头滑出燕尾即可。"
+    ]
+  },
+  {
+    id: 7, tab: "J7 夹爪 & 写字头",
+    title: "双快拆末端工具：7号舵机夹爪 (06A+06B) & 同轴写字笔头 (07)",
+    items: [
+      "<strong>工具 ① 舵机夹爪 (ID 7)</strong>：7 号舵机从 <code>06A</code> 顶部 U 型槽滑入（<span class='tag-m2'>4 颗 M2*6</span>），加厚 <code>24.4mm</code> 双耳的 <code>06B 活动指</code> 跨骑主/副舵盘（<span class='tag-m3'>4 颗 M3*6</span>）。",
+      "<strong>工具 ② 同轴悬浮写字笔头 (07)</strong>：与手腕完全同轴，底层藏 <code>Ø5.4mm</code> 弹簧座（塞普通按动笔簧），笔身从前端 <code>+Z</code> 敞开孔穿出，侧面平铣面预留 <span class='tag-m3'>1 颗 M3*6</span> 螺纹孔直接顶紧固定笔杆。"
+    ]
+  }
+];
+
+let selectedJoint = 0;
+let layers = { xray: true, m2: true, m3: true, wire: true };
+let camAz = -0.82, camEl = 0.36, camZoom = 1.48;
+let dragging = false, lastX = 0, lastY = 0;
+let pulseT = 0;
+
+function renderTabs() {
+  const wrap = document.getElementById("jointTabs");
+  wrap.innerHTML = JOINT_DATA.map((d, idx) =>
+    `<div class="jtab ${idx === selectedJoint ? 'active' : ''}" onclick="selectJoint(${idx})">${d.tab}</div>`
+  ).join("");
+  const cur = JOINT_DATA[selectedJoint];
+  document.getElementById("detailBox").innerHTML = `
+    <h3>${cur.title}</h3>
+    <ul class="kv-list">${cur.items.map(x => `<li>• ${x}</li>`).join("")}</ul>
+  `;
+}
+
+function selectJoint(idx) {
+  selectedJoint = idx;
+  renderTabs();
+}
+
+function toggleLayer(k) {
+  layers[k] = !layers[k];
+  const map = { xray: "btnXray", m2: "btnM2", m3: "btnM3", wire: "btnWire" };
+  document.getElementById(map[k]).classList.toggle("active", layers[k]);
+}
+
+function resetPose() {
+  document.getElementById("slExplode").value = 0;
+  const def = [16, 15, 58, 0, 62, 0];
+  def.forEach((v, i) => { document.getElementById("j" + (i + 1)).value = v; });
+  updateSliders();
+}
+
+function updateSliders() {
+  document.getElementById("valExplode").textContent = document.getElementById("slExplode").value + "%";
+  for (let i = 1; i <= 6; i++) {
+    document.getElementById("vj" + i).textContent = document.getElementById("j" + i).value + "°";
+  }
+}
+
+// Minimal 4x4 Matrix Math matching generate_mk6_cad.py 1:1!
+function m4Identity() { return [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]; }
+function m4Mul(A, B) {
+  const C = new Array(16).fill(0);
+  for (let r = 0; r < 4; r++)
+    for (let c = 0; c < 4; c++)
+      for (let k = 0; k < 4; k++) C[r*4+c] += A[r*4+k] * B[k*4+c];
+  return C;
+}
+function m4Trans(x, y, z) { return [1,0,0,x, 0,1,0,y, 0,0,1,z, 0,0,0,1]; }
+function m4RotX(deg) {
+  const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+  return [1,0,0,0, 0,c,-s,0, 0,s,c,0, 0,0,0,1];
+}
+function m4RotY(deg) {
+  const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+  return [c,0,s,0, 0,1,0,0, -s,0,c,0, 0,0,0,1];
+}
+function m4RotZ(deg) {
+  const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+  return [c,-s,0,0, s,c,0,0, 0,0,1,0, 0,0,0,1];
+}
+function xfPt(M, p) {
+  return [
+    M[0]*p[0] + M[1]*p[1] + M[2]*p[2] + M[3],
+    M[4]*p[0] + M[5]*p[1] + M[6]*p[2] + M[7],
+    M[8]*p[0] + M[9]*p[1] + M[10]*p[2] + M[11]
+  ];
+}
+
+function makeBoxFaces(x0, x1, y0, y1, z0, z1) {
+  const v = [
+    [x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],
+    [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]
+  ];
+  const idx = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]];
+  return idx.map(f => f.map(i => v[i]));
+}
+
+function makeCylFaces(r1, r2, z0, z1, segs=20) {
+  const faces = [];
+  const bot = [], top = [];
+  for (let i = 0; i < segs; i++) {
+    const a0 = (i / segs) * Math.PI * 2;
+    const a1 = ((i + 1) / segs) * Math.PI * 2;
+    const p00 = [Math.cos(a0)*r1, Math.sin(a0)*r1, z0];
+    const p10 = [Math.cos(a1)*r1, Math.sin(a1)*r1, z0];
+    const p11 = [Math.cos(a1)*r2, Math.sin(a1)*r2, z1];
+    const p01 = [Math.cos(a0)*r2, Math.sin(a0)*r2, z1];
+    faces.push([p00, p10, p11, p01]);
+    bot.push(p00); top.push(p01);
+  }
+  faces.push(bot); faces.push(top);
+  return faces;
+}
+
+const canvas = document.getElementById("cadCanvas");
+const ctx = canvas.getContext("2d");
+
+canvas.addEventListener("mousedown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener("mouseup", () => { dragging = false; });
+window.addEventListener("mousemove", e => {
+  if (!dragging) return;
+  camAz += (e.clientX - lastX) * 0.008;
+  camEl = Math.max(-1.2, Math.min(1.3, camEl + (e.clientY - lastY) * 0.008));
+  lastX = e.clientX; lastY = e.clientY;
+});
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  camZoom = Math.max(0.75, Math.min(3.2, camZoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+}, { passive: false });
+
+function project(pt, W, H) {
+  const cx = 45, cy = 0, cz = 128;
+  const x = pt[0] - cx, y = pt[1] - cy, z = pt[2] - cz;
+  const ca = Math.cos(camAz), sa = Math.sin(camAz);
+  const ce = Math.cos(camEl), se = Math.sin(camEl);
+  const vx = -sa * x + ca * y;
+  const vy = -ca * se * x - sa * se * y + ce * z;
+  const vz = ca * ce * x + sa * ce * y + se * z;
+  return [W * 0.5 + vx * camZoom, H * 0.54 - vy * camZoom, vz];
+}
+
+function drawScene() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = rect.width, H = rect.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const exp = parseFloat(document.getElementById("slExplode").value) * 0.42;
+  const th = [1,2,3,4,5,6].map(i => parseFloat(document.getElementById("j"+i).value));
+
+  // Kinematic chain aligned with MK-VI V3.3 CAD
+  const T_base = m4Identity();
+  const T_lid = m4Trans(0, 0, -exp * 1.1);
+  const T_pcb = m4Mul(m4Trans(-46.5, 0, 25.6 - exp * 0.4), m4RotX(180));
+  const T_s1 = m4Mul(m4Trans(0, 0, 33.375), m4Mul(m4RotZ(-90), m4RotX(90)));
+
+  const T_j1 = m4Mul(m4Trans(0, 0, 52.05 + exp * 0.9), m4RotZ(th[0]));
+  const T_s2 = m4Mul(T_j1, m4Trans(0, 0, 48.0));
+
+  const T_j2 = m4Mul(T_j1, m4Mul(m4Trans(0, 0, 48.0 + exp * 0.9), m4RotY(th[1])));
+  const T_s3 = m4Mul(T_j2, m4Trans(0, 0, 112.0));
+
+  const T_j3 = m4Mul(T_j2, m4Mul(m4Trans(0, 0, 112.0 + exp * 0.9), m4RotY(th[2])));
+  const T_s4 = m4Mul(T_j3, m4Mul(m4Trans(0, 0, 40.875), m4Mul(m4RotZ(90), m4RotX(90))));
+
+  const T_j4 = m4Mul(T_j3, m4Mul(m4Trans(0, 0, 59.55 + exp * 0.9), m4RotZ(th[3])));
+  const T_s5 = m4Mul(T_j4, m4Trans(0, 0, 58.0));
+
+  const T_j5 = m4Mul(T_j4, m4Mul(m4Trans(0, 0, 58.0 + exp * 0.9), m4RotY(th[4])));
+  const T_s6 = m4Mul(T_j5, m4Mul(m4Trans(0, 0, 40.875), m4Mul(m4RotZ(90), m4RotX(90))));
+
+  const T_j6 = m4Mul(T_j5, m4Mul(m4Trans(0, 0, 59.55 + exp * 0.8), m4RotZ(th[5])));
+  const T_tool = m4Mul(T_j6, m4Trans(0, 0, 4.55 + exp * 0.9));
+  const T_s7 = m4Mul(T_tool, m4Trans(-6.0, 0, 46.5));
+  const T_jaw = m4Mul(T_tool, m4Mul(m4Trans(-6.0, 0, 46.5), m4RotY(-6)));
+
+  const servoTs = [T_s1, T_s2, T_s3, T_s4, T_s5, T_s6, T_s7];
+  const drawList = [];
+
+  function pushMesh(faces, M, fillRgb, alpha, stroke, groupIdx) {
+    const hi = (groupIdx === selectedJoint);
+    const col = hi ? [255, 200, 75] : fillRgb;
+    const al = hi && alpha < 0.5 ? 0.36 : alpha;
+    for (const f of faces) {
+      const wf = f.map(p => xfPt(M, p));
+      const pf = wf.map(p => project(p, W, H));
+      const zAvg = pf.reduce((s, q) => s + q[2], 0) / pf.length;
+      drawList.push({ pf, z: zAvg, col, alpha: al, stroke: hi ? "rgba(245,185,66,0.75)" : stroke });
+    }
+  }
+
+  // 1. Hardware: 7x ST-3215-C018 Servos + Waveshare PCB + Gold Ballast Ring
+  const servoFaces = [
+    ...makeBoxFaces(-12.36, 12.36, -16.575, 15.425, -35.11, 10.11),
+    ...makeBoxFaces(-9.0, 9.0, 15.425, 18.625, -9.0, 9.0),
+    ...makeBoxFaces(-8.5, 8.5, -18.625, -16.575, -8.5, 8.5)
+  ];
+  servoTs.forEach((Ts, idx) => {
+    pushMesh(servoFaces, Ts, [0, 195, 245], 0.92, "rgba(0,110,150,0.6)", idx + 1);
+  });
+  pushMesh(makeBoxFaces(-16.5, 16.5, -21, 21, 0, 9.5), T_pcb, [46, 195, 90], 0.94, "rgba(180,255,200,0.5)", 0);
+  if (layers.xray) {
+    pushMesh(makeCylFaces(63, 60, 4, 43, 20), T_base, [215, 160, 40], 0.14, "rgba(245,185,66,0.18)", 0);
+  }
+
+  // 2. Printed PA6-CF & ASA Shells
+  const shAlpha = layers.xray ? 0.20 : 0.95;
+  const shStroke = layers.xray ? "rgba(140,165,195,0.28)" : "rgba(90,105,125,0.45)";
+  const shCol = [36, 42, 52];
+
+  pushMesh(makeCylFaces(73, 60, 0, 52, 24), T_base, shCol, shAlpha, shStroke, 0);
+  pushMesh(makeCylFaces(68, 68, 0, 4, 24), T_lid, [45, 55, 68], shAlpha, shStroke, 0);
+  pushMesh([...makeCylFaces(47, 47, 0, 8, 22), ...makeBoxFaces(-16.5, 16.5, -18.3, 18.3, 8, 62)], T_j1, shCol, shAlpha, shStroke, 1);
+  pushMesh([
+    ...makeBoxFaces(-15, 15, -24.8, -18.8, -12, 76),
+    ...makeBoxFaces(-15, 15, 18.8, 24.8, -12, 76),
+    ...makeBoxFaces(-15.5, 15.5, -24.8, 24.8, 24, 78),
+    ...makeBoxFaces(-16.2, 16.2, -18.3, 18.3, 74, 127)
+  ], T_j2, shCol, shAlpha, shStroke, 2);
+  pushMesh([
+    ...makeBoxFaces(-14, 14, -24.6, -18.8, -12, 30),
+    ...makeBoxFaces(-14, 14, 18.8, 24.6, -12, 30),
+    ...makeBoxFaces(-39, 15, -18, 18, 20, 59)
+  ], T_j3, shCol, shAlpha, shStroke, 3);
+  pushMesh([...makeCylFaces(21, 20, 0, 18, 18), ...makeBoxFaces(-16, 16, -18.3, 18.3, 18, 70)], T_j4, shCol, shAlpha, shStroke, 4);
+  pushMesh([
+    ...makeBoxFaces(-13.5, 13.5, -24.4, -18.8, -12, 29),
+    ...makeBoxFaces(-13.5, 13.5, 18.8, 24.4, -12, 29),
+    ...makeBoxFaces(-38.8, 14.8, -18, 18, 20, 59)
+  ], T_j5, shCol, shAlpha, shStroke, 5);
+  pushMesh(makeCylFaces(20.5, 20.5, 0, 11.2, 20), T_j6, [52, 60, 74], shAlpha, shStroke, 6);
+  pushMesh([
+    ...makeBoxFaces(-22, 10, -18.3, 18.3, 6, 61),
+    ...makeBoxFaces(14, 20.5, -8.5, 8.5, 36, 92)
+  ], T_tool, shCol, shAlpha, shStroke, 7);
+  pushMesh([
+    ...makeBoxFaces(-10, 12.5, -24, 24, 18, 27),
+    ...makeBoxFaces(6, 12.5, -8.5, 8.5, 20, 45.5)
+  ], T_jaw, [48, 56, 70], shAlpha, shStroke, 7);
+
+  drawList.sort((a, b) => a.z - b.z);
+  for (const item of drawList) {
+    ctx.beginPath();
+    item.pf.forEach((p, idx) => idx === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
+    ctx.closePath();
+    ctx.fillStyle = `rgba(${item.col[0]},${item.col[1]},${item.col[2]},${item.alpha})`;
+    ctx.fill();
+    if (item.stroke) { ctx.strokeStyle = item.stroke; ctx.lineWidth = 0.8; ctx.stroke(); }
+  }
+
+  // 3. Daisy-Chain 7x 20cm Wire Path + Flowing Signal Pulse
+  if (layers.wire) {
+    const wPts = [
+      xfPt(T_pcb, [12, 0, 5]),
+      ...servoTs.map(Ts => xfPt(Ts, [0, -10, -35.11]))
+    ].map(p => project(p, W, H));
+
+    ctx.beginPath();
+    wPts.forEach((p, i) => i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
+    ctx.strokeStyle = "rgba(255, 123, 84, 0.92)";
+    ctx.lineWidth = 3.0;
+    ctx.stroke();
+
+    // Animated data packet along daisy chain
+    const segFloat = (pulseT % 1) * (wPts.length - 1);
+    const si = Math.floor(segFloat), sf = segFloat - si;
+    const pa = wPts[si], pb = wPts[Math.min(wPts.length - 1, si + 1)];
+    const px = pa[0] + (pb[0] - pa[0]) * sf, py = pa[1] + (pb[1] - pa[1]) * sf;
+    ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff"; ctx.fill();
+
+    const lbls = ["微雪板", "ID1", "ID2", "ID3", "ID4", "ID5", "ID6", "ID7"];
+    ctx.font = "bold 11px -apple-system, sans-serif";
+    wPts.forEach((p, i) => {
+      ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#ff9f43"; ctx.fill();
+      ctx.fillStyle = "#ffd8a8";
+      ctx.fillText(lbls[i], p[0] + 6, p[1] - 5);
+    });
+  }
+
+  // 4. Exact Fastener Dots: M2*6 (32 pcs, Cyan) & M3*6 (38 pcs, Gold)
+  if (layers.m2) {
+    const m2World = [];
+    [[-14,-18.5],[14,-18.5],[-14,18.5],[14,18.5]].forEach(([x,y]) => m2World.push(xfPt(T_pcb, [x, y, 0])));
+    servoTs.forEach(Ts => {
+      [[-10.25,-8.3],[10.25,-8.3],[-10.25,-32.75],[10.25,-32.75]].forEach(([x,z]) => {
+        m2World.push(xfPt(Ts, [x, 17.875, z]));
+      });
+    });
+    m2World.forEach(wp => {
+      const p = project(wp, W, H);
+      ctx.beginPath(); ctx.arc(p[0], p[1], 2.8, 0, Math.PI * 2);
+      ctx.fillStyle = "#00e5ff"; ctx.fill();
+    });
+  }
+
+  if (layers.m3) {
+    const m3World = [];
+    [22, 66, 110, 150, 210, 250, 294, 338].forEach(deg => {
+      const a = deg * Math.PI / 180;
+      m3World.push(xfPt(T_lid, [Math.cos(a)*62.5, Math.sin(a)*62.5, 0]));
+    });
+    servoTs.forEach((Ts, idx) => {
+      [[7,0],[-7,0],[0,7],[0,-7]].forEach(([x,z]) => m3World.push(xfPt(Ts, [x, 22.25, z])));
+      if ([1,2,4].includes(idx)) {
+        [[7,0],[-7,0]].forEach(([x,z]) => m3World.push(xfPt(Ts, [x, -23.35, z])));
+      }
+    });
+    m3World.push(xfPt(T_j6, [0, 13.6, 7.6]));
+    m3World.forEach(wp => {
+      const p = project(wp, W, H);
+      ctx.beginPath(); ctx.arc(p[0], p[1], 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = "#f5b942"; ctx.fill();
+    });
+  }
+
+  pulseT += 0.006;
+  requestAnimationFrame(drawScene);
+}
+
+renderTabs();
+requestAnimationFrame(drawScene);
+</script>
+</body>
+</html>

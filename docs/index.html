@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project MK-VI V3.3 · Open-Source 6-DOF Desktop Robot Arm</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #141821;
+    --panel-2: #1b202b;
+    --border: #283040;
+    --text: #eef2f6;
+    --muted: #93a0b4;
+    --accent: #38bdf8;
+    --orange: #f97316;
+    --green: #22c55e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #151b28 0%, var(--bg) 55%);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 32px 20px 72px;
+  }
+  .container { max-width: 1080px; margin: 0 auto; }
+  .hero {
+    background: linear-gradient(135deg, #161b26, #0f1219);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 36px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, #334155, #38bdf8, #f97316, #334155);
+  }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .badge {
+    font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 999px;
+    background: rgba(56,189,248,0.12); color: var(--accent); border: 1px solid rgba(56,189,248,0.3);
+  }
+  .badge.green { background: rgba(34,197,94,0.12); color: #4ade80; border-color: rgba(34,197,94,0.3); }
+  .badge.orange { background: rgba(249,115,22,0.12); color: #fb923c; border-color: rgba(249,115,22,0.3); }
+  h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 10px; }
+  .sub { color: var(--muted); font-size: 15.5px; max-width: 820px; margin-bottom: 22px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    text-decoration: none; font-size: 14px; font-weight: 600;
+    padding: 10px 18px; border-radius: 10px;
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    transition: 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .btn.primary { background: var(--accent); color: #081018; border-color: var(--accent); }
+  .kpis {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px; margin: 24px 0;
+  }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px 18px;
+  }
+  .kpi .lbl { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .kpi .val { font-size: 20px; font-weight: 700; }
+  .kpi .val span { font-size: 12.5px; color: var(--accent); font-weight: 500; margin-left: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .card h2 { font-size: 18px; margin-bottom: 8px; }
+  .card p { font-size: 14px; color: var(--muted); margin-bottom: 16px; }
+  .status-box {
+    margin-top: 24px; background: rgba(56,189,248,0.06); border: 1px solid rgba(56,189,248,0.25);
+    border-radius: 14px; padding: 18px 22px; font-size: 14px; color: var(--muted);
+  }
+  .status-box strong { color: var(--text); }
+  footer { margin-top: 32px; text-align: center; font-size: 13px; color: var(--muted); }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <section class="hero">
+    <div class="badges">
+      <span class="badge">MK-VI · V3.3 Production CAD</span>
+      <span class="badge green">10-Pose &amp; Dual-Boss Sweep = 0.0000 mm³</span>
+      <span class="badge orange">MIT (Code) / CC BY-SA 4.0 (Hardware)</span>
+    </div>
+    <h1>Project MK-VI · Open-Source 6-DOF Desktop Robot Arm</h1>
+    <p class="sub">
+      A ~$100–$120 open-source 6-DOF desktop manipulator powered by 7× Feetech ST-3215-C018 serial bus servos,
+      pure Python Code-CAD (<code>manifold3d</code>), a zero-hardware WebGL2 Digital Twin + rigid-body physics sandbox,
+      PS5 DualSense teleoperation, and a 60° quick-change dovetail tool mount (gripper &amp; spring pen plotter).
+    </p>
+    <div class="cta-row">
+      <a class="btn primary" href="./xray-inspector.html">🔍 Open 3D X-Ray CAD Inspector</a>
+      <a class="btn" href="./assembly-guide.html">📘 Interactive Assembly Guide (CN)</a>
+      <a class="btn" href="https://github.com/thetrybe-bit/mk6-robot-arm">💻 GitHub Repository</a>
+      <a class="btn" href="https://github.com/thetrybe-bit/mk6-robot-arm/releases">📦 Download STL Pack</a>
+    </div>
+  </section>
+
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Actuators</div><div class="val">7× ST-3215-C018<span>12V 30 kg·cm</span></div></div>
+    <div class="kpi"><div class="lbl">Estimated BOM</div><div class="val">~$100–$120<span>~¥720–¥850</span></div></div>
+    <div class="kpi"><div class="lbl">Printable Parts</div><div class="val">11 Watertight STLs<span>~700–750 g</span></div></div>
+    <div class="kpi"><div class="lbl">Fastener Spec</div><div class="val">M2×6 &amp; M3×6 Only<span>Zero-Nut Design</span></div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div>
+        <h2>🔍 3D X-Ray &amp; Exploded-View Inspector</h2>
+        <p>Inspect all 7 servo pockets, 76 fasteners, daisy-chain bus cable spans (&lt; 140 mm vs 200 mm stock cables), and exploded joint kinematics directly in your browser.</p>
+      </div>
+      <a class="btn" href="./xray-inspector.html">Launch X-Ray Inspector →</a>
+    </div>
+    <div class="card">
+      <div>
+        <h2>📘 Interactive Modular Assembly Guide</h2>
+        <p>Step-by-step build checklist with progress persistence, anti-deadlock assembly order rules, self-tapping vs clearance hole guide, and exact screw ledger.</p>
+      </div>
+      <a class="btn" href="./assembly-guide.html">Open Assembly Guide →</a>
+    </div>
+    <div class="card">
+      <div>
+        <h2>📄 Markdown Documentation</h2>
+        <p>Prefer plain Markdown? Read the complete BOM, slicing &amp; orientation guide, and English/Chinese assembly instructions inside the repository.</p>
+      </div>
+      <div class="cta-row">
+        <a class="btn" href="https://github.com/thetrybe-bit/mk6-robot-arm/blob/main/docs/BOM.md">BOM</a>
+        <a class="btn" href="https://github.com/thetrybe-bit/mk6-robot-arm/blob/main/docs/PRINTING.md">Printing</a>
+        <a class="btn" href="https://github.com/thetrybe-bit/mk6-robot-arm/blob/main/docs/ASSEMBLY.md">Assembly</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-box">
+    <strong>Project Status (V3.3):</strong> All 11 watertight STLs, official ST-3215 dual-boss clearances, 10-pose + 7-servo sweep verification (<code>0.0000 mm³</code> interference), and the full FastAPI + WebGL2 Digital Twin + NumPy rigid-body physics sandbox are verified and ready. Physical 3D-printed prototype assembly and real-world motion tests are currently underway and will be published in <code>v3.4</code>.
+  </div>
+
+  <footer>
+    Project MK-VI V3.3 · Maintained by <a href="https://github.com/thetrybe-bit">thetrybe-bit</a>
+  </footer>
+</div>
+</body>
+</html>

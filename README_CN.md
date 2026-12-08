@@ -1,0 +1,142 @@
+[English](README.md) | [简体中文](README_CN.md)
+
+# Project MK-VI (V3.3) — 开源桌面级六轴机械臂
+
+[![CI](https://github.com/thetrybe-bit/mk6-robot-arm/actions/workflows/ci.yml/badge.svg)](https://github.com/thetrybe-bit/mk6-robot-arm/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/thetrybe-bit/mk6-robot-arm?include_prereleases&label=CAD%20%26%20SW)](https://github.com/thetrybe-bit/mk6-robot-arm/releases)
+[![Live Docs](https://img.shields.io/badge/Docs-GitHub%20Pages-38bdf8)](https://thetrybe-bit.github.io/mk6-robot-arm/)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab)](https://www.python.org/)
+[![License](https://img.shields.io/badge/License-MIT%20%2F%20CC%20BY--SA%204.0-orange)](LICENSE)
+
+**一套总成本约 ¥720–¥850（~$100–$120）的开源 6 轴 + 夹爪桌面机械臂：基于纯 Python 参数化 Code-CAD（`manifold3d`）生成并自动验证零干涉，搭载 7 颗飞特 ST-3215-C018 总线舵机，自带免硬件即可运行的 WebGL2 3D 数字孪生控制台与刚体物理沙盒。**
+
+<p align="center">
+  <img src="assets/hero-render.png" alt="Project MK-VI V3.3 纯粹黑武士六轴机械臂 CAD 渲染图" width="100%">
+</p>
+
+> [!NOTE]
+> **项目当前进度（`V3.3`）：** 全套 11 件水密 `.stl` 打印件、基于官方 ST-3215 双凸台图纸的 10 姿态与 7 舵机滑入扫掠零干涉验证（`0.0000 mm³`），以及 FastAPI + WebGL2 数字孪生控制台、刚体物理沙盒与单元测试均已验证完成。实体打印装机与真机测试正在推进中，实拍照片与动作演示将在 **`v3.4`** 补充——欢迎提前复刻并在 [Build Showcase](../../issues/new?template=build_showcase.md) 反馈实测体验！
+
+---
+
+## 核心亮点
+
+- **纯代码参数化 CAD + 自动化零干涉核验：** 拒绝不可修改的黑盒建模文件。[`cad/generate_mk6_cad.py`](cad/generate_mk6_cad.py) 一键生成全部 11 件水密 STL，并自动完成 10 组极限姿态碰撞、7 颗舵机 0–65 mm 滑入扫掠、76 颗螺丝沉头避让核验（[`cad/mk6_fit_verification.json`](cad/mk6_fit_verification.json) 全项 `0.0000 mm³`）。
+- **零硬件可玩的 WebGL2 数字孪生 + 物理沙盒：** 无需购买任何舵机，克隆仓库即可直接在浏览器加载真实 STL 网格、体验 6 轴解析+数值逆解、在纯 NumPy 3D 刚体物理引擎中抓取/堆叠木块与铁块、支持 3D 目标拖拽、PS5 DualSense 手柄 60Hz 增量遥控、示教录放与单线矢量自动写字。
+- **高性价比免螺母结构设计（约 ¥720–¥850）：** 全机统一采用 7 颗 **飞特 ST-3215-C018**（12V 30 kg·cm 双轴总线舵机）+ 1 块 **微雪 Bus Servo Adapter (A)**，全机仅用 **`M2×6` 和 `M3×6` 两种螺丝**，底座内置 1.32 kg 钢珠配重仓，末端标配 60° **燕尾快拆**（双指机械爪 / 同轴弹簧写字头）。
+- **防撞 ID 校准向导：** [`calibrate_servos.py`](software/calibration/calibrate_servos.py) 内置总线多舵机防撞拦截（防止一次改乱所有 ID）、`2048` 归零与扭矩限幅设置，并提供 `--sim` 离线演练模式。
+
+---
+
+## 在线交互式文档（GitHub Pages）
+
+无需下载，直接在浏览器中交互查看结构与拼装流程：
+
+- **[文档总入口](https://thetrybe-bit.github.io/mk6-robot-arm/)**
+- **[3D X-Ray 透视与爆炸拆解检查器](https://thetrybe-bit.github.io/mk6-robot-arm/xray-inspector.html)** —— 一键透视外壳、查看 76 颗螺丝点位、串联走线路径与爆炸运动学
+- **[交互式模块化拼装全指南（含进度打卡）](https://thetrybe-bit.github.io/mk6-robot-arm/assembly-guide.html)** —— 含 5 条防死锁铁律、自攻/过孔说明与分步检查清单
+
+<p align="center">
+  <img src="assets/console-preview.png" alt="MK-VI V3.3 WebGL2 数字孪生控制台" width="49%">
+  <img src="assets/xray-inspector.png" alt="MK-VI V3.3 3D X-Ray 结构核验图解" width="49%">
+</p>
+
+---
+
+## 快速开始（零硬件即可体验）
+
+环境要求：**Python 3.10+** 及支持 WebGL2 的现代浏览器。
+
+```bash
+git clone https://github.com/thetrybe-bit/mk6-robot-arm.git
+cd mk6-robot-arm
+pip install -r software/requirements.txt
+
+# 启动 3D 数字孪生控制台（自动检测 8765..8785 空闲端口并打开浏览器）
+python3 software/console/launch.py
+```
+
+### 离线校准演练与单元测试
+
+```bash
+# 无需硬件，使用 --sim 模式演练舵机设 ID 与归零流程
+python3 software/calibration/calibrate_servos.py --sim
+
+# 运行校准脚本自动化自检
+python3 software/calibration/calibrate_servos.py --self-test
+
+# 运行运动学、STS3215 协议、写字轨迹与物理引擎单元测试
+python3 -m unittest discover -s software/console/tests -v
+```
+
+### 从源码重新生成 STL（可选）
+
+```bash
+pip install -r cad/requirements-cad.txt
+python3 cad/generate_mk6_cad.py
+```
+
+---
+
+## V3.3 CAD 核验数据摘要
+
+已对照官方 `ST3215.dxf` / `ST3215.step` 双凸台包络尺寸（总高 `35.00 mm`）完成全项校验：
+
+| 核验项目 | 实测结果 | 说明 |
+| :--- | :---: | :--- |
+| **10 姿态多轴干涉校验** | `0.0000 mm³` | 待机、垂直零位、深探偏转、极限反折及 J1/J3/J5 限位全零干涉 |
+| **7 舵机 0–65 mm 滑入扫掠** | `0.0000 mm³` | 含 25T 凸出花键轴与双舵盘安装路径全通 |
+| **螺丝沉头避让校验** | `0.0000 mm³` | 32 颗 `M2×6` + 44 颗 `M3×6` 零顶壳、零碰撞 |
+| **水密单连通流形导出** | `11 / 11 PASS` | 底座/笔头 3 件（`cad/stl/asa/`）+ 机械臂/夹爪 8 件（`cad/stl/cf/`） |
+| **底座钢珠配重容积** | `272.4 cm³`（约 `1.32 kg`） | 3 格独立扇形仓 + 3 mm 子母防漏止口底盖 |
+| **最长总线走线跨度** | `139.2 mm / 200 mm` | 最长段 `ID_2 → ID_3`（含 +28 mm 弯曲余量）完全兼容原装 20cm 线 |
+
+---
+
+## 硬件采购、打印与拼装文档
+
+- **[物料清单（BOM）](docs/BOM.md)** —— 完整电子件、螺丝（`32× M2×6`、`44× M3×6`）、配重钢珠与耗材清单
+- **[3D 打印指南](docs/PRINTING.md)** —— 11 件外包尺寸、切片参数、材料耐热提示（PLA 55°C 蠕变提醒）与摆放方向
+- **[中文拼装全指南（纯文字版）](docs/ASSEMBLY_CN.md)** · **[English Assembly Guide](docs/ASSEMBLY.md)** —— 模块化预装顺序、副盘 4+2 螺丝原则与通电体检步骤
+
+打包好的全套 STL 打印包也可以直接在 **[Releases 页面](https://github.com/thetrybe-bit/mk6-robot-arm/releases)** 下载。
+
+---
+
+## 仓库目录结构
+
+```text
+mk6-robot-arm/
+├── .github/                  # GitHub Actions CI 与 Issue 模板
+├── assets/                   # 高清渲染头图、控制台与 X-Ray 截图
+├── cad/
+│   ├── generate_mk6_cad.py   # manifold3d 参数化建模与干涉校验脚本
+│   ├── mk6_fit_verification.json
+│   ├── requirements-cad.txt
+│   └── stl/                  # 11 件可打印 STL（asa/ + cf/）与整机预览 preview/
+├── docs/                     # GitHub Pages 静态站、X-Ray 检查器、BOM/打印/拼装文档
+└── software/
+    ├── requirements.txt      # FastAPI, Uvicorn, WebSockets, NumPy, SciPy, PySerial
+    ├── calibration/          # 飞特 ST-3215 设 ID 与归零向导
+    └── console/              # WebGL2 数字孪生控制台、IK、物理沙盒、PS5 遥操与单测
+```
+
+---
+
+## 后续路线图（Roadmap）
+
+- [x] V3.3 官方 ST-3215 双凸台 CAD 修正、10 姿态 + 7 舵机滑入零干涉验证
+- [x] WebGL2 真实 STL 数字孪生控制台、NumPy 刚体物理沙盒与 PS5 手柄遥操
+- [ ] 实体 V3.3 打印装机日志、实拍演示视频与真实负载实测（`v3.4`）
+- [ ] 多轴时间同步 S 曲线加减速插补 + `SYNC READ (0x82)` 独立高频串口控制线程
+- [ ] `generate_mk6_cad.py` 一键导出 URDF / MuJoCo XML 并支持 Hugging Face LeRobot 数据集录制
+
+---
+
+## 开源协议
+
+本项目采用双协议开源：
+- **软件代码与 Code-CAD 脚本**（`software/`、`cad/*.py`）：**[MIT License](LICENSE-CODE)**
+- **3D 打印模型与工程文档**（`cad/stl/`、`docs/`、`assets/`）：**[CC BY-SA 4.0](LICENSE-HARDWARE)**
+
+详情见根目录 [`LICENSE`](LICENSE)。

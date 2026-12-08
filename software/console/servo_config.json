@@ -1,0 +1,19 @@
+{
+  "version": "V3.3",
+  "baudrate": 1000000,
+  "default_speed": 600,
+  "default_accel": 25,
+  "max_torque": 800,
+  "pen_protrusion_mm": 28.0,
+  "paper_z_mm": 2.0,
+  "pen_lift_mm": 14.0,
+  "servos": [
+    {"index": 0, "id": 1, "name": "J1 底座旋转", "sign": 1, "offset_deg": 0.0, "min_deg": -140.0, "max_deg": 140.0},
+    {"index": 1, "id": 2, "name": "J2 大臂俯仰", "sign": 1, "offset_deg": 0.0, "min_deg": -75.0, "max_deg": 80.0},
+    {"index": 2, "id": 3, "name": "J3 肘部弯曲", "sign": 1, "offset_deg": 0.0, "min_deg": -92.0, "max_deg": 100.0},
+    {"index": 3, "id": 4, "name": "J4 小臂自转", "sign": 1, "offset_deg": 0.0, "min_deg": -150.0, "max_deg": 150.0},
+    {"index": 4, "id": 5, "name": "J5 手腕俯仰", "sign": 1, "offset_deg": 0.0, "min_deg": -92.0, "max_deg": 100.0},
+    {"index": 5, "id": 6, "name": "J6 末端旋腕", "sign": 1, "offset_deg": 0.0, "min_deg": -150.0, "max_deg": 150.0},
+    {"index": 6, "id": 7, "name": "J7 双指夹爪", "sign": 1, "offset_deg": 0.0, "min_deg": -42.0, "max_deg": 5.0}
+  ]
+}

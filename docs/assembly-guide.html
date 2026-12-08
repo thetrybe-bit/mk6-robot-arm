@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project MK-VI V3.3 · 机械臂完整拼装与拧螺丝指南</title>
+<style>
+  :root {
+    --bg: #f3f5f7;
+    --surface: #ffffff;
+    --surface-sub: #f7f8fa;
+    --border: #dfe3e8;
+    --border-strong: #c8cfd8;
+    --ink: #111315;
+    --ink-muted: #5b6370;
+    --accent: #e84c1e;
+    --accent-soft: #fff2ed;
+    --ok: #15803d;
+    --ok-soft: #eefbf3;
+    --blue: #1d4ed8;
+    --blue-soft: #eff6ff;
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.65;
+    padding-bottom: 72px;
+  }
+
+  /* Sticky Top Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand-title { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12px; font-weight: 600;
+    padding: 3px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface-sub); color: var(--ink-muted);
+  }
+  .pill.accent { background: var(--accent-soft); border-color: #f8b8a4; color: var(--accent); }
+  .pill.ok { background: var(--ok-soft); border-color: #b7e4c7; color: var(--ok); }
+  .pill.blue { background: var(--blue-soft); border-color: #bfdbfe; color: var(--blue); }
+  .pill.amber { background: var(--amber-soft); border-color: #fde68a; color: var(--amber); }
+
+  .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .prog-wrap { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-muted); }
+  .prog-bar { width: 130px; height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; }
+  .prog-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s ease; }
+
+  .btn {
+    background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong);
+    border-radius: 7px; padding: 6px 12px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:hover { background: var(--surface-sub); border-color: var(--ink); }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .container { max-width: 1120px; margin: 22px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 22px; }
+
+  /* Navigation Quick Anchors */
+  .quick-nav {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px;
+  }
+  .quick-nav a {
+    font-size: 12.5px; font-weight: 600; color: var(--ink-muted); text-decoration: none;
+    padding: 5px 11px; border-radius: 6px; background: var(--surface-sub); border: 1px solid var(--border);
+  }
+  .quick-nav a:hover { color: var(--ink); border-color: var(--ink); }
+
+  /* Card & Typography */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px 22px;
+  }
+  .card.highlight-orange { border-left: 4px solid var(--accent); background: #fffdfc; }
+  .card.highlight-ok { border-left: 4px solid var(--ok); }
+  .sec-title {
+    font-size: 17px; font-weight: 700; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .sub-title { font-size: 14.5px; font-weight: 700; margin: 14px 0 8px; color: var(--ink); }
+  .muted { color: var(--ink-muted); }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    background: var(--surface-sub); border: 1px solid var(--border);
+    padding: 1px 6px; border-radius: 5px; font-size: 12.5px; color: #0f172a;
+  }
+
+  /* 2-col & 3-col grids */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 820px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .box {
+    background: var(--surface-sub); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+  }
+  .box h4 { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+
+  /* Callout boxes */
+  .callout {
+    border-radius: 10px; padding: 13px 16px; font-size: 13.5px;
+    border: 1px solid var(--border); background: var(--surface-sub);
+  }
+  .callout.warn { background: var(--accent-soft); border-color: #f6b39c; }
+  .callout.tip { background: var(--blue-soft); border-color: #bfdbfe; }
+  .callout.ok { background: var(--ok-soft); border-color: #b7e4c7; }
+
+  /* Golden Rules List */
+  .rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+  .rule-item {
+    border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px; background: var(--surface);
+  }
+  .rule-num {
+    display: inline-block; font-size: 11.5px; font-weight: 700; color: #fff; background: var(--accent);
+    padding: 1px 8px; border-radius: 999px; margin-bottom: 6px;
+  }
+  .rule-item strong { display: block; font-size: 14px; margin-bottom: 4px; }
+
+  /* Checklist Steps */
+  .step-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .step-row {
+    display: grid; grid-template-columns: 24px 1fr; gap: 12px; align-items: flex-start;
+    padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface); transition: background 0.12s, border-color 0.12s;
+  }
+  .step-row:hover { border-color: var(--border-strong); }
+  .step-row.done { background: #f8faf9; border-color: #d1e7d9; }
+  .step-row.done .step-body { opacity: 0.62; }
+  .step-row input[type="checkbox"] {
+    width: 18px; height: 18px; margin-top: 3px; accent-color: var(--accent); cursor: pointer;
+  }
+  .step-head { font-weight: 700; font-size: 14px; margin-bottom: 4px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .step-desc { font-size: 13.5px; color: #2b313a; }
+  .step-desc ul { margin: 6px 0 0 18px; }
+  .step-desc li { margin-bottom: 3px; }
+
+  /* Module Header Badge */
+  .mod-card { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+  .mod-header {
+    background: var(--surface-sub); padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    cursor: pointer; user-select: none;
+  }
+  .mod-header h3 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .mod-body { padding: 14px 16px; }
+  .mod-card.collapsed .mod-body { display: none; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { background: var(--surface-sub); font-weight: 700; color: var(--ink-muted); font-size: 12px; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+
+  /* SVG diagram wrapper */
+  .svg-box {
+    background: #fcfcfd; border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; text-align: center; overflow-x: auto;
+  }
+  .svg-box svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  .svg-cap { font-size: 12px; color: var(--ink-muted); margin-top: 8px; }
+
+  @media print {
+    .topbar .top-actions .btn, .quick-nav { display: none; }
+    body { background: #fff; }
+    .mod-card.collapsed .mod-body { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand-row">
+    <span class="brand-title">Project MK-VI V3.3 · 拼装全指南</span>
+    <span class="pill accent">模块化预装 → 总装串联 → 通电检 → 灌铁砂封底</span>
+  </div>
+  <div class="top-actions">
+    <div class="prog-wrap">
+      <span>拼装进度</span>
+      <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+      <span id="progText">0 / 0</span>
+    </div>
+    <button class="btn" onclick="toggleAllModules(true)">全部展开</button>
+    <button class="btn" onclick="toggleAllModules(false)">全部收起</button>
+    <button class="btn" onclick="resetChecklist()">重置打卡</button>
+    <a class="btn" href="./index.html">文档首页</a>
+    <a class="btn primary" href="./xray-inspector.html">打开 3D 透视核验图解</a>
+  </div>
+</header>
+
+<main class="container">
+
+  <nav class="quick-nav">
+    <a href="#sec-now">刚打完底座现在做什么</a>
+    <a href="#sec-screw-faq">1. 光滑孔怎么拧螺丝（重点答疑）</a>
+    <a href="#sec-rules">2. 五条装机铁律（防返工）</a>
+    <a href="#sec-phase0">3. 准备与改 ID 归零</a>
+    <a href="#sec-phase1">4. 六大模块独立预装（A–F）</a>
+    <a href="#sec-phase2">5. 整机串联合龙</a>
+    <a href="#sec-phase3">6. 通电验收与灌铁砂封底</a>
+    <a href="#sec-screw-table">7. 全机 76 颗螺丝总账单</a>
+    <a href="#sec-wire-table">8. 七段 20cm 走线清单</a>
+  </nav>
+
+  <!-- Immediate Action Card for User -->
+  <section class="card highlight-ok" id="sec-now">
+    <div class="sec-title">
+      <span>拿到 <code>01A</code> 底座后，最合理的开工节奏</span>
+      <span class="pill ok">不用等齐 11 个件就能开工</span>
+    </div>
+    <div class="grid-2">
+      <div class="box">
+        <h4>现在就能先做（仅靠 01A 底座 + 五金）</h4>
+        <p class="muted" style="margin-bottom:6px;">在等待其余碳纤件打印的间隙，可以先完成最关键的电气底层预装：</p>
+        <ol style="margin-left:18px; font-size:13.5px;">
+          <li>用 M2×6 和 M3×6 螺丝在 <code>01A</code> 底座的 <strong>12 个光滑塑料孔里空拧一遍「预攻丝」</strong>（见下方教程）；</li>
+          <li>把 7 颗舵机接微雪驱动板依次改好 <strong>ID 1~7 并归零到 2048</strong>，顺便按「正十字 <code>+</code>」装好 14 个金属舵盘；</li>
+          <li>把 <strong>微雪驱动板 + ID 1 号舵机 + 线①②</strong> 装进 <code>01A</code> 底座（即「模块 A」）。</li>
+        </ol>
+      </div>
+      <div class="box">
+        <h4>千万别提前做这两件事</h4>
+        <ul style="margin-left:18px; font-size:13.5px;">
+          <li><strong>千万别现在倒铁砂、也别封 <code>01B</code> 底盖！</strong> 铁砂要留到整机 7 个轴全串联通电测试正常之后、最后一步再灌入封口，否则中间需要微调线缆时 1.38 kg 钢珠非常麻烦。</li>
+          <li><strong>先打完一件预装一件（模块化思路）</strong>：这套机械臂按物理接口正好拆成 <strong>6 个独立模块（底座 / 肩部 / 大臂 / 小臂 / 手腕 / 双工具）</strong>，每组自己先装好舵机和 M2 螺丝，最后像拼积木一样用 M3 螺丝首尾串起来即可。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 1: Deep Answer on Screw Threading -->
+  <section class="card highlight-orange" id="sec-screw-faq">
+    <div class="sec-title">
+      <span>一、重要答疑：螺丝有螺纹，但底座打印孔是光滑的——怎么拧进去？</span>
+      <span class="pill accent">全机免螺母 · 两种螺丝孔位</span>
+    </div>
+
+    <p style="margin-bottom:12px;">
+      放心，<strong>看到的「光滑圆孔」完全正常，不是漏印螺纹</strong>。0.4 mm 口径的 3D 打印机打不出精密 M2/M3 细牙内螺纹；按照桌面机械臂工程规范，这套图纸特意将塑料孔按功能分成以下<strong>两种孔径</strong>，直接用 304 不锈钢圆头内六角螺丝（CM 机牙）就能稳固拧入：
+    </p>
+
+    <div class="grid-2" style="margin-bottom:16px;">
+      <div class="box">
+        <h4>① 塑料自攻底孔（全机共 14 颗，其中底座占 12 颗）</h4>
+        <p>图纸故意把孔径缩小到比螺丝小一圈（<code>M2</code> 留 <code>Ø1.76 mm</code>、<code>M3</code> 留 <code>Ø2.66 mm</code>），周围有 4 层厚塑料墙。</p>
+        <p style="margin-top:6px;"><strong>拧法：</strong>靠硬质 304 不锈钢螺丝的牙纹，在偏小的光滑 ASA 塑料孔里<strong>直接攻出内螺纹</strong>并死死咬住，不需要背螺母或热熔铜螺母。</p>
+        <p style="margin-top:6px;" class="muted">分布：底座电子仓主板 <code>4×M2*6</code>、底座底盖外圈 <code>8×M3*6</code>、手腕快拆顶丝 <code>1×M3*6</code>、写字头侧锁 <code>1×M3*6</code>。</p>
+      </div>
+      <div class="box">
+        <h4>② 光滑过孔 + 金属攻丝（全机共 62 颗）</h4>
+        <p>凡是固定舵机或连接转动关节的地方，3D 打印件上的孔特意留大了一圈（<code>M2</code> 留 <code>Ø2.30 mm</code>、<code>M3</code> 留 <code>Ø3.30 mm</code>）外加沉头窝，是故意让螺丝<strong>无阻力滑过去</strong>的。</p>
+        <p style="margin-top:6px;"><strong>拧法：</strong>螺丝穿过光滑塑料壁后，真正拧进的是<strong>ST-3215 舵机外壳自带的 M2 铜/钢螺纹孔</strong>，以及<strong>金属舵盘自带的 M3 攻丝孔</strong>。</p>
+        <p style="margin-top:6px;" class="muted">分布：7 颗舵机外壳 <code>28×M2*6</code> + 各关节金属舵盘 <code>34×M3*6</code>。</p>
+      </div>
+    </div>
+
+    <div class="svg-box">
+      <svg viewBox="0 0 880 230" width="840" height="220" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="0" width="880" height="230" fill="#fcfcfd"/>
+        <!-- Left Diagram: Plastic Self-Tapping -->
+        <g transform="translate(20,14)">
+          <rect x="0" y="0" width="405" height="202" rx="10" fill="#ffffff" stroke="#dfe3e8"/>
+          <text x="16" y="24" font-size="13.5" font-weight="700" fill="#111315">情况 A：塑料自攻孔（底座 4颗主板M2 + 8颗底盖M3 等 14颗）</text>
+          <!-- Cross section of base plastic -->
+          <rect x="45" y="75" width="125" height="100" rx="4" fill="#d8dde4" stroke="#9aa3af"/>
+          <!-- Pilot hole -->
+          <rect x="94" y="75" width="27" height="82" fill="#ffffff" stroke="#636a75" stroke-dasharray="3,2"/>
+          <!-- Screw -->
+          <rect x="85" y="57" width="45" height="10" rx="3" fill="#252930"/>
+          <rect x="92" y="67" width="31" height="72" fill="#3a404a"/>
+          <!-- Thread teeth biting plastic -->
+          <path d="M90 76 L94 80 L90 84 L94 88 L90 92 L94 96 L90 100 L94 104 L90 108 L94 112 L90 116 L94 120 L90 124 L94 128 L90 132" stroke="#e84c1e" stroke-width="2" fill="none"/>
+          <path d="M125 76 L121 80 L125 84 L121 88 L125 92 L121 96 L125 100 L121 104 L125 108 L121 112 L125 116 L121 120 L125 124 L121 128 L125 132" stroke="#e84c1e" stroke-width="2" fill="none"/>
+          <text x="190" y="78" font-size="12" font-weight="700" fill="#e84c1e">螺丝牙纹自己切入内壁</text>
+          <text x="190" y="98" font-size="12" fill="#334155">• 孔径 Ø1.76mm（装M2）/ Ø2.66mm（装M3）</text>
+          <text x="190" y="118" font-size="12" fill="#334155">• 手感会紧、需要均匀垂直向下施力</text>
+          <text x="190" y="138" font-size="12" fill="#334155">• 口诀：拧2圈退半圈（排碎屑防歪斜）</text>
+          <text x="190" y="158" font-size="12" fill="#334155">• 拧到底手感到微阻即停，绝不用电批猛冲</text>
+          <text x="58" y="192" font-size="11.5" fill="#636a75">3D打印ASA厚壁（底端留余量不打穿）</text>
+        </g>
+
+        <!-- Right Diagram: Metal Tapped -->
+        <g transform="translate(445,14)">
+          <rect x="0" y="0" width="415" height="202" rx="10" fill="#ffffff" stroke="#dfe3e8"/>
+          <text x="16" y="24" font-size="13.5" font-weight="700" fill="#111315">情况 B：过孔穿入金属牙（舵机壳 &amp; 金属舵盘 共 62颗）</text>
+          <!-- Plastic shell with counterbore + thru hole -->
+          <rect x="42" y="62" width="130" height="44" rx="4" fill="#d8dde4" stroke="#9aa3af"/>
+          <!-- Counterbore & clearance -->
+          <rect x="78" y="62" width="58" height="14" fill="#ffffff" stroke="#9aa3af"/>
+          <rect x="90" y="76" width="34" height="30" fill="#ffffff" stroke="#9aa3af"/>
+          <!-- Metal servo / horn -->
+          <rect x="42" y="110" width="130" height="62" rx="4" fill="#cbd5e1" stroke="#64748b"/>
+          <rect x="92" y="110" width="30" height="54" fill="#94a3b8"/>
+          <!-- Screw sitting in counterbore into metal -->
+          <rect x="85" y="64" width="44" height="10" rx="2" fill="#252930"/>
+          <rect x="93" y="74" width="28" height="82" fill="#3a404a"/>
+          <line x1="93" y1="115" x2="121" y2="115" stroke="#15803d" stroke-width="2" stroke-dasharray="3,2"/>
+          <text x="188" y="78" font-size="12" font-weight="700" fill="#15803d">塑料孔是松的过孔（沉头藏头）</text>
+          <text x="188" y="98" font-size="12" fill="#334155">• 孔径 Ø2.30mm（M2）/ Ø3.30mm（M3）</text>
+          <text x="188" y="122" font-size="12" font-weight="700" fill="#1d4ed8">真正受力拧在舵机 / 金属舵盘里</text>
+          <text x="188" y="142" font-size="12" fill="#334155">• 金属盘已有精密攻丝，顺滑拧到底</text>
+          <text x="188" y="162" font-size="12" fill="#334155">• 注意用 1.3mm 扳手拧M2，2.0mm 拧M3</text>
+          <text x="58" y="190" font-size="11.5" fill="#636a75">下方金属舵盘 / 舵机本体（出厂自带丝牙）</text>
+        </g>
+      </svg>
+      <div class="svg-cap">左图：塑料孔内壁无牙纹是正常的，M2/M3 不锈钢螺丝直接自攻切入；右图：塑料打印件留光滑过孔，螺丝穿过塑料拧紧舵机或金属舵盘。</div>
+    </div>
+
+    <h3 class="sub-title">底座（01A）上螺丝具体在哪里 + 新手拧不滑丝四步技巧</h3>
+    <div class="grid-2" style="align-items:center;">
+      <div class="svg-box">
+        <svg viewBox="0 0 410 330" width="390" height="314" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="410" height="330" fill="#fcfcfd"/>
+          <text x="205" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#111315">01A 底座【底面朝上】透视位置图（外径 Ø148 mm）</text>
+          <!-- Outer base circle centered at (205, 175), scale = 1.65 px/mm (R=74 -> 122px) -->
+          <circle cx="205" cy="175" r="122" fill="#eef1f5" stroke="#64748b" stroke-width="2"/>
+          <!-- Ballast chambers (light fill) -->
+          <path d="M 205 68 A 107 107 0 0 1 300 225 L 265 205 L 265 145 L 205 145 Z" fill="#fef3c7" stroke="#d97706" stroke-dasharray="3,2" opacity="0.8"/>
+          <path d="M 205 282 A 107 107 0 0 1 130 250 L 145 215 L 265 215 L 285 245 A 107 107 0 0 1 205 282 Z" fill="#fef3c7" stroke="#d97706" stroke-dasharray="3,2" opacity="0.8"/>
+          <path d="M 110 125 A 107 107 0 0 1 205 68 L 205 145 L 145 145 Z" fill="#fef3c7" stroke="#d97706" stroke-dasharray="3,2" opacity="0.8"/>
+          <!-- Rear Electronics Bay (-X is LEFT here) -->
+          <rect x="99" y="136" width="79" height="78" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+          <text x="138" y="172" text-anchor="middle" font-size="11.5" font-weight="700" fill="#15803d">微雪主板仓</text>
+          <text x="138" y="188" text-anchor="middle" font-size="10.5" fill="#15803d">倒扣 4×M2*6</text>
+          <!-- Rear I/O window -->
+          <rect x="78" y="146" width="21" height="58" rx="3" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+          <text x="43" y="170" text-anchor="middle" font-size="10.5" font-weight="700" fill="#15803d">后方开窗</text>
+          <text x="43" y="185" text-anchor="middle" font-size="10" fill="#5b6370">Type-C / 12V</text>
+          <!-- 4x PCB M2*6 standoffs -->
+          <circle cx="105" cy="144" r="4.5" fill="#2563eb"/>
+          <circle cx="151" cy="144" r="4.5" fill="#2563eb"/>
+          <circle cx="105" cy="206" r="4.5" fill="#2563eb"/>
+          <circle cx="151" cy="206" r="4.5" fill="#2563eb"/>
+          <!-- Center ID1 Servo Pocket (+X is RIGHT) -->
+          <rect x="179" y="148" width="97" height="54" rx="5" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+          <text x="227" y="173" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">ID 1 舵机仓</text>
+          <text x="227" y="188" text-anchor="middle" font-size="10" fill="#1d4ed8">从底部向上推入</text>
+          <text x="268" y="160" text-anchor="end" font-size="9.5" fill="#e84c1e" font-weight="700">线尾朝右(+X)</text>
+          <!-- 8x Outer M3*6 lid bosses (R=62.5mm -> 103px) -->
+          <!-- angles: 22, 66, 110, 150, 210, 250, 294, 338 deg -->
+          <g fill="#e84c1e" stroke="#fff" stroke-width="1.2">
+            <circle cx="300" cy="214" r="6"/>
+            <circle cx="247" cy="269" r="6"/>
+            <circle cx="170" cy="272" r="6"/>
+            <circle cx="116" cy="227" r="6"/>
+            <circle cx="116" cy="123" r="6"/>
+            <circle cx="170" cy="78" r="6"/>
+            <circle cx="247" cy="81" r="6"/>
+            <circle cx="300" cy="136" r="6"/>
+          </g>
+          <!-- Ballast label -->
+          <text x="235" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">铁砂配重仓 (共3格)</text>
+          <!-- Legend -->
+          <circle cx="28" cy="306" r="5" fill="#2563eb"/><text x="38" y="310" font-size="11" fill="#334155">蓝点: 主板 4×M2*6 塑料自攻孔</text>
+          <circle cx="222" cy="306" r="5.5" fill="#e84c1e"/><text x="232" y="310" font-size="11" fill="#334155">橙点: 封底盖外圈 8×M3*6 塑料自攻孔</text>
+        </svg>
+      </div>
+      <div class="callout tip" style="height:100%; display:flex; flex-direction:column; justify-content:center; gap:8px;">
+        <strong>实操拧法 4 条黄金细节（照做绝不滑丝、绝不开裂）：</strong>
+        <ol style="margin-left:18px; display:flex; flex-direction:column; gap:6px;">
+          <li><strong>先「空拧预攻丝」再装硬件</strong>：把底座倒过来，先不放主板和底盖，拿 <code>M2*6</code>（配 <code>1.3mm</code> 内六角扳手）往主板 4 根柱子里各拧到底再退出来；再拿 <code>M3*6</code>（配 <code>2.0mm</code> 内六角扳手）往外圈 8 个孔里各预拧一次。这样正式装电路板时单手一转就进去了！</li>
+          <li><strong>垂直 + 进二退半</strong>：第一圈务必拿手指扶直螺丝（与孔面成 90°），稍微用点向下顶的压力顺时针转 2 圈、逆时针退半圈吐塑料碎屑，再继续转到底。</li>
+          <li><strong>手感到紧就停，别硬掰</strong>：304 CM 盘头螺丝头部仅 <code>0.8–1.0 mm</code> 厚，小内六角用力过猛会拧花内六角或拉断塑料柱；贴紧板面/底盖再轻微带紧 1/8 圈即可。</li>
+          <li><strong>万一某个孔觉得特别紧怎么办？</strong> 主要是 ASA 热收缩略微偏小，用小刀/剪刀头在孔口轻轻倒个小斜角（去毛刺），或用 <code>2.5 mm</code> 钻头/锥子手工轻捅一下 M3 孔口就能轻松咬进。</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: 5 Golden Rules -->
+  <section class="card" id="sec-rules">
+    <div class="sec-title">
+      <span>二、整机拼装 5 条致命铁律（颠倒顺序必返工）</span>
+      <span class="pill">动螺丝刀前先花 1 分钟看完</span>
+    </div>
+    <div class="rule-grid">
+      <div class="rule-item">
+        <span class="rule-num">铁律 1</span>
+        <strong>先通电改好 ID 1~7 并归零，再装任何舵机</strong>
+        所有新舵机出厂默认都是 <code>ID=1</code>，如果没改编号就串在一起，开机后会 7 颗同时抢一个指令乱转掰断齿轮！必须用校准脚本<strong>一次只插 1 颗裸舵机</strong>设置 ID 1~7 并自动回到 <code>2048 (0°)</code> 中位。
+      </div>
+      <div class="rule-item">
+        <span class="rule-num">铁律 2</span>
+        <strong>金属舵盘必须在零位状态下按「正十字 +」拧上</strong>
+        舵机在 <code>2048</code> 中位时，先把 14 个金属主/副舵盘用舵机袋里的中心小十字螺丝拧到轴上，保证盘上 4 个 M3 螺孔严格对齐外壳边线成<strong>正十字 <code>+</code></strong>（不能成 <code>×</code> 斜 45°！否则装好后关节全歪 45°）。
+      </div>
+      <div class="rule-item">
+        <span class="rule-num">铁律 3</span>
+        <strong>ID 1 / ID 4 / ID 6 轴向舵机必须「先插线再塞入仓」</strong>
+        这 3 颗舵机是底部/后端直装进封闭装甲舱里的，一旦推进去就够不到尾部插头！塞进塑料壳之前务必先把那一段原装 <code>20cm</code> 3P 线插牢（插头带卡扣，插到底别松）。
+      </div>
+      <div class="rule-item">
+        <span class="rule-num">铁律 4</span>
+        <strong>轴向件（<code>02</code> 和 <code>04B</code>）必须「先拧空壳 <code>M3*6</code>，再装上层舵机」！</strong>
+        如果先把 <code>ID 2</code> 滑进 <code>02</code>、或先把 <code>ID 5</code> 滑进 <code>04B</code>，就会彻底堵死垂直往下拧 <code>4×M3*6</code> 的通道。同样，所有舵机的 <code>4×M2*6</code> 均在<strong>主舵盘单侧（+Y）</strong>。
+      </div>
+      <div class="rule-item">
+        <span class="rule-num">铁律 5</span>
+        <strong>别一次性拧太满！副舵盘对角拧 2 颗 M3*6 即可</strong>
+        如果按照 50 颗装 <code>M3*6</code>，按推荐「主舵盘 <code>4</code> 颗 + 副舵盘对角 <code>2</code> 颗」装整机刚好用 <strong>44 颗</strong>（余 6 颗备用）；如果每个副舵盘硬上 4 颗会需要 54 颗且增加多余操作。
+      </div>
+    </div>
+
+    <div class="svg-box" style="margin-top:14px;">
+      <svg viewBox="0 0 860 175" width="840" height="170" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="0" width="860" height="175" fill="#fcfcfd"/>
+        <!-- Correct Horn -->
+        <g transform="translate(30, 15)">
+          <rect x="0" y="0" width="380" height="145" rx="10" fill="#fff" stroke="#b7e4c7" stroke-width="1.5"/>
+          <text x="16" y="25" font-size="13" font-weight="700" fill="#15803d">正确：2048 零位下舵盘孔成【正十字 +】</text>
+          <rect x="42" y="42" width="60" height="86" rx="6" fill="#252930"/>
+          <circle cx="72" cy="70" r="21" fill="#d1d5db" stroke="#475569" stroke-width="1.5"/>
+          <circle cx="72" cy="70" r="5" fill="#b45309"/>
+          <!-- 0/90/180/270 holes -->
+          <circle cx="72" cy="54" r="3" fill="#15803d"/>
+          <circle cx="72" cy="86" r="3" fill="#15803d"/>
+          <circle cx="56" cy="70" r="3" fill="#15803d"/>
+          <circle cx="88" cy="70" r="3" fill="#15803d"/>
+          <line x1="72" y1="45" x2="72" y2="95" stroke="#15803d" stroke-width="1" stroke-dasharray="2,2"/>
+          <line x1="47" y1="70" x2="97" y2="70" stroke="#15803d" stroke-width="1" stroke-dasharray="2,2"/>
+          <text x="125" y="66" font-size="12" fill="#334155">四个 M3 孔分别在正上、正下、正左、正右</text>
+          <text x="125" y="88" font-size="12" fill="#334155">装好臂杆后，所有连杆在零位竖直成一条直线</text>
+          <text x="125" y="110" font-size="11.5" fill="#15803d">• 主盘(厚+花键齿)与副盘(薄圆盘)两边都要对齐 +</text>
+        </g>
+        <!-- Wrong Horn -->
+        <g transform="translate(450, 15)">
+          <rect x="0" y="0" width="380" height="145" rx="10" fill="#fff" stroke="#fecaca" stroke-width="1.5"/>
+          <text x="16" y="25" font-size="13" font-weight="700" fill="#b91c1c">错误：拧成斜 45° 的【× 形】</text>
+          <rect x="42" y="42" width="60" height="86" rx="6" fill="#252930"/>
+          <circle cx="72" cy="70" r="21" fill="#d1d5db" stroke="#475569" stroke-width="1.5"/>
+          <circle cx="72" cy="70" r="5" fill="#b45309"/>
+          <!-- 45/135/225/315 holes -->
+          <circle cx="83" cy="59" r="3" fill="#dc2626"/>
+          <circle cx="61" cy="81" r="3" fill="#dc2626"/>
+          <circle cx="61" cy="59" r="3" fill="#dc2626"/>
+          <circle cx="83" cy="81" r="3" fill="#dc2626"/>
+          <text x="125" y="66" font-size="12" fill="#334155">孔斜 45° 或主副两边差一格齿</text>
+          <text x="125" y="88" font-size="12" fill="#334155">会导致机械臂装上去天生歪 15°~45°</text>
+          <text x="125" y="110" font-size="11.5" fill="#b91c1c">• 花键为 25 齿（每齿14.4°），多试转几个角度总能对正</text>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- Section 3: Phase 0 Prep & Calibration -->
+  <section class="card" id="sec-phase0">
+    <div class="sec-title">
+      <span>三、阶段 0 · 工具清点 &amp; 舵机逐颗设号归零</span>
+      <span class="pill blue">最先做 · 可与等待打印件同步进行</span>
+    </div>
+
+    <div class="box" style="margin-bottom:12px;">
+      <h4>动手前桌面一字排开检查这些东西</h4>
+      <ul style="margin-left:18px; font-size:13.5px;">
+        <li><strong>必用工具</strong>：<code>1.3 mm</code> 内六角扳手（拧 M2×6）、<code>2.0 mm</code> 内六角扳手（拧 M3×6）、细十字螺丝刀（拧舵盘中心小螺丝）、编号小标签纸/胶带。</li>
+        <li><strong>核心硬件</strong>：7 颗 <code>ST-3215-C018</code> + 7 根 20cm 3P 线 + 14 个金属圆盘 + 14 颗舵盘中心小十字螺丝（舵机袋里其余长螺丝全收好不用）+ 微雪驱动板 + 12V 6A 电源 + Type-C 线。</li>
+        <li><strong>辅助物料</strong>：普通按动圆珠笔拆出的压缩弹簧 1 根（<code>Ø4.5×22 mm</code> 左右）+ 待改装的细杆笔芯；4mm 实心铁砂（~1.38 kg）和 8 粒 <code>Ø20×2 mm</code> 防滑垫放到最后阶段再拿。</li>
+      </ul>
+    </div>
+
+    <div class="step-list">
+      <label class="step-row" data-step="p0_1">
+        <input type="checkbox">
+        <div class="step-body">
+          <div class="step-head"><span>步骤 0.1 · 1~7 号舵机逐颗通电设 ID 并归零</span><span class="pill accent">极重要</span></div>
+          <div class="step-desc">
+            <ul>
+              <li>将 12V 6A 电源接上微雪驱动板（注意红正黑负或 DC5.5×2.1 口接稳），Type-C 数据线连电脑。</li>
+              <li>运行仓库内的校准程序：<code>python3 software/calibration/calibrate_servos.py</code>，输入 <code>1</code> 按回车开始向导。</li>
+              <li><strong>关键动作：</strong>每次只插 <strong>1 颗</strong> 舵机到驱动板 3P 接口（切勿同时插 2 颗！），按提示写入 ID <code>1</code>，看到它自动回中 <code>2048 (0°)</code> 并小幅点头确认后，拔下并立刻用胶带贴上 <strong>【1号】</strong> 标签；依次把 7 颗设完 <code>1~7</code>。</li>
+            </ul>
+          </div>
+        </div>
+      </label>
+
+      <label class="step-row" data-step="p0_2">
+        <input type="checkbox">
+        <div class="step-body">
+          <div class="step-head"><span>步骤 0.2 · 为 7 颗舵机安装 14 个「正十字 +」金属舵盘</span></div>
+          <div class="step-desc">
+            <ul>
+              <li>此时千万别用手强掰动舵机轴（保持刚归好的 <code>2048</code> 零位）。</li>
+              <li>每颗舵机有 <strong>1 个有 25T 花键齿的主舵盘（厚 3.2 mm，装在有凸起轴的正反面哪一侧：+Y 凸出白/铜轴侧）</strong> 和 <strong>1 个光滑无齿副舵盘（薄 2.05 mm，装在背面圆坑侧）</strong>。</li>
+              <li>把主舵盘对准花键压上，调整旋转格数直到 4 个 M3 孔严格呈 <strong>正十字 <code>+</code></strong>（两孔竖直沿舵机机身中线、两孔水平垂直机身），用舵机袋里的十字小螺丝拧紧固定轴心；背面副舵盘同样套好对齐 <code>+</code> 字用中心小螺丝拧紧（副舵盘无齿可自由微转对齐）。</li>
+            </ul>
+          </div>
+        </div>
+      </label>
+
+      <label class="step-row" data-step="p0_3">
+        <input type="checkbox">
+        <div class="step-body">
+          <div class="step-head"><span>步骤 0.3 · 对底座等打印件的 14 个塑料自攻孔做「空拧预攻丝」</span></div>
+          <div class="step-desc">
+            <ul>
+              <li>拿出 <code>01A</code> 底座：先拿 <code>M2*6</code> 把微雪电子仓内的 <strong>4 根立柱空孔</strong> 各顺畅攻丝一次后退出；再拿 <code>M3*6</code> 把外圈 <strong>8 个底盖螺栓柱</strong> 各预攻一次后退出。</li>
+              <li>等 <code>05B</code> 燕尾转盘与 <code>07</code> 写字头打印出来后，也各用 <code>M3*6</code> 对侧面锁紧孔预拧一次。</li>
+            </ul>
+          </div>
+        </div>
+      </label>
+    </div>
+  </section>
+
+  <!-- Section 4: Phase 1 Six Independent Modules -->
+  <section class="card" id="sec-phase1">
+    <div class="sec-title">
+      <span>四、阶段 1 · 六大子模块桌面独立预装（打好哪组先装哪组）</span>
+      <span class="pill blue">先分装好 6 组，最后 10 分钟串成整机</span>
+    </div>
+
+    <div class="svg-box" style="margin-bottom:14px;">
+      <svg viewBox="0 0 880 120" width="860" height="118" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="0" width="880" height="120" fill="#fcfcfd"/>
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="10" y="18" width="132" height="82" rx="8" fill="#eefbf3" stroke="#15803d" stroke-width="1.5"/>
+          <text x="76" y="42" font-weight="700" fill="#15803d">模块 A · 底座</text>
+          <text x="76" y="62" fill="#334155">01A + 主板 + ID1</text>
+          <text x="76" y="80" fill="#e84c1e" font-weight="700">线①② (暂不封底)</text>
+
+          <path d="M144 59 L160 59" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+          <rect x="162" y="18" width="126" height="82" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="225" y="42" font-weight="700">模块 B · 肩部</text>
+          <text x="225" y="62" fill="#334155">02 转盘 + ID2</text>
+          <text x="225" y="80" fill="#5b6370">U槽滑入 + 4×M2</text>
+
+          <path d="M290 59 L306 59" stroke="#64748b" stroke-width="2"/>
+          <rect x="308" y="18" width="126" height="82" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="371" y="42" font-weight="700">模块 C · 大臂</text>
+          <text x="371" y="62" fill="#334155">03 大臂 + ID3</text>
+          <text x="371" y="80" fill="#2563eb" font-weight="700">提前穿入线③</text>
+
+          <path d="M436 59 L452 59" stroke="#64748b" stroke-width="2"/>
+          <rect x="454" y="18" width="132" height="82" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="520" y="42" font-weight="700">模块 D · 肘与小臂</text>
+          <text x="520" y="62" fill="#334155">04A+ID4+04B+ID5</text>
+          <text x="520" y="80" fill="#2563eb" font-weight="700">预插线④⑤ + 4×M3</text>
+
+          <path d="M588 59 L604 59" stroke="#64748b" stroke-width="2"/>
+          <rect x="606" y="18" width="132" height="82" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="672" y="42" font-weight="700">模块 E · 手腕快拆</text>
+          <text x="672" y="62" fill="#334155">05A + ID6 + 05B</text>
+          <text x="672" y="80" fill="#2563eb" font-weight="700">预插线⑥⑦ + 5×M3</text>
+
+          <path d="M740 59 L756 59" stroke="#64748b" stroke-width="2"/>
+          <rect x="758" y="18" width="112" height="82" rx="8" fill="#fff2ed" stroke="#e84c1e" stroke-width="1.5"/>
+          <text x="814" y="42" font-weight="700" fill="#e84c1e">模块 F · 末端</text>
+          <text x="814" y="62" fill="#334155">双指爪 / 写字头</text>
+          <text x="814" y="80" fill="#5b6370">燕尾快拆互换</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Module A -->
+    <div class="mod-card" id="mod-a">
+      <div class="mod-header" onclick="toggleMod(this)">
+        <h3>模块 A · 底座电气核心预装（<code>01A</code> + 微雪主板 + <code>ID 1</code> + 线①②） <span class="pill ok">你现在可立刻做</span></h3>
+        <span class="pill">用 8 颗 M2*6</span>
+      </div>
+      <div class="mod-body">
+        <div class="callout warn" style="margin-bottom:10px;">
+          <strong>朝向必核对：</strong>看你底座侧面那个贯穿缺口（Type-C 与 DC 电源窗），那一边是<strong>后方（-X）</strong>；对面圆润封闭的那一头是<strong>前方（+X）</strong>。塞入 <code>ID 1</code> 舵机时，务必让<strong>舵盘轴中心靠底座正中，电机尾部（带 2 个 3P 插口的一端）朝向前方（+X）</strong>，不要装反！
+        </div>
+        <div class="step-list">
+          <label class="step-row" data-step="mA_1">
+            <input type="checkbox">
+            <div class="step-body">
+              <div class="step-head">A1 · 检查跳线帽并安装微雪驱动板（<code>4 颗 M2*6</code> 塑料自攻）</div>
+              <div class="step-desc"><strong>先核对主板上的黄色跳线帽插在 <code>B</code> 档（USB 直连电脑模式）</strong>！随后将 1 根线①一端插上主板靠内侧的 <code>ST/SC 3P 接口</code>；把主板<strong>元件面朝下倒扣</strong>进后方电子仓，使 Type-C 口与 DC 口对准底座后窗（大电流调试推荐直接用绿色接线端子供电）；从下往上拧入 <code>4 颗 M2*6</code>。</div>
+            </div>
+          </label>
+          <label class="step-row" data-step="mA_2">
+            <input type="checkbox">
+            <div class="step-body">
+              <div class="step-head">A2 · 先插线②并装入 ID 1 号舵机（<code>4 颗 M2*6</code> 锁进舵机金属牙）</div>
+              <div class="step-desc">拿出 <code>ID 1</code> 舵机（提前确认处于 2048 零位且已装好正十字舵盘）：把线①另一端与线②的一端<strong>先同时插紧进 ID 1 尾部的两个 3P 接口</strong>；将两条线朝底槽方向压顺贴进凹槽后，把 <code>ID 1</code> 主舵盘朝上（<code>+Z</code>）从底座底面垂直推到底；接着把底座翻回正面，从顶面转盘窝里的 4 个小沉孔垂直拧入 <code>4 颗 M2*6</code>，直接锁进 <code>ID 1</code> 外壳上。</div>
+            </div>
+          </label>
+          <label class="step-row" data-step="mA_3">
+            <input type="checkbox">
+            <div class="step-body">
+              <div class="step-head">A3 · 理出线②等待接 J2</div>
+              <div class="step-desc">把 <code>ID 1</code> 底部多余的线①藏在下方走线槽，确保不蹭 <code>01B</code> 底盖；把线②自由端沿着 ID 1 尾部→烟囱通道穿出到底座顶面 <code>35°~325°</code> 环形走线槽（支持 <code>±140°</code> 旋转），留出一头方便等会儿插 2 号舵机。<strong>（到此暂停：先不灌铁砂、不封 01B 底盖！）</strong></div>
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Module B -->
+    <div class="mod-card" id="mod-b">
+      <div class="mod-header" onclick="toggleMod(this)">
+        <h3>模块 B · 肩部转盘预装（<code>02</code> 肩部转盘 + <code>ID 2</code>）</h3>
+        <span class="pill">用 4 颗 M2*6</span>
+      </div>
+      <div class="mod-body">
+        <div class="step-list">
+          <label class="step-row" data-step="mB_1">
+            <input type="checkbox">
+            <div class="step-body">
+              <div class="step-head">B1 · 先拧空 02 转盘到底座 ID 1（<code>4×M3*6</code>），再滑入 ID 2（<code>4×M2*6</code>）</div>
+              <div class="step-desc">① 先拿空的 <code>02</code> 转盘，把底座线②穿过 <code>02</code> 底部方槽掏出，将 <code>02</code> 平扣上底座 <code>ID 1</code> 金属舵盘，<strong>从上方空舵机仓垂直往下拧紧 <code>4 颗 M3*6</code></strong>（若先装 ID 2 会挡死这 4 颗螺丝！）。<br>② 再把线②插紧 <code>ID 2</code> 底部插口，让 <code>ID 2</code> 主舵盘朝 <code>+Y</code> 左侧从顶部 U 槽滑到底，在<strong>主舵盘单侧（+Y）</strong>拧入 <code>4 颗 M2*6</code>。</div>
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Module C -->
+    <div class="mod-card" id="mod-c">
+      <div class="mod-header" onclick="toggleMod(this)">
+        <h3>模块 C · 碳纤大臂预装（<code>03</code> 空心大臂 + <code>ID 3</code> + 预穿线③）</h3>
+        <span class="pill">用 4 颗 M2*6</span>
+      </div>
+      <div class="mod-body">
+        <div class="step-list">
+          <label class="step-row" data-step="mC_1">
+            <input type="checkbox">
+            <div class="step-body">
+              <div class="step-head">C1 · 滑入 ID 3 号舵机并穿好大臂内线③（<code>4 颗 M2*6</code>）</div>
+              <div class="step-desc">
+                <ul>
+                  <li>将 <code>ID 3</code>（主舵盘朝 <code>+Y</code> 同侧，与 ID 2 保持一致方向）从 <code>03</code> 大臂顶端圆鼓 U 型槽垂直滑入，在<strong>主舵盘单侧（+Y）</strong>拧入 <code>4 颗 M2*6</code>。</li>
+                  <li>把线③提前穿过 <code>03</code> 中空脊柱隧道：上端插进 <code>ID 3</code> 尾部其中一个 3P 口，下端从大臂双耳之间的穿线通道探出约 6–8 cm，等会儿合龙时直接插 <code>ID 2</code>。</li>
+                </ul>
+              </div>
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Module D -->
+    <div class="mod-card" id="mod-d">
+      <div class="mod-header" onclick="toggleMod(this)">
+        <h3>模块 D · 肘部与小臂预装（<code>04A</code> + <code>ID 4</code> + <code>04B</code> + <code>ID 5</code> + 线④⑤）</h3>
+        <span class="pill">用 8 颗 M2*6 + 4 颗 M3*6</span>
+      </div>
+      <div class="mod-body">
+        <div class="step-list">
+          <label class="step-row" data-step="mD_1">
+            <input type="checkbox">
+            <div class="step-body">
+              <div class="step-head">D1 · 装入 ID 4 并走隐形暗管线⑤（<code>4 颗 M2*6</code>）</div>
+              <div class="step-desc"><strong>先插线再塞入！</strong>将线④与线⑤一端插进 <code>ID 4</code> 尾部两个 3P 口；线④朝底部双耳喉口垂下备用，线⑤穿过 <code>04A</code> 侧面内置走线暗道（从 <code>R=25.8mm</code> 侧口伸出，完全绕开旋转盘）。把 <code>ID 4</code> 主舵盘朝上（前端法兰）从 <code>04A</code> 底部喉口向上推到底，从前端环面拧入 <code>4 颗 M2*6</code>。</div>
+            </div>
+          </label>
+          <label class="step-row" data-step="mD_2">
+            <input type="checkbox">
+            <div class="step-body">
+              <div class="step-head">D2 · 扣合 04B 小臂筒 + 装入 ID 5（<code>4 颗 M3*6</code> + <code>4 颗 M2*6</code>）</div>
+              <div class="step-desc">
+                <ul>
+                  <li>先将线⑤穿过 <code>04B</code> 侧槽掏入内腔；再把空的 <code>04B</code> 小臂筒底面（纯平 <code>Z=0</code>）扣到 <code>ID 4</code> 的金属舵盘上（正十字对齐），<strong>从 <code>04B</code> 顶部空舵机仓垂直往下伸 <code>2.0 mm</code> 扳手</strong>拧紧 <code>4 颗 M3*6</code>（先装 ID 5 会挡死螺丝）。</li>
+                  <li>把线⑤插紧进 <code>ID 5</code> 尾部，再从 <code>04B</code> 前端 U 型槽滑入 <code>ID 5</code>（主舵盘朝 <code>+Y</code>），在<strong>主舵盘单侧（+Y）</strong>拧入 <code>4 颗 M2*6</code>。</li>
+                </ul>
+              </div>
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Module E -->
+    <div class="mod-card" id="mod-e">
+      <div class="mod-header" onclick="toggleMod(this)">
+        <h3>模块 E · 手腕与快拆转盘预装（<code>05A</code> + <code>ID 6</code> + <code>05B</code> + 线⑥⑦）</h3>
+        <span class="pill">用 4 颗 M2*6 + 5 颗 M3*6</span>
+      </div>
+      <div class="mod-body">
+        <div class="step-list">
+          <label class="step-row" data-step="mE_1">
+            <input type="checkbox">
+            <div class="step-body">
+              <div class="step-head">E1 · 装入 ID 6 腕部旋转舵机（<code>4 颗 M2*6</code>）</div>
+              <div class="step-desc"><strong>先插线再塞入！</strong>把线⑥与线⑦插紧进 <code>ID 6</code> 尾部：线⑥从 <code>05A</code> 底部双耳喉口垂出备用；线⑦走 <code>05A</code> 侧面暗管伸出末端约 5 cm 做为快拆工具插头；把 <code>ID 6</code> 主舵盘朝末端从喉口向上推入到底，在前端法兰面拧入 <code>4 颗 M2*6</code>。</div>
+            </div>
+          </label>
+          <label class="step-row" data-step="mE_2">
+            <input type="checkbox">
+            <div class="step-body">
+              <div class="step-head">E2 · 安装 05B 燕尾快拆转盘（<code>4 + 1 = 5 颗 M3*6</code>）</div>
+              <div class="step-desc">将 <code>05B</code> 转盘扣上 <code>ID 6</code> 金属舵盘（保证 60° 燕尾槽开口横跨 <code>X</code> 轴正交对齐，从燕尾槽底正中拧入 <code>4 颗 M3*6</code> 沉头锁进舵盘）；再在 <code>05B</code> 侧面小平铣槽的螺纹孔里<strong>先预拧进半圈 <code>1 颗 M3*6</code></strong>，但尖端先别探入燕尾槽里，留着待会儿插上工具时再顶紧防脱。</div>
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Module F -->
+    <div class="mod-card" id="mod-f">
+      <div class="mod-header" onclick="toggleMod(this)">
+        <h3>模块 F · 双快拆工具组（工具 1：双指机械爪 / 工具 2：同轴写字笔头）</h3>
+        <span class="pill">用 4 颗 M2*6 + 5 颗 M3*6</span>
+      </div>
+      <div class="mod-body">
+        <div class="grid-2">
+          <div class="step-list" style="margin-top:0;">
+            <label class="step-row" data-step="mF_1">
+              <input type="checkbox">
+              <div class="step-body">
+                <div class="step-head">F1 · 组装双指机械爪（<code>06A + 06B + ID 7</code>）</div>
+                <div class="step-desc">从 <code>06A</code> 顶部 U 槽滑入 <code>ID 7</code> 号舵机（已归零且装好舵盘），在<strong>主舵盘单侧（+Y）</strong>拧紧 <code>4 颗 M2*6</code>（线⑦可从 <code>-X</code> 侧出线窗直接插进 <code>ID 7</code>）；再把 <code>06B</code> 活动指的双耳跨骑扣到 <code>ID 7</code> 主/副舵盘上，两侧<strong>各对角拧 2 颗 M3*6</strong>（共 4 颗）。</div>
+              </div>
+            </label>
+          </div>
+          <div class="step-list" style="margin-top:0;">
+            <label class="step-row" data-step="mF_2">
+              <input type="checkbox">
+              <div class="step-body">
+                <div class="step-head">F2 · 组装同轴弹簧写字头（<code>07</code>）</div>
+                <div class="step-desc">从普通按动圆珠笔里取出一根压缩弹簧（约 <code>Ø4.5×22 mm</code>）放入 <code>07</code> 内部同轴底孔，直接插入<strong>整支常规中性笔杆（直径 <code>Ø7.0~10.5 mm</code>，不用细裸笔芯）</strong>，让笔尖从前方露头约 <code>28 mm</code> 且手按笔尖能回弹缓冲 ~4–6 mm；侧面平铣面孔里拧入 <code>1 颗 M3*6</code> 轻轻顶住笔杆防掉落即可。</div>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 5: Phase 2 Final Assembly -->
+  <section class="card" id="sec-phase2">
+    <div class="sec-title">
+      <span>五、阶段 2 · 六大模块串联总装（全零位竖直合龙）</span>
+      <span class="pill accent">主舵盘拧 4 颗 · 副舵盘对角拧 2 颗</span>
+    </div>
+    <p class="muted" style="margin-bottom:10px;">将各组摆在桌上，从下往上按零位竖直姿态一节一节扣上去，<strong>每扣好一节就顺手把对应那根 3P 电线插进下一颗舵机</strong>，全程不需要任何高难度操作：</p>
+
+    <div class="step-list">
+      <label class="step-row" data-step="p2_1">
+        <input type="checkbox">
+        <div class="step-body">
+          <div class="step-head">总装 ① · 核对模块 B（肩部 02+ID 2）已锁死在模块 A 上 <span class="pill">已在阶段 B1 完成</span></div>
+          <div class="step-desc">若你在阶段 1 的 B1 已把空 <code>02</code> 拧在 <code>ID 1</code> 上并装好 <code>ID 2</code>、插好线②，本步直接打勾跳过；如未装，务必先拆下 <code>ID 2</code> 拧紧 <code>4×M3*6</code> 后再装回 <code>ID 2</code>。</div>
+        </div>
+      </label>
+
+      <label class="step-row" data-step="p2_2">
+        <input type="checkbox">
+        <div class="step-body">
+          <div class="step-head">总装 ② · 模块 C（大臂 03）跨骑扣上模块 B（ID 2） <span class="pill">4+2 = 6 颗 M3*6 · 接通线③</span></div>
+          <div class="step-desc">将 <code>03</code> 大臂底部的两个耳朵稍微对准叉开，垂直竖起跨骑套到 <code>ID 2</code> 两侧的主/副金属舵盘上：<strong>主舵盘侧（+Y 凸轴侧）拧满 4 颗 M3*6</strong>，<strong>副舵盘侧（-Y）对角拧 2 颗 M3*6</strong>。接着把大臂下端露出来的<strong>线③插头</strong>，塞进 <code>ID 2</code> 尾部空着的那个 3P 接口。</div>
+        </div>
+      </label>
+
+      <label class="step-row" data-step="p2_3">
+        <input type="checkbox">
+        <div class="step-body">
+          <div class="step-head">总装 ③ · 模块 D（肘与小臂 04A+04B）跨骑扣上模块 C（ID 3） <span class="pill">4+2 = 6 颗 M3*6 · 接通线④</span></div>
+          <div class="step-desc">将 <code>04A</code> 底部双耳垂直跨骑套到 <code>03</code> 顶端的 <code>ID 3</code> 双舵盘上，同样<strong>主侧拧 4 颗 M3*6 + 副侧对角拧 2 颗 M3*6</strong>；再把 <code>04A</code> 垂出来的<strong>线④</strong>沿 J3 内侧圆弧顺进 <code>ID 3</code> 空接口。</div>
+        </div>
+      </label>
+
+      <label class="step-row" data-step="p2_4">
+        <input type="checkbox">
+        <div class="step-body">
+          <div class="step-head">总装 ④ · 模块 E（手腕 05A+05B）跨骑扣上模块 D（ID 5） <span class="pill">4+2 = 6 颗 M3*6 · 接通线⑥</span></div>
+          <div class="step-desc">将 <code>05A</code> 双耳竖直跨骑套到 <code>04B</code> 前端的 <code>ID 5</code> 双舵盘上，<strong>主侧拧 4 颗 M3*6 + 副侧对角拧 2 颗 M3*6</strong>；再将<strong>线⑥</strong>插进 <code>ID 5</code> 空接口（注意检查各段弯折时保留 2–3 cm 活动弯弧）。</div>
+        </div>
+      </label>
+
+      <label class="step-row" data-step="p2_5">
+        <input type="checkbox">
+        <div class="step-body">
+          <div class="step-head">总装 ⑤ · 模块 F（双指爪）滑入燕尾快拆盘并锁紧 <span class="pill">拧紧 05B 顶丝 · 接通线⑦</span></div>
+          <div class="step-desc">把 <code>06A</code> 机械爪底部的公燕尾榫对齐 <code>05B</code> 的 60° 母燕尾槽顺滑推到底，把 <code>05B</code> 侧面预留的那颗 <code>M3*6</code> 顶丝顺时针拧紧，让它正好嵌入 <code>06A</code> 燕尾上的定位凹坑；最后把从 <code>05A</code> 暗管留出的<strong>线⑦短线</strong>插上夹爪 <code>ID 7</code>。</div>
+        </div>
+      </label>
+    </div>
+  </section>
+
+  <!-- Section 6: Phase 3 Power Test & Phase 4 Seal Base -->
+  <section class="card" id="sec-phase3">
+    <div class="sec-title">
+      <span>六、阶段 3 &amp; 4 · 不封底通电整机体检 → 最后灌铁砂封 01B 底盖</span>
+      <span class="pill ok">先验电、再密封</span>
+    </div>
+
+    <div class="step-list">
+      <label class="step-row" data-step="p3_1">
+        <input type="checkbox">
+        <div class="step-body">
+          <div class="step-head">通电验证 ① · 运行校准脚本做 7 轴全检（此时用手轻扶臂身）</div>
+          <div class="step-desc">底座暂不封底放稳，接好 12V 6A 电源和 Type-C 线，运行 <code>python3 software/calibration/calibrate_servos.py</code>：选 <code>[3] 整机体检</code> 确认 <strong>1~7 号全部显示在线</strong>、电压 ~12V；再选 <code>[6] 单轴小幅点动 (±15°)</code> 分别动一动每个关节，核对电线在最大摆角下不被拉扯、关节也不歪。如某轴正反方向或零偏差 1–2°，当场可在里面校准保存进配置。</div>
+        </div>
+      </label>
+
+      <label class="step-row" data-step="p3_2">
+        <input type="checkbox">
+        <div class="step-body">
+          <div class="step-head">通电验证 ② · 启动 3D 数字孪生控制台实操手掰同步与点动</div>
+          <div class="step-desc">关闭校准脚本，运行 <code>python3 software/console/launch.py</code>，在网页右上角选微雪串口点「连接」，试用姿态预设「待机」与「卸力手掰」看 3D 实体臂是否完美跟随。确认无任何异常！</div>
+        </div>
+      </label>
+
+      <label class="step-row" data-step="p4_1">
+        <input type="checkbox">
+        <div class="step-body">
+          <div class="step-head">终极封底 ① · 灌入 4mm 铁砂配重并扣紧 01B 底盖（<code>8 颗 M3*6</code>）</div>
+          <div class="step-desc">
+            <ul>
+              <li><strong>务必先拔掉 12V 电源与 Type-C 线！</strong>把机械臂折叠轻放倒，底座翻到底面朝上。</li>
+              <li><strong>防误漏关键步</strong>：拿两张美纹纸胶带或废纸，临时遮盖住中间 ID 1 舵机仓和微雪主板仓的开口。</li>
+              <li>往外圈 3 个独立扇形配重格里缓慢倒入 <strong><code>4.0 mm</code> 实验铁砂钢珠（约 1.32 kg 左右，平着倒满比盖口低 3 mm 留出子母止口位）</strong>，倒完撕掉临时遮挡纸并清走几粒跑偏的钢珠。</li>
+              <li>把 <code>01B</code> 密封底盖（带 3mm 防漏台阶止口的那一面朝下）严丝合缝卡进底座内圈，用 <code>2.0 mm</code> 内六角扳手拧紧外圈 <strong><code>8 颗 M3*6</code></strong>。</li>
+            </ul>
+          </div>
+        </div>
+      </label>
+
+      <label class="step-row" data-step="p4_2">
+        <input type="checkbox">
+        <div class="step-body">
+          <div class="step-head">终极封底 ② · 贴上 8 粒 Ø20×2 mm 黑色硅胶防滑垫</div>
+          <div class="step-desc">撕开防滑垫背胶，分别按进 <code>01B</code> 底盖底部一圈 8 个圆形浅凹槽内（<code>R=48.0 mm</code>）用力压实 10 秒。翻正放桌面——恭喜，Project MK-VI V3.3 整机正式完工！</div>
+        </div>
+      </label>
+    </div>
+  </section>
+
+  <!-- Section 7: Full Fastener BOM -->
+  <section class="card" id="sec-screw-table">
+    <div class="sec-title">
+      <span>七、全机 76 颗螺丝精准点位总账单</span>
+      <span class="pill">M2*6 用 32/100 颗 · M3*6 用 44/50 颗</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>所处部位</th>
+            <th>连接哪两个部件</th>
+            <th>螺丝规格 &amp; 数量</th>
+            <th>拧进谁的螺纹里</th>
+            <th>所需扳手 &amp; 注意点</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>底座电子仓</td><td>微雪主板 → <code>01A</code> 底座立柱 ×4</td><td><code>M2*6 × 4</code></td><td><strong>ASA 塑料自攻孔</strong> (Ø1.76)</td><td>1.3 mm · 主板倒扣，预先空攻一次</td></tr>
+          <tr><td>底座腰部</td><td><code>01A</code> 底座顶面 → <code>ID 1</code> 舵机壳</td><td><code>M2*6 × 4</code></td><td>舵机金属壳 (M2)</td><td>1.3 mm · 必须先于 <code>02</code> 转盘拧好</td></tr>
+          <tr><td>底座底盖</td><td><code>01B</code> 底盖外圈 → <code>01A</code> 底座</td><td><code>M3*6 × 8</code></td><td><strong>ASA 塑料自攻孔</strong> (Ø2.66)</td><td>2.0 mm · 最后灌完铁砂再封；预先空攻</td></tr>
+          <tr><td>J1 腰转盘</td><td><code>02</code> 转盘底面 → <code>ID 1</code> 主舵盘</td><td><code>M3*6 × 4</code></td><td>金属舵盘 (M3)</td><td>2.0 mm · 先拧空壳 <code>02</code>，再滑入 <code>ID 2</code></td></tr>
+          <tr><td>J2 舵机座</td><td><code>02</code> 肩部 U 槽 → <code>ID 2</code> 舵机壳</td><td><code>M2*6 × 4</code></td><td>舵机金属壳 (M2)</td><td>1.3 mm · 全在主舵盘单侧（+Y），沉头平齐</td></tr>
+          <tr><td>J2 肩关节</td><td><code>03</code> 大臂双耳 → <code>ID 2</code> 主/副舵盘</td><td><code>M3*6 × 6</code></td><td>金属舵盘 (M3)</td><td>2.0 mm · 主侧 <code>4</code> 颗 + 副侧对角 <code>2</code> 颗</td></tr>
+          <tr><td>J3 舵机座</td><td><code>03</code> 大臂 U 槽 → <code>ID 3</code> 舵机壳</td><td><code>M2*6 × 4</code></td><td>舵机金属壳 (M2)</td><td>1.3 mm · 装之前记得穿好线③</td></tr>
+          <tr><td>J3 肘关节</td><td><code>04A</code> 肘部双耳 → <code>ID 3</code> 主/副舵盘</td><td><code>M3*6 × 6</code></td><td>金属舵盘 (M3)</td><td>2.0 mm · 主侧 <code>4</code> 颗 + 副侧对角 <code>2</code> 颗</td></tr>
+          <tr><td>J4 舵机座</td><td><code>04A</code> 前端面 → <code>ID 4</code> 舵机壳</td><td><code>M2*6 × 4</code></td><td>舵机金属壳 (M2)</td><td>1.3 mm · 底部推入前先插线④⑤</td></tr>
+          <tr><td>J4 小臂转</td><td><code>04B</code> 小臂底面 → <code>ID 4</code> 主舵盘</td><td><code>M3*6 × 4</code></td><td>金属舵盘 (M3)</td><td>2.0 mm · 先拧空壳 <code>04B</code>（从顶仓伸入），再滑入 <code>ID 5</code></td></tr>
+          <tr><td>J5 舵机座</td><td><code>04B</code> 前端 U 槽 → <code>ID 5</code> 舵机壳</td><td><code>M2*6 × 4</code></td><td>舵机金属壳 (M2)</td><td>1.3 mm · 装大耳前先拧好</td></tr>
+          <tr><td>J5 腕关节</td><td><code>05A</code> 腕部双耳 → <code>ID 5</code> 主/副舵盘</td><td><code>M3*6 × 6</code></td><td>金属舵盘 (M3)</td><td>2.0 mm · 主侧 <code>4</code> 颗 + 副侧对角 <code>2</code> 颗</td></tr>
+          <tr><td>J6 舵机座</td><td><code>05A</code> 前端面 → <code>ID 6</code> 舵机壳</td><td><code>M2*6 × 4</code></td><td>舵机金属壳 (M2)</td><td>1.3 mm · 推入前先插线⑥⑦</td></tr>
+          <tr><td>J6 燕尾盘</td><td><code>05B</code> 底面 → <code>ID 6</code> 盘 + 侧锁顶丝</td><td><code>M3*6 × 5</code></td><td>舵盘 <code>4</code> + <strong>塑料自攻 <code>1</code></strong></td><td>2.0 mm · 1 颗侧顶丝预拧半圈锁快拆</td></tr>
+          <tr><td>J7 夹爪座</td><td><code>06A</code> 顶部 U 槽 → <code>ID 7</code> 舵机壳</td><td><code>M2*6 × 4</code></td><td>舵机金属壳 (M2)</td><td>1.3 mm · 主爪体固定</td></tr>
+          <tr><td>J7 活动指</td><td><code>06B</code> 爪指双耳 → <code>ID 7</code> 主/副舵盘</td><td><code>M3*6 × 4</code></td><td>金属舵盘 (M3)</td><td>2.0 mm · 主副各对角 <code>2</code> 颗（也可 4+2=6）</td></tr>
+          <tr><td>写字笔头</td><td><code>07</code> 笔筒侧面平面 → 固定笔杆</td><td><code>M3*6 × 1</code></td><td><strong>ASA 塑料自攻孔</strong> (Ø2.66)</td><td>2.0 mm · 轻顶笔杆防松动即可</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 8: Wire Routing Quick Table -->
+  <section class="card" id="sec-wire-table">
+    <div class="sec-title">
+      <span>八、7 根原装 20cm 3P 串联排线走向速查表</span>
+      <span class="pill ok">最长路径 139.2 mm &lt; 200 mm（无需买延长线）</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>编号</th><th>起点 → 终点</th><th>路径估长</th><th>穿过哪里（关键避让位）</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>线 ①</strong></td><td>微雪主板 3P 口 → <code>ID 1</code></td><td><code>~98 mm</code></td><td>主板内缘接口 → 经 ID 1 下方 <code>s1_under_wire</code> 底槽 → 插进 ID 1 前方尾部</td></tr>
+          <tr><td><strong>线 ②</strong></td><td><code>ID 1</code> 第二口 → <code>ID 2</code></td><td><code>~82 mm</code></td><td>从 ID 1 尾部经底部过电子仓烟囱 → 底座顶面 <code>75°~285°</code> 弧形避线槽 → 穿 <code>02</code> 转盘方孔入 ID 2</td></tr>
+          <tr><td><strong>线 ③</strong></td><td><code>ID 2</code> 第二口 → <code>ID 3</code></td><td><code>~139.2 mm</code></td><td>贴 J2 内侧弯弧进 <code>03</code> 中空碳纤大臂脊柱隧道 → 直通大臂顶端插进 <code>ID 3</code> 尾部（最长一段，留一点自然余量）</td></tr>
+          <tr><td><strong>线 ④</strong></td><td><code>ID 3</code> 第二口 → <code>ID 4</code></td><td><code>~110 mm</code></td><td>绕 J3 内侧圆弧槽 → 经 <code>04A</code> 敞开底喉口进 <code>ID 4</code> 尾部（组装前预插到 ID 4 上）</td></tr>
+          <tr><td><strong>线 ⑤</strong></td><td><code>ID 4</code> 第二口 → <code>ID 5</code></td><td><code>~91 mm</code></td><td>走 <code>04A</code> 侧方内嵌走线暗管（<code>R=25.8 mm</code> 避开 <code>04B</code> 旋转盘）→ 顺 <code>04B</code> 侧槽入 <code>ID 5</code></td></tr>
+          <tr><td><strong>线 ⑥</strong></td><td><code>ID 5</code> 第二口 → <code>ID 6</code></td><td><code>~110 mm</code></td><td>顺 J5 内弯进 <code>05A</code> 敞开喉口 → 插进 <code>ID 6</code> 尾部（组装前预插到 ID 6 上）</td></tr>
+          <tr><td><strong>线 ⑦</strong></td><td><code>ID 6</code> 第二口 → <code>ID 7</code> (夹爪)</td><td><code>~50 mm 余长</code></td><td>走 <code>05A</code> 侧方暗管（避开 <code>05B</code> 转盘）伸出短快拆头；换写字头时直接拔下这头即可</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const STORAGE_KEY = 'mk6_v32_assembly_checklist_v1';
+
+function loadState() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveState(st) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+  } catch (e) {}
+}
+
+function refreshProgress() {
+  const rows = document.querySelectorAll('.step-row[data-step]');
+  let done = 0;
+  rows.forEach(row => {
+    const cb = row.querySelector('input[type="checkbox"]');
+    if (cb && cb.checked) {
+      row.classList.add('done');
+      done++;
+    } else {
+      row.classList.remove('done');
+    }
+  });
+  const total = rows.length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById('progFill').style.width = `${pct}%`;
+  document.getElementById('progText').textContent = `${done} / ${total}`;
+}
+
+function initChecklist() {
+  const st = loadState();
+  document.querySelectorAll('.step-row[data-step]').forEach(row => {
+    const key = row.dataset.step;
+    const cb = row.querySelector('input[type="checkbox"]');
+    if (!cb) return;
+    cb.checked = Boolean(st[key]);
+    cb.addEventListener('change', () => {
+      const cur = loadState();
+      cur[key] = cb.checked;
+      saveState(cur);
+      refreshProgress();
+    });
+  });
+  refreshProgress();
+}
+
+function resetChecklist() {
+  if (!confirm('确认清空全部拼装打卡记录吗？')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  document.querySelectorAll('.step-row input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+  refreshProgress();
+}
+
+function toggleMod(headerEl) {
+  const card = headerEl.closest('.mod-card');
+  if (card) card.classList.toggle('collapsed');
+}
+
+function toggleAllModules(expand) {
+  document.querySelectorAll('.mod-card').forEach(c => {
+    c.classList.toggle('collapsed', !expand);
+  });
+}
+
+initChecklist();
+</script>
+</body>
+</html>

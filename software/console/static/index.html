@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MK-VI V3.3 · 机械臂控制台</title>
+<style>
+  :root {
+    --bg: #eceef0;
+    --surface: #ffffff;
+    --surface-sub: #f5f6f8;
+    --border: #e2e5e9;
+    --border-strong: #cdd2d9;
+    --ink: #111315;
+    --ink-muted: #636a75;
+    --accent: #e84c1e;
+    --ok: #16a34a;
+    --ax-x: #dc2626;
+    --ax-y: #16a34a;
+    --ax-z: #2563eb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 12.5px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Header Bar */
+  .header {
+    height: 48px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .h-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo { font-weight: 700; font-size: 13.5px; letter-spacing: 0.4px; white-space: nowrap; }
+  .logo span { color: var(--ink-muted); font-weight: 500; margin-left: 6px; font-size: 12px; }
+  .sep { width: 1px; height: 16px; background: var(--border); flex-shrink: 0; }
+  .status-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; color: var(--ink);
+    background: var(--surface-sub); border: 1px solid var(--border);
+    padding: 3px 9px; border-radius: 6px; white-space: nowrap;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-muted); }
+  .dot.sim { background: #3b82f6; }
+  .dot.hw { background: var(--ok); }
+  .dot.off { background: var(--accent); }
+  .status-text {
+    font-size: 12px; color: var(--ink-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px;
+  }
+  .h-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  select, input[type="text"], input[type="number"] {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+  select:focus, input:focus { border-color: var(--ink); }
+
+  .btn {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+    transition: background 0.08s, border-color 0.08s;
+  }
+  .btn:hover { background: var(--surface-sub); border-color: var(--border-strong); }
+  .btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.primary:hover { background: #26292e; }
+  .btn.estop {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+    font-weight: 700; padding: 5px 13px;
+  }
+  .btn.estop:hover { filter: brightness(0.94); }
+
+  .seg {
+    display: inline-flex;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg .btn {
+    border: none;
+    background: transparent;
+    padding: 4px 8px;
+    border-radius: 4px;
+    color: var(--ink-muted);
+    flex: 1;
+    text-align: center;
+  }
+  .seg .btn.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+
+  .alert-strip {
+    display: none;
+    background: #fef2f2;
+    border-bottom: 1px solid #fecaca;
+    color: #b91c1c;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* Workspace */
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 356px;
+  }
+  @media (max-width: 980px) {
+    .workspace { grid-template-columns: 1fr 316px; }
+  }
+
+  /* Left 3D Studio Viewport */
+  .viewport {
+    position: relative;
+    background: radial-gradient(circle at 50% 42%, #f4f5f7 0%, #e5e8ec 100%);
+    overflow: hidden;
+  }
+  canvas#armCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  canvas#armCanvas:active { cursor: grabbing; }
+
+  .vp-readout {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    pointer-events: none;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .vp-readout .sub { color: var(--ink-muted); font-size: 11px; }
+  .vp-readout .warn { color: var(--accent); font-weight: 600; }
+
+  .vp-cam-wrap {
+    position: absolute;
+    bottom: 14px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .vp-cam-hint {
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    background: rgba(255,255,255,0.74);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 2px 8px;
+    pointer-events: none;
+  }
+  .vp-cam {
+    display: flex;
+    gap: 4px;
+    background: rgba(255,255,255,0.90);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 3px;
+    backdrop-filter: blur(6px);
+  }
+  .vp-cam .btn { border: none; background: transparent; padding: 4px 8px; font-size: 11px; color: var(--ink-muted); }
+  .vp-cam .btn:hover { background: var(--surface-sub); color: var(--ink); }
+  .vp-cam .btn.active { background: var(--ink); color: #fff; }
+
+  /* Right Inspector Sidebar */
+  .inspector {
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .tab-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .tab-btn.active { color: var(--ink); border-bottom-color: var(--ink); }
+  .tab-content { flex: 1; overflow-y: auto; padding: 12px 14px 18px; }
+  .pane { display: none; flex-direction: column; gap: 12px; }
+  .pane.active { display: flex; }
+
+  .sec { display: flex; flex-direction: column; gap: 8px; padding-bottom: 11px; border-bottom: 1px solid var(--border); }
+  .sec:last-child { border-bottom: none; padding-bottom: 0; }
+  .sec-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; font-weight: 700; color: var(--ink-muted); letter-spacing: 0.3px;
+  }
+
+  .preset-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .preset-row .btn { padding: 5px 2px; font-size: 11.5px; text-align: center; }
+
+  /* Teach Pendant Jog Controls */
+  .jog-pad {
+    display: grid;
+    grid-template-columns: 1fr 78px;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .xy-cross {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 38px);
+    gap: 4px;
+  }
+  .z-col {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    gap: 4px;
+  }
+  .jog-btn {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    touch-action: none;
+    transition: background 0.06s, color 0.06s, border-color 0.06s;
+  }
+  .jog-btn:hover { background: var(--surface-sub); }
+  .jog-btn.holding, .jog-btn:active {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+  .ax-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .ax-x { background: var(--ax-x); }
+  .ax-y { background: var(--ax-y); }
+  .ax-z { background: var(--ax-z); }
+  .spd-center {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .spd-center:hover { color: var(--ink); border-color: var(--border-strong); }
+
+  .ori-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .ori-row .btn { padding: 6px 4px; font-size: 11.5px; text-align: center; }
+
+  .fine-ori {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 3px;
+    gap: 4px;
+  }
+  .stepper span {
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .step-sm {
+    width: 26px; height: 24px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--ink);
+    cursor: pointer;
+    touch-action: none;
+  }
+  .step-sm:hover { border-color: var(--border-strong); }
+  .step-sm.holding, .step-sm:active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .grip-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .grip-bar input[type="range"] { flex: 1; }
+
+  .joint-row {
+    display: grid;
+    grid-template-columns: 62px 24px 1fr 24px 44px;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .joint-row label { color: var(--ink-muted); font-size: 11.5px; white-space: nowrap; }
+  .joint-row span {
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: var(--ink);
+  }
+  input[type="range"] { width: 100%; accent-color: var(--ink); cursor: pointer; height: 4px; }
+
+  details.ik-fold summary {
+    font-size: 11.5px; font-weight: 600; color: var(--ink-muted); cursor: pointer; padding: 2px 0;
+  }
+  details.ik-fold[open] summary { color: var(--ink); margin-bottom: 8px; }
+
+  .ik-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .field { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--ink-muted); }
+  .field input { width: 100%; }
+
+  .list-box { max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 7px; }
+  .list-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 7px 9px; border-bottom: 1px solid var(--border); font-size: 11.5px;
+  }
+  .list-row:last-child { border-bottom: none; }
+  .mono { font-family: "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  canvas#plotPreview {
+    width: 100%;
+    height: 146px;
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    display: block;
+  }
+  .prog-line { height: 3px; background: var(--surface-sub); border-radius: 999px; overflow: hidden; }
+  .prog-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s; }
+
+  table.tel-table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  table.tel-table th, table.tel-table td {
+    padding: 6px 4px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  table.tel-table th { color: var(--ink-muted); font-weight: 600; font-size: 11px; }
+  .cal-row { display: grid; grid-template-columns: 78px 1fr 1fr; gap: 6px; align-items: center; font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <header class="header">
+    <div class="h-left">
+      <div class="logo">MK-VI <span>V3.3</span></div>
+      <div class="sep"></div>
+      <div class="status-chip"><span class="dot sim" id="modeDot"></span><span id="modeText">虚拟仿真</span></div>
+      <span class="status-text" id="statusMsg">就绪</span>
+    </div>
+
+    <div class="h-right">
+      <select id="portSelect" style="width:176px;">
+        <option value="sim">虚拟仿真（免硬件）</option>
+      </select>
+      <button class="btn" onclick="refreshPorts()">刷新</button>
+      <button class="btn" onclick="connectPort()">连接</button>
+
+      <div class="sep"></div>
+
+      <div class="seg">
+        <button class="btn active" id="btnToolGrip" onclick="setTool('gripper')">双指爪</button>
+        <button class="btn" id="btnToolPen" onclick="setTool('pen')">写字头</button>
+      </div>
+
+      <button class="btn" id="btnTorque" onclick="toggleTorque()">已上力</button>
+      <button class="btn estop" onclick="triggerEstop()">急停 Space</button>
+    </div>
+  </header>
+
+  <div class="alert-strip" id="alertBanner"></div>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+
+    <!-- 3D STUDIO VIEWPORT -->
+    <main class="viewport">
+      <canvas id="armCanvas"></canvas>
+
+      <div class="vp-readout">
+        <div id="tipLine">X 237.6 · Y 0.0 · Z 132.2 mm &nbsp;|&nbsp; 倾角 135.0° · 旋转 0.0°</div>
+        <div class="sub" id="torqueLine">J2 负载 0.0 / 30 kg·cm &nbsp;|&nbsp; 夹爪 48%</div>
+        <div class="sub" id="cadStatus">加载 3D 实体模型...</div>
+      </div>
+
+      <div class="vp-cam-wrap">
+        <div class="vp-cam-hint">直接拖末梢红绿蓝箭头移动 · 左键旋转视角 · 右键平移 · 滚轮缩放</div>
+        <div class="vp-cam">
+          <button class="btn active" id="btnGizmo" onclick="toggleGizmo()">拖拽柄</button>
+          <button class="btn" onclick="setCamera(0.58, 0.38, 470, 65, 0, 105)">透视</button>
+          <button class="btn" onclick="setCamera(0.0, 1.48, 500, 95, 0, 50)">俯视</button>
+          <button class="btn" onclick="setCamera(1.57, 0.08, 460, 85, 0, 115)">侧视</button>
+          <button class="btn" onclick="setCamera(0.52, -0.26, 390, 75, 0, 135)">仰视</button>
+          <button class="btn" onclick="setCamera(0.58, 0.38, 470, 65, 0, 105)">复位</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT INSPECTOR -->
+    <aside class="inspector">
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab(0, this)">操控</button>
+        <button class="tab-btn" onclick="switchTab(1, this)">示教</button>
+        <button class="tab-btn" onclick="switchTab(2, this)">写字</button>
+        <button class="tab-btn" onclick="switchTab(3, this)">状态</button>
+      </div>
+
+      <div class="tab-content">
+
+        <!-- TAB 0: INDUSTRIAL TEACH PENDANT CONTROL -->
+        <div class="pane active" id="tab0">
+          <div class="sec">
+            <div class="sec-head"><span>常用姿态（1–5）</span></div>
+            <div class="preset-row">
+              <button class="btn" onclick="applyPreset('ready')">待机</button>
+              <button class="btn" onclick="applyPreset('grab')">抓取</button>
+              <button class="btn" onclick="applyPreset('pen_ready')">写字</button>
+              <button class="btn" onclick="applyPreset('fold')">折叠</button>
+              <button class="btn" onclick="applyPreset('home')">归零</button>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <div class="seg" style="width:100%;">
+                <button class="btn active" id="modeCartBtn" onclick="setCtrlMode('cart')">位置移动</button>
+                <button class="btn" id="modeJointBtn" onclick="setCtrlMode('joint')">单轴微调</button>
+              </div>
+              <div class="seg" style="width:100%;">
+                <button class="btn active" onclick="setStepTier(0, this)">按住连动</button>
+                <button class="btn" id="stepBtn1" onclick="setStepTier(1, this)">1mm</button>
+                <button class="btn" id="stepBtn2" onclick="setStepTier(2, this)">5mm</button>
+                <button class="btn" id="stepBtn3" onclick="setStepTier(3, this)">20mm</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANE A: CARTESIAN PENDANT -->
+          <div id="ctrlCartPane" style="display:flex; flex-direction:column; gap:11px;">
+            <div class="sec">
+              <div class="sec-head"><span>三色方向移动（对应画面箭头）</span></div>
+              <div class="jog-pad">
+                <div class="xy-cross">
+                  <div></div>
+                  <button class="jog-btn" data-key="KeyW" data-cart="vx:1"><span class="ax-dot ax-x"></span>前</button>
+                  <div></div>
+                  <button class="jog-btn" data-key="KeyA" data-cart="vy:1"><span class="ax-dot ax-y"></span>左</button>
+                  <button class="spd-center" id="spdToggleBtn" onclick="cycleContSpeed()">速度 中</button>
+                  <button class="jog-btn" data-key="KeyD" data-cart="vy:-1"><span class="ax-dot ax-y"></span>右</button>
+                  <div></div>
+                  <button class="jog-btn" data-key="KeyS" data-cart="vx:-1"><span class="ax-dot ax-x"></span>后</button>
+                  <div></div>
+                </div>
+                <div class="z-col">
+                  <button class="jog-btn" data-key="KeyE" data-cart="vz:1"><span class="ax-dot ax-z"></span>上升</button>
+                  <button class="jog-btn" data-key="KeyQ" data-cart="vz:-1"><span class="ax-dot ax-z"></span>下降</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sec">
+              <div class="sec-head"><span>爪子朝向</span></div>
+              <div class="ori-row">
+                <button class="btn" id="oriBtn180" onclick="lockOrientation(180)">垂直下抓</button>
+                <button class="btn" id="oriBtn135" onclick="lockOrientation(135)">斜抓 45°</button>
+                <button class="btn" id="oriBtn90" onclick="lockOrientation(90)">水平前伸</button>
+              </div>
+              <div class="fine-ori">
+                <div class="stepper">
+                  <button class="step-sm" data-cart="vp:-1">-</button>
+                  <span id="pitchBadge">倾角 135°</span>
+                  <button class="step-sm" data-cart="vp:1">+</button>
+                </div>
+                <div class="stepper">
+                  <button class="step-sm" data-cart="vr:1">-</button>
+                  <span id="rollBadge">旋转 0°</span>
+                  <button class="step-sm" data-cart="vr:-1">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sec">
+              <div class="sec-head"><span>夹爪开合（Z / X）</span><span class="mono" id="gripPctLabel">48%</span></div>
+              <div class="grip-bar" id="gripControlRow">
+                <button class="btn" style="padding:4px 8px;" data-key="KeyZ" data-cart="vg:1">张开</button>
+                <input type="range" id="gripSlider" min="0" max="100" step="1" value="48">
+                <button class="btn" style="padding:4px 8px;" data-key="KeyX" data-cart="vg:-1">闭合</button>
+              </div>
+              <div style="font-size:11px; color:var(--ink-muted);" id="kbHint">快捷键: WASD/QE 移动 · Z/X 夹爪 · 按住 Shift 精调</div>
+            </div>
+          </div>
+
+          <!-- PANE B: JOINT PENDANT -->
+          <div id="ctrlJointPane" style="display:none; flex-direction:column; gap:10px;">
+            <div class="sec">
+              <div class="sec-head"><span>单轴关节控制</span><span class="mono" style="font-weight:500;">V3.3 安全限位</span></div>
+              <div class="joint-row"><label>J1 底座</label><button class="step-sm" data-joint="0:-1">-</button><input type="range" id="s0" min="-140" max="140" step="0.5"><button class="step-sm" data-joint="0:1">+</button><span id="v0">0.0°</span></div>
+              <div class="joint-row"><label>J2 大臂</label><button class="step-sm" data-joint="1:-1">-</button><input type="range" id="s1" min="-75" max="80" step="0.5"><button class="step-sm" data-joint="1:1">+</button><span id="v1">0.0°</span></div>
+              <div class="joint-row"><label>J3 肘部</label><button class="step-sm" data-joint="2:-1">-</button><input type="range" id="s2" min="-92" max="100" step="0.5"><button class="step-sm" data-joint="2:1">+</button><span id="v2">0.0°</span></div>
+              <div class="joint-row"><label>J4 小臂</label><button class="step-sm" data-joint="3:-1">-</button><input type="range" id="s3" min="-150" max="150" step="0.5"><button class="step-sm" data-joint="3:1">+</button><span id="v3">0.0°</span></div>
+              <div class="joint-row"><label>J5 手腕</label><button class="step-sm" data-joint="4:-1">-</button><input type="range" id="s4" min="-92" max="100" step="0.5"><button class="step-sm" data-joint="4:1">+</button><span id="v4">0.0°</span></div>
+              <div class="joint-row"><label>J6 旋腕</label><button class="step-sm" data-joint="5:-1">-</button><input type="range" id="s5" min="-150" max="150" step="0.5"><button class="step-sm" data-joint="5:1">+</button><span id="v5">0.0°</span></div>
+              <div class="joint-row"><label>J7 夹爪</label><button class="step-sm" data-joint="6:-1">-</button><input type="range" id="s6" min="-42" max="5" step="0.5"><button class="step-sm" data-joint="6:1">+</button><span id="v6">0.0°</span></div>
+            </div>
+
+            <div class="sec">
+              <details class="ik-fold">
+                <summary>输入精确坐标前往 (IK)</summary>
+                <div class="ik-grid">
+                  <div class="field">X 前伸<input type="number" id="ikX" value="170" step="2"></div>
+                  <div class="field">Y 左右<input type="number" id="ikY" value="0" step="2"></div>
+                  <div class="field">Z 高度<input type="number" id="ikZ" value="40" step="2"></div>
+                  <div class="field">倾角 °<input type="number" id="ikPitch" value="180" step="5"></div>
+                  <div class="field">旋转 °<input type="number" id="ikRoll" value="0" step="5"></div>
+                  <div class="field" style="justify-content:flex-end;">
+                    <button class="btn primary" onclick="sendIK()" style="width:100%;">前往</button>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-head">
+              <span>物理仿真沙盒</span>
+              <div style="display:flex; gap:4px;">
+                <button class="btn active" id="btnPhysToggle" onclick="togglePhysics()" style="padding:3px 8px; font-size:11px;">物理: 开</button>
+                <button class="btn" onclick="resetPhysics()" style="padding:3px 8px; font-size:11px;">重置</button>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:5px;">
+              <button class="btn" onclick="spawnPhysicsBlock('wood')" style="padding:5px 2px; font-size:11.5px;">木块 35g</button>
+              <button class="btn" onclick="spawnPhysicsBlock('aluminum')" style="padding:5px 2px; font-size:11.5px;">铝块 85g</button>
+              <button class="btn" onclick="spawnPhysicsBlock('steel')" style="padding:5px 2px; font-size:11.5px;">铁块 180g</button>
+            </div>
+            <div style="font-size:11px; color:var(--ink-muted); font-variant-numeric:tabular-nums;" id="physReadout">场景 3 个配重块 · 未抓取</div>
+          </div>
+        </div>
+
+        <!-- TAB 1: TEACH & REPLAY -->
+        <div class="pane" id="tab1">
+          <div class="sec">
+            <div class="sec-head"><span>示教录制</span></div>
+            <p style="font-size:11.5px; color:var(--ink-muted);">
+              点击顶部【已上力→卸力】后手动摆好姿态记录点位，切回上力即可平滑回放。
+            </p>
+            <div class="ik-grid">
+              <div class="field">停留 (s)<input type="number" id="teachDwell" value="0.35" step="0.05" min="0.05"></div>
+              <div class="field">速度<input type="number" id="teachSpeed" value="500" step="50" min="120" max="1500"></div>
+              <div class="field">点位名称<input type="text" id="teachLabel" placeholder="可选"></div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <button class="btn primary" onclick="teachRecord()">记录当前点位</button>
+              <button class="btn" onclick="teachPlay()">回放</button>
+              <button class="btn" onclick="stopTraj()">停止</button>
+              <button class="btn" onclick="teachClear()">清空</button>
+              <label style="font-size:11.5px; color:var(--ink-muted); display:flex; align-items:center; gap:4px; margin-left:auto;">
+                <input type="checkbox" id="teachLoop"> 循环
+              </label>
+            </div>
+          </div>
+          <div class="sec">
+            <div class="sec-head"><span>已录点位</span><span id="recCount">0</span></div>
+            <div class="list-box" id="recList"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: PEN PLOTTER -->
+        <div class="pane" id="tab2">
+          <div class="sec">
+            <div class="sec-head"><span>同轴写字与图形（写完持久保留，点清笔迹擦除）</span></div>
+            <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
+              <input type="text" id="plotText" value="MK-VI" placeholder="输入英文字母 / 数字">
+              <button class="btn" onclick="previewPlot('text')">预览</button>
+            </div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button class="btn" onclick="previewPlot('shape','star')">五角星</button>
+              <button class="btn" onclick="previewPlot('shape','circle')">圆形</button>
+              <button class="btn" onclick="previewPlot('shape','square')">方形</button>
+              <button class="btn" onclick="previewPlot('shape','heart')">爱心</button>
+              <button class="btn" onclick="previewPlot('shape','spiral')">螺旋</button>
+            </div>
+            <div class="ik-grid">
+              <div class="field">中心 X<input type="number" id="plotX" value="170" step="2"></div>
+              <div class="field">中心 Y<input type="number" id="plotY" value="0" step="2"></div>
+              <div class="field">纸面 Z<input type="number" id="plotZ" value="2.0" step="0.5"></div>
+              <div class="field">抬笔高度<input type="number" id="plotLift" value="14" step="1"></div>
+              <div class="field">字高<input type="number" id="plotH" value="22" step="1"></div>
+              <div class="field">图形半径<input type="number" id="plotR" value="24" step="1"></div>
+            </div>
+            <canvas id="plotPreview" width="320" height="146"></canvas>
+            <div style="display:flex; gap:6px;">
+              <button class="btn primary" onclick="runPlot()" style="flex:1;">开始书写</button>
+              <button class="btn" onclick="stopTraj()">停止</button>
+              <button class="btn" onclick="clearInk()">清笔迹</button>
+            </div>
+            <div style="font-size:11px; color:var(--ink-muted);" id="plotStatus">就绪</div>
+            <div class="prog-line"><div class="prog-fill" id="trajProg"></div></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: TELEMETRY & CALIBRATION -->
+        <div class="pane" id="tab3">
+          <div class="sec">
+            <div class="sec-head"><span>舵机实时状态</span></div>
+            <table class="tel-table">
+              <thead>
+                <tr><th>ID</th><th>状态</th><th>角度</th><th>温度</th><th>负载</th><th>供电</th></tr>
+              </thead>
+              <tbody id="telBody"></tbody>
+            </table>
+          </div>
+          <div class="sec">
+            <div class="sec-head"><span>参数与标定</span></div>
+            <div class="ik-grid">
+              <div class="field">笔尖伸出<input type="number" id="cfgPenLen" step="0.5"></div>
+              <div class="field">纸面 Z<input type="number" id="cfgPaperZ" step="0.5"></div>
+              <div class="field">扭矩上限<input type="number" id="cfgMaxTq" step="50" min="200" max="1000"></div>
+            </div>
+            <div id="calRows" style="display:grid; gap:5px;"></div>
+            <button class="btn primary" onclick="saveConfig()">保存标定配置</button>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+  </div>
+</div>
+
+<script>
+let ws = null;
+let latestState = null;
+let draggingSlider = -1;
+let draggingGripSlider = false;
+let lastPlotReq = { mode: 'text', content: 'MK-VI' };
+let configLoaded = false;
+let activeTabIdx = 0;
+
+// UI Control State
+let ctrlMode = 'cart'; // 'cart' | 'joint'
+let stepTier = 0;      // 0: cont, 1: small, 2: mid, 3: large
+const STEP_CARTS = [0, 1.0, 5.0, 20.0];
+const STEP_ANGLES = [0, 1.0, 5.0, 15.0];
+let contSpeedIdx = 1;  // 0: 慢, 1: 中, 2: 快
+const CONT_SPEEDS = [
+  { label: '速度 慢', pos: 28, rot: 26, grip: 32, joint: 24, srv: 420 },
+  { label: '速度 中', pos: 62, rot: 54, grip: 64, joint: 52, srv: 780 },
+  { label: '速度 快', pos: 112, rot: 88, grip: 95, joint: 92, srv: 1150 },
+];
+
+// Studio Camera
+let camYaw = 0.58, camPitch = 0.38, camDist = 470;
+let camTarget = [65, 0, 105];
+let dragMode = null, lastMX = 0, lastMY = 0;
+
+// 3D Drag Gizmo
+let gizmoEnabled = true;
+let hoveredAxis = null;
+let gizmoAxis = null;
+let gizmoStartTip = [0, 0, 0];
+let gizmoStartMX = 0, gizmoStartMY = 0;
+let gizmoScreenDir = [1, 0];
+let gizmoPxPerMm = 1.0;
+let lastGizmoSend = 0;
+let latestViewProj = null;
+let latestTipWorld = [237.6, 0, 132.2];
+
+// 60fps Visual Interpolation + Dirty Flags
+let visAngles = [0, 15, 58, 0, 62, 0, -18];
+const visBlocks = new Map();
+let lastFrameMs = performance.now();
+let dynLinesDirty = true;
+let cachedPreviewSig = '';
+let cachedInkSig = '';
+let cachedPhysEnabled = true;
+let lastPhysSig = '';
+let lastAlertSig = '';
+let lastRecSig = '';
+let telRowsReady = false;
+
+// Active Continuous Velocity Hold (Keyboard or Button)
+const heldKeys = new Set();
+let btnHoldSpec = null; // { kind: 'cart'|'joint', spec: ... }
+let activeVelHeartTimer = null;
+
+const armCanvas = document.getElementById('armCanvas');
+const plotCanvas = document.getElementById('plotPreview');
+const pctx = plotCanvas.getContext('2d');
+
+// Build fixed 7-row Telemetry table once
+function ensureTelRows() {
+  if (telRowsReady) return;
+  const tbody = document.getElementById('telBody');
+  let html = '';
+  for (let i = 0; i < 7; i++) {
+    html += `<tr id="telTr${i}">
+      <td>ID ${i + 1}</td>
+      <td id="telStat${i}">-</td>
+      <td class="mono" id="telDeg${i}">0.0°</td>
+      <td class="mono" id="telTemp${i}">0°C</td>
+      <td class="mono" id="telLoad${i}">0%</td>
+      <td class="mono" id="telVolt${i}">0V</td>
+    </tr>`;
+  }
+  tbody.innerHTML = html;
+  telRowsReady = true;
+}
+ensureTelRows();
+
+// ==================== API & WS ====================
+
+function wsSend(obj) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
+}
+
+async function postJSON(url, body) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+  return res.json();
+}
+
+async function refreshPorts() {
+  const res = await fetch('/api/ports');
+  const data = await res.json();
+  const sel = document.getElementById('portSelect');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="sim">虚拟仿真（免硬件）</option>';
+  (data.ports || []).forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.device;
+    opt.textContent = `${p.device} (${p.description || 'USB'})`;
+    sel.appendChild(opt);
+  });
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+async function connectPort() {
+  const port = document.getElementById('portSelect').value;
+  const r = await postJSON('/api/connect', { port });
+  if (!r.ok) alert(r.message || '连接失败');
+}
+
+async function toggleTorque() {
+  const next = !(latestState && latestState.torque_enabled);
+  await postJSON('/api/torque', { enabled: next });
+}
+
+async function triggerEstop() {
+  stopAllHolds();
+  wsSend({ type: 'estop' });
+  await postJSON('/api/estop', {});
+}
+
+async function setTool(tool) { await postJSON('/api/tool', { tool }); }
+async function applyPreset(name) { stopAllHolds(); await postJSON(`/api/preset/${name}`, {}); }
+
+async function sendIK() {
+  const body = {
+    x: +document.getElementById('ikX').value,
+    y: +document.getElementById('ikY').value,
+    z: +document.getElementById('ikZ').value,
+    pitch_deg: +document.getElementById('ikPitch').value,
+    roll_deg: +document.getElementById('ikRoll').value,
+    move: true
+  };
+  const r = await postJSON('/api/ik', body);
+  if (!r.ok) document.getElementById('statusMsg').textContent = r.reason;
+}
+
+async function teachRecord() {
+  await postJSON('/api/teach/record', {
+    label: document.getElementById('teachLabel').value.trim() || null,
+    dwell_s: +document.getElementById('teachDwell').value,
+    speed: +document.getElementById('teachSpeed').value,
+  });
+  document.getElementById('teachLabel').value = '';
+}
+async function teachDelete(idx) { await fetch(`/api/teach/${idx}`, { method: 'DELETE' }); }
+async function teachClear() { await postJSON('/api/teach/clear', {}); }
+async function teachPlay() {
+  const r = await postJSON('/api/teach/play', { loop: document.getElementById('teachLoop').checked });
+  if (!r.ok) alert(r.message);
+}
+async function stopTraj() { await postJSON('/api/trajectory/stop', {}); }
+
+function getPlotReq(modeOverride, contentOverride) {
+  const mode = modeOverride || lastPlotReq.mode;
+  const content = contentOverride !== undefined ? contentOverride :
+    (mode === 'text' ? document.getElementById('plotText').value : lastPlotReq.content);
+  lastPlotReq = { mode, content };
+  return {
+    mode,
+    content,
+    origin_x: +document.getElementById('plotX').value,
+    origin_y: +document.getElementById('plotY').value,
+    paper_z: +document.getElementById('plotZ').value,
+    lift_mm: +document.getElementById('plotLift').value,
+    char_height: +document.getElementById('plotH').value,
+    shape_radius: +document.getElementById('plotR').value,
+  };
+}
+
+async function previewPlot(mode, shapeName) {
+  const req = getPlotReq(mode, shapeName);
+  const r = await postJSON('/api/plotter/preview', req);
+  document.getElementById('plotStatus').textContent = r.ok
+    ? `可达 ${r.reachable_count} / ${r.total_waypoints} 点`
+    : `部分不可达 (${r.reachable_count}/${r.total_waypoints}): ${(r.errors || [])[0] || ''}`;
+  drawPlotPreview(r.strokes_2d || []);
+}
+
+async function runPlot() {
+  const req = getPlotReq();
+  const r = await postJSON('/api/plotter/run', req);
+  if (!r.ok) alert(r.message);
+}
+async function clearInk() { await postJSON('/api/plotter/clear_ink', {}); }
+
+async function togglePhysics() {
+  const cur = latestState && latestState.physics ? latestState.physics.enabled : true;
+  await postJSON('/api/physics/toggle', { enabled: !cur });
+}
+async function resetPhysics() { await postJSON('/api/physics/reset', {}); }
+async function spawnPhysicsBlock(material) { await postJSON('/api/physics/spawn', { material }); }
+
+async function saveConfig() {
+  if (!latestState || !latestState.config) return;
+  const cfg = JSON.parse(JSON.stringify(latestState.config));
+  cfg.pen_protrusion_mm = +document.getElementById('cfgPenLen').value;
+  cfg.paper_z_mm = +document.getElementById('cfgPaperZ').value;
+  cfg.max_torque = +document.getElementById('cfgMaxTq').value;
+  for (let i = 0; i < 7; i++) {
+    cfg.servos[i].sign = +document.getElementById(`cfgSign${i}`).value;
+    cfg.servos[i].offset_deg = +document.getElementById(`cfgOff${i}`).value;
+  }
+  await postJSON('/api/config', cfg);
+  document.getElementById('statusMsg').textContent = '配置已保存';
+}
+
+// ==================== UI Mode & Teach Controls ====================
+
+function switchTab(idx, btn) {
+  activeTabIdx = idx;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(`tab${idx}`).classList.add('active');
+  if (idx === 3 && latestState) updateTelemetryDOM(latestState);
+}
+
+function setCtrlMode(mode) {
+  stopAllHolds();
+  ctrlMode = mode;
+  document.getElementById('modeCartBtn').classList.toggle('active', mode === 'cart');
+  document.getElementById('modeJointBtn').classList.toggle('active', mode === 'joint');
+  document.getElementById('ctrlCartPane').style.display = mode === 'cart' ? 'flex' : 'none';
+  document.getElementById('ctrlJointPane').style.display = mode === 'joint' ? 'flex' : 'none';
+  document.getElementById('stepBtn1').textContent = mode === 'cart' ? '1mm' : '1°';
+  document.getElementById('stepBtn2').textContent = mode === 'cart' ? '5mm' : '5°';
+  document.getElementById('stepBtn3').textContent = mode === 'cart' ? '20mm' : '15°';
+}
+
+function setStepTier(tier, btn) {
+  stopAllHolds();
+  stepTier = tier;
+  btn.parentElement.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function cycleContSpeed() {
+  contSpeedIdx = (contSpeedIdx + 1) % CONT_SPEEDS.length;
+  document.getElementById('spdToggleBtn').textContent = CONT_SPEEDS[contSpeedIdx].label;
+  if (heldKeys.size > 0 || (btnHoldSpec && btnHoldSpec.kind === 'cart')) dispatchContinuousVelocity();
+}
+
+function lockOrientation(pitchDeg) {
+  stopAllHolds();
+  wsSend({ type: 'set_orientation', pitch_deg: pitchDeg });
+}
+
+function toggleGizmo() {
+  gizmoEnabled = !gizmoEnabled;
+  document.getElementById('btnGizmo').classList.toggle('active', gizmoEnabled);
+  if (!gizmoEnabled) { hoveredAxis = null; armCanvas.style.cursor = 'grab'; }
+}
+
+function setCamera(yaw, pitch, dist, tx, ty, tz) {
+  camYaw = yaw; camPitch = pitch; camDist = dist;
+  if (tx !== undefined && ty !== undefined && tz !== undefined) camTarget = [tx, ty, tz];
+}
+
+// Joint sliders & Gripper slider
+for (let i = 0; i < 7; i++) {
+  const sl = document.getElementById(`s${i}`);
+  sl.addEventListener('pointerdown', () => { draggingSlider = i; });
+  window.addEventListener('pointerup', () => { draggingSlider = -1; });
+  sl.addEventListener('input', () => {
+    document.getElementById(`v${i}`).textContent = (+sl.value).toFixed(1) + '°';
+    const arr = [0,1,2,3,4,5,6].map(k => +document.getElementById(`s${k}`).value);
+    wsSend({ type: 'joints', angles: arr, speed: 750 });
+  });
+}
+
+const gripSlider = document.getElementById('gripSlider');
+gripSlider.addEventListener('pointerdown', () => { draggingGripSlider = true; });
+window.addEventListener('pointerup', () => { draggingGripSlider = false; });
+gripSlider.addEventListener('input', () => {
+  const pct = +gripSlider.value;
+  document.getElementById('gripPctLabel').textContent = `${Math.round(pct)}%`;
+  wsSend({ type: 'jog', grip_pct: pct, speed: 850 });
+});
+
+// ==================== Continuous Velocity & Step Dispatch ====================
+
+function parseCartSpec(specStr) {
+  const [k, s] = specStr.split(':');
+  return { key: k, dir: +s };
+}
+
+function dispatchContinuousVelocity() {
+  const spd = CONT_SPEEDS[contSpeedIdx];
+  const fine = (heldKeys.has('ShiftLeft') || heldKeys.has('ShiftRight')) ? 0.25 : 1.0;
+
+  if (btnHoldSpec && btnHoldSpec.kind === 'joint') {
+    const { index, dir } = btnHoldSpec;
+    wsSend({ type: 'vel_joint', index, dps: dir * spd.joint * fine });
+    return true;
+  }
+
+  let vx = 0, vy = 0, vz = 0, v_pitch = 0, v_roll = 0, v_grip = 0;
+  if (heldKeys.has('KeyW')) vx += spd.pos * fine;
+  if (heldKeys.has('KeyS')) vx -= spd.pos * fine;
+  if (heldKeys.has('KeyA')) vy += spd.pos * fine;
+  if (heldKeys.has('KeyD')) vy -= spd.pos * fine;
+  if (heldKeys.has('KeyE')) vz += spd.pos * fine;
+  if (heldKeys.has('KeyQ')) vz -= spd.pos * fine;
+  if (heldKeys.has('KeyZ')) v_grip += spd.grip * fine;
+  if (heldKeys.has('KeyX')) v_grip -= spd.grip * fine;
+
+  if (btnHoldSpec && btnHoldSpec.kind === 'cart') {
+    const { key, dir } = btnHoldSpec;
+    if (key === 'vx') vx += dir * spd.pos * fine;
+    if (key === 'vy') vy += dir * spd.pos * fine;
+    if (key === 'vz') vz += dir * spd.pos * fine;
+    if (key === 'vp') v_pitch += dir * spd.rot * fine;
+    if (key === 'vr') v_roll += dir * spd.rot * fine;
+    if (key === 'vg') v_grip += dir * spd.grip * fine;
+  }
+
+  if (vx || vy || vz || v_pitch || v_roll || v_grip) {
+    wsSend({
+      type: 'vel_cart',
+      vx, vy, vz, v_pitch, v_roll, v_grip,
+      speed: Math.round(spd.srv * (fine < 1 ? 0.45 : 1.0)),
+    });
+    return true;
+  }
+  return false;
+}
+
+function ensureVelHeartbeat(active) {
+  if (active) {
+    if (!activeVelHeartTimer) {
+      activeVelHeartTimer = setInterval(() => {
+        if (!dispatchContinuousVelocity()) stopAllHolds();
+      }, 140);
+    }
+  } else {
+    if (activeVelHeartTimer) { clearInterval(activeVelHeartTimer); activeVelHeartTimer = null; }
+  }
+}
+
+function stopAllHolds() {
+  heldKeys.clear();
+  btnHoldSpec = null;
+  ensureVelHeartbeat(false);
+  document.querySelectorAll('.holding').forEach(el => el.classList.remove('holding'));
+  wsSend({ type: 'vel_cart', vx: 0, vy: 0, vz: 0, v_pitch: 0, v_roll: 0, v_grip: 0 });
+}
+
+function triggerCartStep(key, dir) {
+  const mm = STEP_CARTS[stepTier] || 5.0;
+  const degStep = STEP_ANGLES[stepTier] || 5.0;
+  const msg = { type: 'jog_step', speed: 780 };
+  if (key === 'vx') msg.dx = dir * mm;
+  if (key === 'vy') msg.dy = dir * mm;
+  if (key === 'vz') msg.dz = dir * mm;
+  if (key === 'vp') msg.d_pitch = dir * degStep;
+  if (key === 'vr') msg.d_roll = dir * degStep;
+  if (key === 'vg') msg.d_grip = dir * Math.max(4.0, mm * 2.0);
+  wsSend(msg);
+}
+
+function triggerJointStep(index, dir) {
+  if (!latestState) return;
+  const degStep = STEP_ANGLES[stepTier] || 5.0;
+  const nxt = latestState.goal_angles.slice();
+  nxt[index] += dir * degStep;
+  wsSend({ type: 'joints', angles: nxt, speed: 680 });
+}
+
+// Bind all Cart buttons (Cross pad + Orientation stepper + Gripper open/close)
+document.querySelectorAll('[data-cart]').forEach(el => {
+  const { key, dir } = parseCartSpec(el.dataset.cart);
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (stepTier === 0) {
+      el.classList.add('holding');
+      btnHoldSpec = { kind: 'cart', key, dir };
+      ensureVelHeartbeat(dispatchContinuousVelocity());
+    } else {
+      triggerCartStep(key, dir);
+    }
+  });
+  const endHold = () => {
+    if (btnHoldSpec && btnHoldSpec.kind === 'cart') {
+      btnHoldSpec = null;
+      el.classList.remove('holding');
+      if (!dispatchContinuousVelocity()) {
+        ensureVelHeartbeat(false);
+        wsSend({ type: 'vel_cart', vx: 0, vy: 0, vz: 0, v_pitch: 0, v_roll: 0, v_grip: 0 });
+      }
+    }
+  };
+  el.addEventListener('pointerup', endHold);
+  el.addEventListener('pointercancel', endHold);
+  el.addEventListener('pointerleave', endHold);
+});
+
+// Bind all Joint +/- buttons
+document.querySelectorAll('[data-joint]').forEach(el => {
+  const [iStr, dStr] = el.dataset.joint.split(':');
+  const index = +iStr, dir = +dStr;
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (stepTier === 0) {
+      el.classList.add('holding');
+      btnHoldSpec = { kind: 'joint', index, dir };
+      ensureVelHeartbeat(dispatchContinuousVelocity());
+    } else {
+      triggerJointStep(index, dir);
+    }
+  });
+  const endHold = () => {
+    if (btnHoldSpec && btnHoldSpec.kind === 'joint') {
+      btnHoldSpec = null;
+      el.classList.remove('holding');
+      ensureVelHeartbeat(false);
+      wsSend({ type: 'vel_joint', index: -1, dps: 0 });
+    }
+  };
+  el.addEventListener('pointerup', endHold);
+  el.addEventListener('pointercancel', endHold);
+  el.addEventListener('pointerleave', endHold);
+});
+
+// Silent Background Keyboard Shortcuts (highlight right-panel buttons visually)
+const KB_CART_MAP = {
+  KeyW: ['vx', 1], KeyS: ['vx', -1],
+  KeyA: ['vy', 1], KeyD: ['vy', -1],
+  KeyE: ['vz', 1], KeyQ: ['vz', -1],
+  KeyZ: ['vg', 1], KeyX: ['vg', -1],
+};
+function isTypingFocus() {
+  const el = document.activeElement;
+  return el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName);
+}
+function syncKeyVisuals() {
+  document.querySelectorAll('[data-key]').forEach(el => {
+    el.classList.toggle('holding', heldKeys.has(el.dataset.key));
+  });
+}
+window.addEventListener('keydown', e => {
+  if (isTypingFocus()) return;
+  if (e.code === 'Space') { e.preventDefault(); triggerEstop(); return; }
+  const presetHotkeys = { Digit1: 'ready', Digit2: 'grab', Digit3: 'pen_ready', Digit4: 'fold', Digit5: 'home' };
+  if (!e.repeat && presetHotkeys[e.code]) { e.preventDefault(); applyPreset(presetHotkeys[e.code]); return; }
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+    heldKeys.add(e.code);
+    if (heldKeys.size > 1) dispatchContinuousVelocity();
+    return;
+  }
+  const mapped = KB_CART_MAP[e.code];
+  if (mapped) {
+    e.preventDefault();
+    if (stepTier === 0) {
+      if (!heldKeys.has(e.code)) {
+        heldKeys.add(e.code);
+        syncKeyVisuals();
+        ensureVelHeartbeat(dispatchContinuousVelocity());
+      }
+    } else if (!e.repeat) {
+      triggerCartStep(mapped[0], mapped[1]);
+    }
+  }
+});
+window.addEventListener('keyup', e => {
+  if (heldKeys.delete(e.code)) {
+    syncKeyVisuals();
+    if (!dispatchContinuousVelocity()) {
+      ensureVelHeartbeat(false);
+      wsSend({ type: 'vel_cart', vx: 0, vy: 0, vz: 0, v_pitch: 0, v_roll: 0, v_grip: 0 });
+    }
+  }
+});
+window.addEventListener('blur', stopAllHolds);
+
+// ==================== WebGL2 Solid 3D Studio Engine + Tip Gizmo ====================
+
+function computeCameraBasis() {
+  const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+  const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+  const eye = [
+    camTarget[0] - camDist * cp * cy,
+    camTarget[1] - camDist * cp * sy,
+    camTarget[2] + camDist * sp
+  ];
+  let fx = camTarget[0] - eye[0], fy = camTarget[1] - eye[1], fz = camTarget[2] - eye[2];
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  fx /= fl; fy /= fl; fz /= fl;
+  let rx = fy, ry = -fx, rz = 0;
+  const rl = Math.hypot(rx, ry, rz) || 1;
+  rx /= rl; ry /= rl;
+  const ux = ry * fz, uy = -rx * fz, uz = rx * fy - ry * fx;
+  return { eye, fwd: [fx, fy, fz], right: [rx, ry, rz], up: [ux, uy, uz] };
+}
+
+function projectToScreen(pt, viewProj, cssW, cssH) {
+  const x = pt[0], y = pt[1], z = pt[2];
+  const cx = viewProj[0]*x + viewProj[4]*y + viewProj[8]*z + viewProj[12];
+  const cy = viewProj[1]*x + viewProj[5]*y + viewProj[9]*z + viewProj[13];
+  const cw = viewProj[3]*x + viewProj[7]*y + viewProj[11]*z + viewProj[15];
+  if (cw <= 0.1) return null;
+  return [(cx / cw * 0.5 + 0.5) * cssW, (0.5 - cy / cw * 0.5) * cssH];
+}
+
+function pointSegDist2D(px, py, ax, ay, bx, by) {
+  const abx = bx - ax, aby = by - ay;
+  const len2 = abx * abx + aby * aby;
+  if (len2 < 1e-4) return Math.hypot(px - ax, py - ay);
+  const t = Math.max(0, Math.min(1, ((px - ax)*abx + (py - ay)*aby) / len2));
+  return Math.hypot(px - (ax + t * abx), py - (ay + t * aby));
+}
+
+const AXIS_VECS = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+function pickGizmoAxis(mx, my) {
+  if (!gizmoEnabled || !latestViewProj || ctrlMode !== 'cart') return null;
+  const rect = armCanvas.getBoundingClientRect();
+  const p0 = projectToScreen(latestTipWorld, latestViewProj, rect.width, rect.height);
+  if (!p0) return null;
+  let best = null, bestD = 14.0;
+  for (const ax of ['x', 'y', 'z']) {
+    const v = AXIS_VECS[ax];
+    const p1 = projectToScreen(
+      [latestTipWorld[0] + v[0]*56, latestTipWorld[1] + v[1]*56, latestTipWorld[2] + v[2]*56],
+      latestViewProj, rect.width, rect.height
+    );
+    if (!p1) continue;
+    const d = pointSegDist2D(mx, my, p0[0], p0[1], p1[0], p1[1]);
+    if (d < bestD) { bestD = d; best = ax; }
+  }
+  return best;
+}
+
+armCanvas.addEventListener('contextmenu', e => e.preventDefault());
+armCanvas.addEventListener('mousedown', e => {
+  const rect = armCanvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  if (e.button === 0 && !e.shiftKey) {
+    const hit = pickGizmoAxis(mx, my);
+    if (hit && latestViewProj) {
+      const p0 = projectToScreen(latestTipWorld, latestViewProj, rect.width, rect.height);
+      const v = AXIS_VECS[hit];
+      const p1 = projectToScreen(
+        [latestTipWorld[0] + v[0]*56, latestTipWorld[1] + v[1]*56, latestTipWorld[2] + v[2]*56],
+        latestViewProj, rect.width, rect.height
+      );
+      if (p0 && p1) {
+        const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+        const segLen = Math.hypot(dx, dy);
+        if (segLen > 4.0) {
+          dragMode = 'gizmo';
+          gizmoAxis = hit;
+          gizmoStartTip = latestState ? latestState.cart_target.slice() : latestTipWorld.slice();
+          gizmoStartMX = mx;
+          gizmoStartMY = my;
+          gizmoScreenDir = [dx / segLen, dy / segLen];
+          gizmoPxPerMm = Math.max(0.35, segLen / 56.0);
+          armCanvas.style.cursor = 'move';
+          return;
+        }
+      }
+    }
+  }
+  dragMode = (e.button === 2 || e.button === 1 || e.shiftKey) ? 'pan' : 'orbit';
+  lastMX = e.clientX;
+  lastMY = e.clientY;
+});
+
+window.addEventListener('mouseup', () => {
+  if (dragMode === 'gizmo') armCanvas.style.cursor = hoveredAxis ? 'move' : 'grab';
+  dragMode = null;
+  gizmoAxis = null;
+});
+
+window.addEventListener('mousemove', e => {
+  const rect = armCanvas.getBoundingClientRect();
+  if (!dragMode) {
+    const inside = e.target === armCanvas;
+    const hit = inside ? pickGizmoAxis(e.clientX - rect.left, e.clientY - rect.top) : null;
+    if (hit !== hoveredAxis) {
+      hoveredAxis = hit;
+      armCanvas.style.cursor = hit ? 'move' : 'grab';
+    }
+    return;
+  }
+  if (dragMode === 'gizmo' && gizmoAxis) {
+    const now = performance.now();
+    if (now - lastGizmoSend < 32) return;
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const dPx = (mx - gizmoStartMX) * gizmoScreenDir[0] + (my - gizmoStartMY) * gizmoScreenDir[1];
+    const deltaMm = dPx / gizmoPxPerMm;
+    const v = AXIS_VECS[gizmoAxis];
+    wsSend({
+      type: 'drag_target',
+      x: gizmoStartTip[0] + v[0] * deltaMm,
+      y: gizmoStartTip[1] + v[1] * deltaMm,
+      z: gizmoStartTip[2] + v[2] * deltaMm,
+      speed: 1050,
+    });
+    lastGizmoSend = now;
+    return;
+  }
+  const dx = e.clientX - lastMX, dy = e.clientY - lastMY;
+  lastMX = e.clientX; lastMY = e.clientY;
+  if (dragMode === 'orbit') {
+    camYaw -= dx * 0.008;
+    camPitch = Math.max(-0.75, Math.min(1.54, camPitch + dy * 0.008));
+  } else {
+    const cam = computeCameraBasis();
+    const scale = camDist * 0.0016;
+    camTarget[0] += (-cam.right[0] * dx + cam.up[0] * dy) * scale;
+    camTarget[1] += (-cam.right[1] * dx + cam.up[1] * dy) * scale;
+    camTarget[2] = Math.max(-60, Math.min(340, camTarget[2] + (-cam.right[2] * dx + cam.up[2] * dy) * scale));
+  }
+});
+
+armCanvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  camDist = Math.max(140, Math.min(960, camDist + e.deltaY * 0.35));
+}, { passive: false });
+
+// Column-major 4x4 matrix math (m[col*4 + row])
+function m4Ident() { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); }
+function m4Mul(A, B) {
+  const C = new Float32Array(16);
+  for (let col = 0; col < 4; col++) {
+    const b0 = B[col*4], b1 = B[col*4+1], b2 = B[col*4+2], b3 = B[col*4+3];
+    for (let row = 0; row < 4; row++) {
+      C[col*4 + row] = A[row]*b0 + A[4+row]*b1 + A[8+row]*b2 + A[12+row]*b3;
+    }
+  }
+  return C;
+}
+function m4Trans(x, y, z) { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]); }
+function m4Scale(sx, sy, sz) { return new Float32Array([sx,0,0,0, 0,sy,0,0, 0,0,sz,0, 0,0,0,1]); }
+function m4RotX(rad) {
+  const c = Math.cos(rad), s = Math.sin(rad);
+  return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]);
+}
+function m4RotY(rad) {
+  const c = Math.cos(rad), s = Math.sin(rad);
+  return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]);
+}
+function m4RotZ(rad) {
+  const c = Math.cos(rad), s = Math.sin(rad);
+  return new Float32Array([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]);
+}
+function m4FromQuatPos(q, pos) {
+  const w = q[0], x = q[1], y = q[2], z = q[3];
+  return new Float32Array([
+    1 - 2*(y*y + z*z), 2*(x*y + w*z), 2*(x*z - w*y), 0,
+    2*(x*y - w*z), 1 - 2*(x*x + z*z), 2*(y*z + w*x), 0,
+    2*(x*z + w*y), 2*(y*z - w*x), 1 - 2*(x*x + y*y), 0,
+    pos[0], pos[1], pos[2], 1
+  ]);
+}
+function m4Perspective(fovRad, aspect, near, far) {
+  const f = 1.0 / Math.tan(fovRad * 0.5);
+  const nf = 1.0 / (near - far);
+  return new Float32Array([
+    f / aspect, 0, 0, 0, 0, f, 0, 0,
+    0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0
+  ]);
+}
+function m4LookAt(eye, target) {
+  let fx = target[0] - eye[0], fy = target[1] - eye[1], fz = target[2] - eye[2];
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  fx /= fl; fy /= fl; fz /= fl;
+  let sx = fy, sy = -fx, sz = 0;
+  const sl = Math.hypot(sx, sy, sz) || 1;
+  sx /= sl; sy /= sl;
+  const ux = sy * fz, uy = -sx * fz, uz = sx * fy - sy * fx;
+  return new Float32Array([
+    sx, ux, -fx, 0, sy, uy, -fy, 0, sz, uz, -fz, 0,
+    -(sx*eye[0] + sy*eye[1]),
+    -(ux*eye[0] + uy*eye[1] + uz*eye[2]),
+    (fx*eye[0] + fy*eye[1] + fz*eye[2]), 1
+  ]);
+}
+function m3NormalFromM4(m) {
+  const a00 = m[0], a01 = m[4], a02 = m[8];
+  const a10 = m[1], a11 = m[5], a12 = m[9];
+  const a20 = m[2], a21 = m[6], a22 = m[10];
+  const b01 = a22*a11 - a12*a21, b11 = -a22*a10 + a12*a20, b21 = a21*a10 - a11*a20;
+  let det = a00*b01 + a01*b11 + a02*b21;
+  if (Math.abs(det) < 1e-10) return new Float32Array([1,0,0, 0,1,0, 0,0,1]);
+  det = 1.0 / det;
+  return new Float32Array([
+    b01 * det, b11 * det, b21 * det,
+    (-a22*a01 + a02*a21) * det, (a22*a00 - a02*a20) * det, (-a21*a00 + a01*a20) * det,
+    (a12*a01 - a02*a11) * det, (-a12*a00 + a02*a10) * det, (a11*a00 - a01*a10) * det
+  ]);
+}
+function hexToRgb01(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+function slerpQuat(a, b, t) {
+  let dot = a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3];
+  let bw = b[0], bx = b[1], by = b[2], bz = b[3];
+  if (dot < 0) { dot = -dot; bw = -bw; bx = -bx; by = -by; bz = -bz; }
+  const w = a[0] + (bw - a[0]) * t, x = a[1] + (bx - a[1]) * t;
+  const y = a[2] + (by - a[2]) * t, z = a[3] + (bz - a[3]) * t;
+  const l = Math.hypot(w, x, y, z) || 1;
+  return [w/l, x/l, y/l, z/l];
+}
+
+const gl = armCanvas.getContext('webgl2', { antialias: true, alpha: true, stencil: true, depth: true });
+let solidProg = null, shadowProg = null, lineProg = null;
+let solidLocs = null, shadowLocs = null, lineLocs = null;
+let boxMesh = null, cylMesh = null, coneMesh = null, paperMesh = null;
+let staticLineVao = null, staticLineCount = 0;
+let dynLineVao = null, dynLineBuf = null, dynLineCount = 0;
+const stlMeshes = {};
+let stlLoadedCount = 0;
+const STL_IDS = ['01A', '01B', '02', '03', '04A', '04B', '05A', '05B', '06A', '06B', '07'];
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'Shader error');
+  return s;
+}
+function createProgram(vsSrc, fsSrc) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'Link error');
+  return p;
+}
+function uploadSolidData(floats) {
+  const vao = gl.createVertexArray();
+  const vbo = gl.createBuffer();
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, floats, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+  gl.bindVertexArray(null);
+  return { vao, count: floats.length / 6 };
+}
+function buildUnitBoxMesh() {
+  const faces = [
+    [[0.5,-0.5,-0.5],[0.5,0.5,-0.5],[0.5,0.5,0.5],[0.5,-0.5,0.5], [1,0,0]],
+    [[-0.5,-0.5,0.5],[-0.5,0.5,0.5],[-0.5,0.5,-0.5],[-0.5,-0.5,-0.5], [-1,0,0]],
+    [[-0.5,0.5,-0.5],[-0.5,0.5,0.5],[0.5,0.5,0.5],[0.5,0.5,-0.5], [0,1,0]],
+    [[0.5,-0.5,-0.5],[0.5,-0.5,0.5],[-0.5,-0.5,0.5],[-0.5,-0.5,-0.5], [0,-1,0]],
+    [[-0.5,-0.5,0.5],[0.5,-0.5,0.5],[0.5,0.5,0.5],[-0.5,0.5,0.5], [0,0,1]],
+    [[-0.5,0.5,-0.5],[0.5,0.5,-0.5],[0.5,-0.5,-0.5],[-0.5,-0.5,-0.5], [0,0,-1]],
+  ];
+  const arr = [];
+  for (const [a, b, c, d, n] of faces) {
+    for (const p of [a, b, c, a, c, d]) arr.push(p[0], p[1], p[2], n[0], n[1], n[2]);
+  }
+  return uploadSolidData(new Float32Array(arr));
+}
+function buildUnitCylMesh(segs) {
+  const arr = [];
+  const push = (p, n) => arr.push(p[0], p[1], p[2], n[0], n[1], n[2]);
+  for (let i = 0; i < segs; i++) {
+    const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2, am = 0.5 * (a0 + a1);
+    const x0 = Math.cos(a0), y0 = Math.sin(a0), x1 = Math.cos(a1), y1 = Math.sin(a1);
+    const nx = Math.cos(am), ny = Math.sin(am);
+    push([0,0,1], [0,0,1]); push([x0,y0,1], [0,0,1]); push([x1,y1,1], [0,0,1]);
+    push([0,0,0], [0,0,-1]); push([x1,y1,0], [0,0,-1]); push([x0,y0,0], [0,0,-1]);
+    push([x0,y0,0], [nx,ny,0]); push([x1,y1,0], [nx,ny,0]); push([x1,y1,1], [nx,ny,0]);
+    push([x0,y0,0], [nx,ny,0]); push([x1,y1,1], [nx,ny,0]); push([x0,y0,1], [nx,ny,0]);
+  }
+  return uploadSolidData(new Float32Array(arr));
+}
+function buildUnitConeMesh(segs) {
+  const arr = [];
+  const push = (p, n) => arr.push(p[0], p[1], p[2], n[0], n[1], n[2]);
+  for (let i = 0; i < segs; i++) {
+    const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2, am = 0.5 * (a0 + a1);
+    const x0 = Math.cos(a0), y0 = Math.sin(a0), x1 = Math.cos(a1), y1 = Math.sin(a1);
+    const nx = Math.cos(am) * 0.89, ny = Math.sin(am) * 0.89;
+    push([0,0,0], [0,0,-1]); push([x1,y1,0], [0,0,-1]); push([x0,y0,0], [0,0,-1]);
+    push([x0,y0,0], [nx,ny,0.45]); push([x1,y1,0], [nx,ny,0.45]); push([0,0,1], [nx,ny,0.45]);
+  }
+  return uploadSolidData(new Float32Array(arr));
+}
+function buildPaperMesh() {
+  const arr = [
+    125,-88,0.10, 0,0,1,  215,-88,0.10, 0,0,1,  215,88,0.10, 0,0,1,
+    125,-88,0.10, 0,0,1,  215,88,0.10, 0,0,1,   125,88,0.10, 0,0,1
+  ];
+  return uploadSolidData(new Float32Array(arr));
+}
+function buildStaticGridLines() {
+  const segs = [];
+  const addLine = (p0, p1, col) => {
+    segs.push(p0[0], p0[1], p0[2], col[0], col[1], col[2], col[3]);
+    segs.push(p1[0], p1[1], p1[2], col[0], col[1], col[2], col[3]);
+  };
+  for (let g = -220; g <= 264; g += 44) {
+    const col = g === 0 ? [0.76, 0.79, 0.83, 1.0] : [0.85, 0.87, 0.90, 0.95];
+    addLine([g, -220, 0.04], [g, 220, 0.04], col);
+    addLine([-176, g, 0.04], [264, g, 0.04], col);
+  }
+  addLine([0,0,0.45], [58,0,0.45], [0.86, 0.15, 0.15, 1]);
+  addLine([0,0,0.45], [0,58,0.45], [0.09, 0.64, 0.29, 1]);
+  addLine([0,0,0.45], [0,0,58.0], [0.15, 0.39, 0.92, 1]);
+  const pCol = [0.78, 0.82, 0.88, 1];
+  addLine([125,-88,0.22], [215,-88,0.22], pCol);
+  addLine([215,-88,0.22], [215,88,0.22], pCol);
+  addLine([215,88,0.22], [125,88,0.22], pCol);
+  addLine([125,88,0.22], [125,-88,0.22], pCol);
+  return new Float32Array(segs);
+}
+
+function initGL() {
+  if (!gl) {
+    document.getElementById('cadStatus').textContent = 'WebGL2 不可用';
+    return false;
+  }
+  solidProg = createProgram(
+    `#version 300 es
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec3 aNorm;
+    uniform mat4 uViewProj;
+    uniform mat4 uModel;
+    uniform mat3 uNormalMat;
+    out vec3 vWorldPos;
+    out vec3 vNormal;
+    void main() {
+      vec4 wp = uModel * vec4(aPos, 1.0);
+      vWorldPos = wp.xyz;
+      vNormal = normalize(uNormalMat * aNorm);
+      gl_Position = uViewProj * wp;
+    }`,
+    `#version 300 es
+    precision highp float;
+    in vec3 vWorldPos;
+    in vec3 vNormal;
+    uniform vec3 uCamPos;
+    uniform vec3 uColor;
+    uniform float uRoughness;
+    uniform float uMetallic;
+    uniform float uEmissive;
+    out vec4 outColor;
+    void main() {
+      vec3 N = normalize(vNormal);
+      if (!gl_FrontFacing) N = -N;
+      vec3 V = normalize(uCamPos - vWorldPos);
+      vec3 L1 = normalize(vec3(0.42, -0.46, 0.78));
+      vec3 L2 = normalize(vec3(-0.62, 0.48, 0.44));
+      vec3 L3 = normalize(vec3(0.25, 0.65, 0.25));
+      float d1 = max(dot(N, L1), 0.0);
+      float d2 = max(dot(N, L2), 0.0) * 0.42;
+      float d3 = max(dot(N, L3), 0.0) * 0.24;
+      float hemi = 0.5 + 0.5 * N.z;
+      vec3 ambient = mix(vec3(0.32, 0.34, 0.38), vec3(0.70, 0.73, 0.78), hemi) * 0.48;
+      float ao = mix(0.84, 1.0, clamp(vWorldPos.z / 30.0, 0.0, 1.0));
+      vec3 H1 = normalize(L1 + V);
+      float shininess = mix(96.0, 14.0, uRoughness);
+      float spec = pow(max(dot(N, H1), 0.0), shininess) * mix(0.45, 0.14, uRoughness);
+      float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.14;
+      vec3 col = uColor * (ambient * ao + vec3(0.95) * (d1 * 0.78 + d2 + d3));
+      vec3 specCol = mix(vec3(1.0), uColor + vec3(0.25), uMetallic);
+      col += specCol * spec + vec3(0.9, 0.93, 0.98) * rim + uColor * uEmissive;
+      outColor = vec4(col, 1.0);
+    }`
+  );
+  shadowProg = createProgram(
+    `#version 300 es
+    layout(location=0) in vec3 aPos;
+    uniform mat4 uShadowProj;
+    uniform mat4 uModel;
+    void main() { gl_Position = uShadowProj * (uModel * vec4(aPos, 1.0)); }`,
+    `#version 300 es
+    precision mediump float;
+    out vec4 outColor;
+    void main() { outColor = vec4(0.06, 0.07, 0.09, 0.14); }`
+  );
+  lineProg = createProgram(
+    `#version 300 es
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec4 aCol;
+    uniform mat4 uViewProj;
+    out vec4 vCol;
+    void main() { vCol = aCol; gl_Position = uViewProj * vec4(aPos, 1.0); }`,
+    `#version 300 es
+    precision mediump float;
+    in vec4 vCol;
+    out vec4 outColor;
+    void main() { outColor = vCol; }`
+  );
+
+  solidLocs = {
+    uViewProj: gl.getUniformLocation(solidProg, 'uViewProj'),
+    uCamPos: gl.getUniformLocation(solidProg, 'uCamPos'),
+    uModel: gl.getUniformLocation(solidProg, 'uModel'),
+    uNorm: gl.getUniformLocation(solidProg, 'uNormalMat'),
+    uCol: gl.getUniformLocation(solidProg, 'uColor'),
+    uRough: gl.getUniformLocation(solidProg, 'uRoughness'),
+    uMetal: gl.getUniformLocation(solidProg, 'uMetallic'),
+    uEmit: gl.getUniformLocation(solidProg, 'uEmissive'),
+  };
+  shadowLocs = {
+    uShadowProj: gl.getUniformLocation(shadowProg, 'uShadowProj'),
+    uModel: gl.getUniformLocation(shadowProg, 'uModel'),
+  };
+  lineLocs = {
+    uViewProj: gl.getUniformLocation(lineProg, 'uViewProj'),
+  };
+
+  boxMesh = buildUnitBoxMesh();
+  cylMesh = buildUnitCylMesh(24);
+  coneMesh = buildUnitConeMesh(18);
+  paperMesh = buildPaperMesh();
+
+  const sData = buildStaticGridLines();
+  staticLineVao = gl.createVertexArray();
+  const sBuf = gl.createBuffer();
+  gl.bindVertexArray(staticLineVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, sBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, sData, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
+  staticLineCount = sData.length / 7;
+
+  dynLineVao = gl.createVertexArray();
+  dynLineBuf = gl.createBuffer();
+  gl.bindVertexArray(dynLineVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, dynLineBuf);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
+  gl.bindVertexArray(null);
+
+  loadAllSTLs();
+  return true;
+}
+
+async function loadAllSTLs() {
+  await Promise.all(STL_IDS.map(async id => {
+    try {
+      const resp = await fetch(`/api/meshes/${id}`);
+      if (!resp.ok) return;
+      const buf = await resp.arrayBuffer();
+      if (buf.byteLength < 84) return;
+      const dv = new DataView(buf);
+      const triCount = dv.getUint32(80, true);
+      if (84 + triCount * 50 > buf.byteLength) return;
+      const floats = new Float32Array(triCount * 18);
+      let off = 84, dst = 0;
+      for (let i = 0; i < triCount; i++) {
+        const snx = dv.getFloat32(off, true), sny = dv.getFloat32(off + 4, true), snz = dv.getFloat32(off + 8, true);
+        const x0 = dv.getFloat32(off + 12, true), y0 = dv.getFloat32(off + 16, true), z0 = dv.getFloat32(off + 20, true);
+        const x1 = dv.getFloat32(off + 24, true), y1 = dv.getFloat32(off + 28, true), z1 = dv.getFloat32(off + 32, true);
+        const x2 = dv.getFloat32(off + 36, true), y2 = dv.getFloat32(off + 40, true), z2 = dv.getFloat32(off + 44, true);
+        off += 50;
+        const ux = x1 - x0, uy = y1 - y0, uz = z1 - z0;
+        const vx = x2 - x0, vy = y2 - y0, vz = z2 - z0;
+        let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+        const nl = Math.hypot(nx, ny, nz);
+        if (nl > 1e-8) { nx /= nl; ny /= nl; nz /= nl; }
+        else { nx = snx; ny = sny; nz = snz; }
+        floats[dst++] = x0; floats[dst++] = y0; floats[dst++] = z0; floats[dst++] = nx; floats[dst++] = ny; floats[dst++] = nz;
+        floats[dst++] = x1; floats[dst++] = y1; floats[dst++] = z1; floats[dst++] = nx; floats[dst++] = ny; floats[dst++] = nz;
+        floats[dst++] = x2; floats[dst++] = y2; floats[dst++] = z2; floats[dst++] = nx; floats[dst++] = ny; floats[dst++] = nz;
+      }
+      stlMeshes[id] = uploadSolidData(floats);
+      stlLoadedCount++;
+    } catch (e) {
+      console.warn('STL load error:', id, e);
+    }
+  }));
+  const el = document.getElementById('cadStatus');
+  if (el) el.textContent = stlLoadedCount === STL_IDS.length
+    ? '实体 CAD 11/11 已加载'
+    : `实体 CAD ${stlLoadedCount}/${STL_IDS.length}`;
+}
+
+function makePlanarShadowMatrix(zPlane) {
+  const kx = 0.30, ky = -0.24;
+  return new Float32Array([
+    1, 0, 0, 0,  0, 1, 0, 0,  -kx, -ky, 0, 0,  kx * zPlane, ky * zPlane, zPlane, 1
+  ]);
+}
+
+function rebuildDynamicLinesIfNeeded() {
+  if (!dynLinesDirty || !gl) return;
+  dynLinesDirty = false;
+  const segs = [];
+  const addLine = (p0, p1, col) => {
+    segs.push(p0[0], p0[1], p0[2], col[0], col[1], col[2], col[3]);
+    segs.push(p1[0], p1[1], p1[2], col[0], col[1], col[2], col[3]);
+  };
+  if (latestState && latestState.physics && latestState.physics.enabled) {
+    const dz = latestState.physics.drop_zone || { x: 150, y: -95, radius: 28 };
+    const N = 28, zCol = [0.91, 0.30, 0.12, 0.45];
+    for (let i = 0; i < N; i++) {
+      const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
+      addLine([dz.x + Math.cos(a0)*dz.radius, dz.y + Math.sin(a0)*dz.radius, 0.28],
+              [dz.x + Math.cos(a1)*dz.radius, dz.y + Math.sin(a1)*dz.radius, 0.28], zCol);
+    }
+  }
+  if (latestState && latestState.plotter_preview) {
+    const prevCol = [0.42, 0.46, 0.52, 0.42];
+    for (const poly of latestState.plotter_preview) {
+      for (let i = 0; i + 1 < poly.length; i++) {
+        addLine([poly[i][0], poly[i][1], 0.45], [poly[i+1][0], poly[i+1][1], 0.45], prevCol);
+      }
+    }
+  }
+  if (latestState && latestState.ink_strokes) {
+    const inkCol = [0.91, 0.30, 0.12, 1.0];
+    for (const stroke of latestState.ink_strokes) {
+      for (let i = 0; i + 1 < stroke.length; i++) {
+        const p0 = stroke[i], p1 = stroke[i + 1];
+        addLine([p0[0], p0[1], Math.max(0.55, p0[2])], [p1[0], p1[1], Math.max(0.55, p1[2])], inkCol);
+      }
+    }
+  }
+  const f32 = new Float32Array(segs);
+  dynLineCount = f32.length / 7;
+  gl.bindBuffer(gl.ARRAY_BUFFER, dynLineBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, f32, gl.DYNAMIC_DRAW);
+}
+
+function buildAssemblyDrawList(ang) {
+  const tool = latestState ? latestState.tool : 'gripper';
+  const penPro = (latestState && latestState.config) ? (+latestState.config.pen_protrusion_mm || 28) : 28;
+  const deg = Math.PI / 180;
+  const [th1, th2, th3, th4, th5, th6, th7] = ang.map(a => a * deg);
+  const Y_HORN = 18.625;
+
+  const draws = [];
+  const pushMesh = (mesh, M, color, rough, metal, emissive = 0.0) => {
+    if (mesh) draws.push({ mesh, M, color, rough, metal, emissive });
+  };
+  const pushServo = (M_srv) => {
+    pushMesh(boxMesh, m4Mul(M_srv, m4Mul(m4Trans(0, -0.575, -12.50), m4Scale(24.72, 32.00, 45.22))), [0.09, 0.10, 0.12], 0.55, 0.10);
+    pushMesh(cylMesh, m4Mul(M_srv, m4Mul(m4Trans(0, 15.425, 0), m4Mul(m4RotX(-Math.PI*0.5), m4Scale(9.6, 9.6, 3.20)))), [0.76, 0.79, 0.83], 0.28, 0.85);
+    pushMesh(cylMesh, m4Mul(M_srv, m4Mul(m4Trans(0, -18.625, 0), m4Mul(m4RotX(-Math.PI*0.5), m4Scale(9.6, 9.6, 2.05)))), [0.68, 0.71, 0.76], 0.34, 0.80);
+    pushMesh(cylMesh, m4Mul(M_srv, m4Mul(m4Trans(0, 18.625, 0), m4Mul(m4RotX(-Math.PI*0.5), m4Scale(3.0, 3.0, 0.8)))), [0.80, 0.65, 0.24], 0.25, 0.90);
+  };
+
+  const cASA = [0.22, 0.24, 0.27], cCF = [0.14, 0.15, 0.18], cLid = [0.10, 0.11, 0.13];
+  const cSilver = [0.78, 0.81, 0.85], cOrange = [0.91, 0.30, 0.12];
+
+  pushMesh(stlMeshes['01A'], m4Ident(), cASA, 0.62, 0.05);
+  pushMesh(stlMeshes['01B'], m4Trans(0, 0, -0.05), cLid, 0.72, 0.02);
+  pushServo(m4Mul(m4Trans(0, 0, 52.0 - Y_HORN), m4Mul(m4RotZ(-Math.PI*0.5), m4RotX(Math.PI*0.5))));
+
+  const Tj1 = m4Mul(m4Trans(0, 0, 52.10), m4RotZ(th1));
+  pushMesh(stlMeshes['02'], Tj1, cCF, 0.56, 0.08);
+  pushServo(m4Mul(Tj1, m4Trans(0, 0, 50.0)));
+
+  const Tj2 = m4Mul(Tj1, m4Mul(m4Trans(0, 0, 50.0), m4RotY(th2)));
+  pushMesh(stlMeshes['03'], Tj2, cCF, 0.56, 0.08);
+  pushServo(m4Mul(Tj2, m4Trans(0, 0, 112.0)));
+
+  const Tj3 = m4Mul(Tj2, m4Mul(m4Trans(0, 0, 112.0), m4RotY(th3)));
+  pushMesh(stlMeshes['04A'], Tj3, cCF, 0.56, 0.08);
+  pushServo(m4Mul(Tj3, m4Mul(m4Trans(0, 0, 59.5 - Y_HORN), m4Mul(m4RotZ(Math.PI*0.5), m4RotX(Math.PI*0.5)))));
+
+  const Tj4 = m4Mul(Tj3, m4Mul(m4Trans(0, 0, 59.60), m4RotZ(th4)));
+  pushMesh(stlMeshes['04B'], Tj4, cCF, 0.56, 0.08);
+  pushServo(m4Mul(Tj4, m4Trans(0, 0, 58.0)));
+
+  const Tj5 = m4Mul(Tj4, m4Mul(m4Trans(0, 0, 58.0), m4RotY(th5)));
+  pushMesh(stlMeshes['05A'], Tj5, cCF, 0.56, 0.08);
+  pushServo(m4Mul(Tj5, m4Mul(m4Trans(0, 0, 59.5 - Y_HORN), m4Mul(m4RotZ(Math.PI*0.5), m4RotX(Math.PI*0.5)))));
+
+  const Tj6 = m4Mul(Tj5, m4Mul(m4Trans(0, 0, 59.60), m4RotZ(th6)));
+  pushMesh(stlMeshes['05B'], Tj6, cCF, 0.52, 0.10);
+
+  const Ttool = m4Mul(Tj6, m4Trans(0, 0, 5.25));
+  let tipLocal = [10.0, 0.0, 92.0];
+  if (tool === 'gripper') {
+    pushMesh(stlMeshes['06A'], Ttool, cCF, 0.54, 0.10);
+    pushServo(m4Mul(Ttool, m4Trans(-6.0, 0, 56.5)));
+    const Tj7 = m4Mul(Ttool, m4Mul(m4Trans(-6.0, 0, 56.5), m4RotY(th7)));
+    pushMesh(stlMeshes['06B'], Tj7, cCF, 0.50, 0.12);
+  } else {
+    pushMesh(stlMeshes['07'], Ttool, cASA, 0.56, 0.05);
+    const refLen = Math.max(4.0, penPro - 8.0);
+    pushMesh(cylMesh, m4Mul(Ttool, m4Mul(m4Trans(0, 0, 52.5), m4Scale(3.6, 3.6, refLen))), cSilver, 0.25, 0.85);
+    pushMesh(cylMesh, m4Mul(Ttool, m4Mul(m4Trans(0, 0, 52.5 + refLen), m4Scale(2.2, 2.2, 8.0))), cOrange, 0.35, 0.20);
+    tipLocal = [0.0, 0.0, 52.5 + penPro];
+  }
+  const tipWorld = [
+    Ttool[0]*tipLocal[0] + Ttool[4]*tipLocal[1] + Ttool[8]*tipLocal[2] + Ttool[12],
+    Ttool[1]*tipLocal[0] + Ttool[5]*tipLocal[1] + Ttool[9]*tipLocal[2] + Ttool[13],
+    Ttool[2]*tipLocal[0] + Ttool[6]*tipLocal[1] + Ttool[10]*tipLocal[2] + Ttool[14],
+  ];
+
+  // Interpolated Physics Rigid Bodies
+  if (latestState && latestState.physics && latestState.physics.enabled) {
+    for (const blk of (latestState.physics.blocks || [])) {
+      const vb = visBlocks.get(blk.id) || blk;
+      const rgb = hexToRgb01(blk.color || '#c89763');
+      const [sx, sy, sz] = blk.size_mm;
+      const M = m4Mul(m4FromQuatPos(vb.quat, vb.pos), m4Scale(sx, sy, sz));
+      const rough = blk.material === 'wood' ? 0.82 : (blk.material === 'aluminum' ? 0.28 : 0.42);
+      const metal = blk.material === 'wood' ? 0.02 : (blk.material === 'aluminum' ? 0.85 : 0.65);
+      pushMesh(boxMesh, M, rgb, rough, metal, blk.grasped ? 0.12 : 0.0);
+    }
+  }
+  return { draws, tipWorld };
+}
+
+function drawSolidItem(mesh, M, color, rough, metal, emissive) {
+  gl.uniformMatrix4fv(solidLocs.uModel, false, M);
+  gl.uniformMatrix3fv(solidLocs.uNorm, false, m3NormalFromM4(M));
+  gl.uniform3fv(solidLocs.uCol, color);
+  gl.uniform1f(solidLocs.uRough, rough);
+  gl.uniform1f(solidLocs.uMetal, metal);
+  gl.uniform1f(solidLocs.uEmit, emissive);
+  gl.bindVertexArray(mesh.vao);
+  gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+}
+
+const glReady = initGL();
+
+function render3D(now) {
+  if (!glReady) return;
+  const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameMs) / 1000));
+  lastFrameMs = now;
+  const alpha = 1.0 - Math.exp(-26.0 * dt);
+
+  if (latestState) {
+    for (let i = 0; i < 7; i++) {
+      visAngles[i] += (latestState.angles[i] - visAngles[i]) * alpha;
+    }
+    if (latestState.physics && latestState.physics.enabled) {
+      const seen = new Set();
+      for (const blk of (latestState.physics.blocks || [])) {
+        seen.add(blk.id);
+        const cur = visBlocks.get(blk.id);
+        if (!cur) {
+          visBlocks.set(blk.id, { pos: blk.pos.slice(), quat: blk.quat.slice() });
+        } else {
+          cur.pos[0] += (blk.pos[0] - cur.pos[0]) * alpha;
+          cur.pos[1] += (blk.pos[1] - cur.pos[1]) * alpha;
+          cur.pos[2] += (blk.pos[2] - cur.pos[2]) * alpha;
+          cur.quat = slerpQuat(cur.quat, blk.quat, alpha);
+        }
+      }
+      for (const id of visBlocks.keys()) { if (!seen.has(id)) visBlocks.delete(id); }
+    }
+  }
+
+  const dpr = window.devicePixelRatio || 1;
+  const rect = armCanvas.getBoundingClientRect();
+  const pw = Math.max(1, Math.round(rect.width * dpr));
+  const ph = Math.max(1, Math.round(rect.height * dpr));
+  if (armCanvas.width !== pw || armCanvas.height !== ph) {
+    armCanvas.width = pw; armCanvas.height = ph;
+  }
+
+  gl.viewport(0, 0, pw, ph);
+  gl.clearColor(0.0, 0.0, 0.0, 0.0);
+  gl.clearStencil(0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LESS);
+
+  const cam = computeCameraBasis();
+  const proj = m4Perspective(38 * Math.PI / 180, pw / ph, 10.0, 3200.0);
+  const view = m4LookAt(cam.eye, camTarget);
+  const viewProj = m4Mul(proj, view);
+  latestViewProj = viewProj;
+
+  // 1. White writing paper (only when looking from above)
+  if (camPitch >= -0.02 && paperMesh) {
+    gl.useProgram(solidProg);
+    gl.uniformMatrix4fv(solidLocs.uViewProj, false, viewProj);
+    gl.uniform3fv(solidLocs.uCamPos, cam.eye);
+    drawSolidItem(paperMesh, m4Ident(), [0.99, 0.99, 0.995], 0.90, 0.0, 0.16);
+  }
+
+  // 2. Static Grid & Axes + Dirty-checked Plotter/Ink/Dropzone lines
+  gl.useProgram(lineProg);
+  gl.uniformMatrix4fv(lineLocs.uViewProj, false, viewProj);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.bindVertexArray(staticLineVao);
+  gl.drawArrays(gl.LINES, 0, staticLineCount);
+
+  rebuildDynamicLinesIfNeeded();
+  if (dynLineCount > 0) {
+    gl.bindVertexArray(dynLineVao);
+    gl.drawArrays(gl.LINES, 0, dynLineCount);
+  }
+  gl.disable(gl.BLEND);
+
+  const { draws, tipWorld } = buildAssemblyDrawList(visAngles);
+  latestTipWorld = tipWorld;
+
+  // 3. Stencil Planar Shadows
+  if (camPitch >= -0.02) {
+    const shadowProj = m4Mul(viewProj, makePlanarShadowMatrix(0.16));
+    gl.useProgram(shadowProg);
+    gl.uniformMatrix4fv(shadowLocs.uShadowProj, false, shadowProj);
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilFunc(gl.EQUAL, 0, 0xff);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.depthFunc(gl.LEQUAL);
+    for (const d of draws) {
+      gl.uniformMatrix4fv(shadowLocs.uModel, false, d.M);
+      gl.bindVertexArray(d.mesh.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, d.mesh.count);
+    }
+    gl.depthMask(true);
+    gl.depthFunc(gl.LESS);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.STENCIL_TEST);
+  }
+
+  // 4. Solid CAD Parts, ST-3215 Servos & Physics Rigid Bodies
+  gl.useProgram(solidProg);
+  gl.uniformMatrix4fv(solidLocs.uViewProj, false, viewProj);
+  gl.uniform3fv(solidLocs.uCamPos, cam.eye);
+  for (const d of draws) {
+    drawSolidItem(d.mesh, d.M, d.color, d.rough, d.metal, d.emissive);
+  }
+
+  // 5. 3D Tip Drag Gizmo Overlay (RGB Arrows)
+  if (gizmoEnabled && ctrlMode === 'cart') {
+    gl.disable(gl.DEPTH_TEST);
+    const activeAx = gizmoAxis || hoveredAxis;
+    const Ttip = m4Trans(tipWorld[0], tipWorld[1], tipWorld[2]);
+    const axes = [
+      { id: 'x', rot: m4RotY(Math.PI * 0.5), col: [0.86, 0.15, 0.15] },
+      { id: 'y', rot: m4RotX(-Math.PI * 0.5), col: [0.09, 0.64, 0.29] },
+      { id: 'z', rot: m4Ident(), col: [0.15, 0.39, 0.92] },
+    ];
+    for (const ax of axes) {
+      const hi = activeAx === ax.id;
+      const rShaft = hi ? 2.1 : 1.35;
+      const rCone = hi ? 4.8 : 3.4;
+      const emit = hi ? 0.55 : 0.25;
+      const Mbase = m4Mul(Ttip, ax.rot);
+      drawSolidItem(cylMesh, m4Mul(Mbase, m4Scale(rShaft, rShaft, 45.0)), ax.col, 0.3, 0.1, emit);
+      drawSolidItem(coneMesh, m4Mul(Mbase, m4Mul(m4Trans(0, 0, 44.0), m4Scale(rCone, rCone, 12.0))), ax.col, 0.3, 0.1, emit);
+    }
+    drawSolidItem(boxMesh, m4Mul(Ttip, m4Scale(7.0, 7.0, 7.0)), [0.98, 0.98, 0.99], 0.3, 0.1, 0.38);
+    gl.enable(gl.DEPTH_TEST);
+  }
+  gl.bindVertexArray(null);
+
+  requestAnimationFrame(render3D);
+}
+
+function drawPlotPreview(strokes) {
+  const W = plotCanvas.width, H = plotCanvas.height;
+  pctx.clearRect(0, 0, W, H);
+  pctx.strokeStyle = '#d1d5db';
+  pctx.lineWidth = 1;
+  pctx.strokeRect(16, 10, W - 32, H - 20);
+  const toC = (wx, wy) => [
+    W * 0.5 - (wy / 88) * (W * 0.44),
+    H - 12 - ((wx - 125) / 90) * (H - 24)
+  ];
+  pctx.strokeStyle = '#e84c1e';
+  pctx.lineWidth = 1.8;
+  for (const poly of strokes) {
+    if (poly.length < 2) continue;
+    pctx.beginPath();
+    poly.forEach(([wx, wy], i) => {
+      const [cx, cy] = toC(wx, wy);
+      i === 0 ? pctx.moveTo(cx, cy) : pctx.lineTo(cx, cy);
+    });
+    pctx.stroke();
+  }
+}
+
+// ==================== Dirty-Checked & Tab-Aware State Sync ====================
+
+function updateTelemetryDOM(st) {
+  ensureTelRows();
+  const tels = st.telemetry || [];
+  for (let i = 0; i < 7; i++) {
+    const t = tels[i];
+    if (!t) continue;
+    document.getElementById(`telTr${i}`).style.opacity = t.online ? '1' : '0.45';
+    const stEl = document.getElementById(`telStat${i}`);
+    stEl.textContent = t.online ? '在线' : '离线';
+    stEl.style.color = t.online ? 'var(--ok)' : 'var(--accent)';
+    document.getElementById(`telDeg${i}`).textContent = `${t.deg}°`;
+    const tmpEl = document.getElementById(`telTemp${i}`);
+    tmpEl.textContent = `${t.temp_c}°C`;
+    tmpEl.style.color = t.temp_c >= 62 ? 'var(--accent)' : 'var(--ink)';
+    document.getElementById(`telLoad${i}`).textContent = `${t.load_pct}%`;
+    document.getElementById(`telVolt${i}`).textContent = `${t.voltage_v}V`;
+  }
+}
+
+function applyState(st) {
+  // Preserve cached fields across slim WS delta updates
+  if (st.config === undefined && latestState) st.config = latestState.config;
+  if (st.recordings === undefined && latestState) st.recordings = latestState.recordings;
+  if (st.plotter_preview !== undefined) {
+    const sig = JSON.stringify(st.plotter_preview);
+    if (sig !== cachedPreviewSig) { cachedPreviewSig = sig; dynLinesDirty = true; }
+  } else if (latestState) {
+    st.plotter_preview = latestState.plotter_preview;
+  }
+  if (st.ink_strokes !== undefined) {
+    const nPts = st.ink_strokes.reduce((a, s) => a + s.length, 0);
+    const sig = `${st.ink_strokes.length}:${nPts}`;
+    if (sig !== cachedInkSig) { cachedInkSig = sig; dynLinesDirty = true; }
+  } else if (latestState) {
+    st.ink_strokes = latestState.ink_strokes;
+  }
+
+  latestState = st;
+
+  const dot = document.getElementById('modeDot');
+  const mText = document.getElementById('modeText');
+  if (!st.torque_enabled) {
+    dot.className = 'dot off';
+    mText.textContent = st.mode === 'hardware' ? '真机已卸力' : '仿真已卸力';
+  } else if (st.mode === 'hardware') {
+    dot.className = 'dot hw';
+    mText.textContent = `真机在线 (${st.port.split('/').pop()})`;
+  } else {
+    dot.className = 'dot sim';
+    mText.textContent = '虚拟仿真';
+  }
+
+  document.getElementById('statusMsg').textContent = st.status_msg || '';
+
+  const aSig = (st.alerts || []).join('  |  ');
+  if (aSig !== lastAlertSig) {
+    lastAlertSig = aSig;
+    const ab = document.getElementById('alertBanner');
+    ab.style.display = aSig ? 'block' : 'none';
+    ab.textContent = aSig;
+  }
+
+  document.getElementById('btnToolGrip').classList.toggle('active', st.tool === 'gripper');
+  document.getElementById('btnToolPen').classList.toggle('active', st.tool === 'pen');
+
+  const bt = document.getElementById('btnTorque');
+  bt.textContent = st.torque_enabled ? '已上力' : '已卸力 (手掰)';
+  bt.classList.toggle('active', !st.torque_enabled);
+
+  const tip = st.fk.tip_xyz;
+  document.getElementById('tipLine').textContent =
+    `X ${tip[0].toFixed(1)} · Y ${tip[1].toFixed(1)} · Z ${tip[2].toFixed(1)} mm  |  倾角 ${st.cart_pitch.toFixed(1)}° · 旋转 ${st.cart_roll.toFixed(1)}°`;
+  const phys = st.physics || { enabled: false, held_mass_g: 0, held_label: null, blocks: [] };
+  if (phys.enabled !== cachedPhysEnabled) { cachedPhysEnabled = phys.enabled; dynLinesDirty = true; }
+  const heldTag = (phys.enabled && phys.held_mass_g > 0) ? `  |  载荷 +${Math.round(phys.held_mass_g)}g` : '';
+  const tqEl = document.getElementById('torqueLine');
+  tqEl.textContent = `J2 负载 ${st.j2_torque_kgcm.toFixed(1)} / 30 kg·cm  |  夹爪 ${Math.round(st.gripper_pct)}%${heldTag}`;
+  tqEl.className = st.j2_torque_kgcm > 15 ? 'sub warn' : 'sub';
+
+  // Orientation badges & active preset pill
+  document.getElementById('pitchBadge').textContent = `倾角 ${Math.round(st.cart_pitch)}°`;
+  document.getElementById('rollBadge').textContent = `旋转 ${Math.round(st.cart_roll)}°`;
+  document.getElementById('oriBtn180').classList.toggle('active', Math.abs(st.cart_pitch - 180) < 6);
+  document.getElementById('oriBtn135').classList.toggle('active', Math.abs(st.cart_pitch - 135) < 6);
+  document.getElementById('oriBtn90').classList.toggle('active', Math.abs(st.cart_pitch - 90) < 6);
+
+  // Gripper slider sync
+  const gp = Math.round(st.gripper_pct);
+  document.getElementById('gripPctLabel').textContent = st.tool === 'pen' ? '写字头已装' : `${gp}%`;
+  if (!draggingGripSlider) gripSlider.value = gp;
+
+  // Physics readout (dirty checked)
+  const pSig = `${st.mode}:${phys.enabled}:${(phys.blocks||[]).length}:${phys.held_label||''}`;
+  if (pSig !== lastPhysSig) {
+    lastPhysSig = pSig;
+    const ptBtn = document.getElementById('btnPhysToggle');
+    const pRead = document.getElementById('physReadout');
+    if (st.mode === 'hardware') {
+      ptBtn.textContent = '真机模式';
+      ptBtn.classList.remove('active');
+      pRead.textContent = '真机同步中（物理沙盒自动停用）';
+    } else if (phys.enabled) {
+      ptBtn.textContent = '物理: 开';
+      ptBtn.classList.add('active');
+      pRead.textContent = phys.held_label
+        ? `场景 ${(phys.blocks || []).length} 块 · 已抓: ${phys.held_label}`
+        : `场景 ${(phys.blocks || []).length} 个配重块 · 未抓取`;
+    } else {
+      ptBtn.textContent = '物理: 关';
+      ptBtn.classList.remove('active');
+      pRead.textContent = '物理引擎已关闭（纯运动学预览）';
+    }
+  }
+
+  // Only update visible tab DOMs!
+  if (activeTabIdx === 0 && ctrlMode === 'joint') {
+    for (let i = 0; i < 7; i++) {
+      if (draggingSlider !== i) document.getElementById(`s${i}`).value = st.angles[i];
+      document.getElementById(`v${i}`).textContent = st.angles[i].toFixed(1) + '°';
+    }
+  }
+  if (activeTabIdx === 2) {
+    const pct = st.traj.total > 0 ? Math.round((st.traj.idx / st.traj.total) * 100) : 0;
+    document.getElementById('trajProg').style.width = `${pct}%`;
+  }
+  if (activeTabIdx === 3) {
+    updateTelemetryDOM(st);
+  }
+
+  if (st.recordings) {
+    const rSig = JSON.stringify(st.recordings);
+    if (rSig !== lastRecSig) {
+      lastRecSig = rSig;
+      document.getElementById('recCount').textContent = st.recordings.length;
+      document.getElementById('recList').innerHTML = st.recordings.map((r, i) => `
+        <div class="list-row">
+          <span><strong>${r.label}</strong> <small class="mono" style="color:var(--ink-muted)">[${r.angles.slice(0,6).map(a=>Math.round(a)).join(', ')}]</small></span>
+          <button class="btn" style="padding:2px 6px;" onclick="teachDelete(${i})">删</button>
+        </div>
+      `).join('') || '<div style="padding:10px;color:var(--ink-muted);font-size:11.5px;">暂无点位</div>';
+    }
+  }
+
+  if (!configLoaded && st.config) {
+    configLoaded = true;
+    document.getElementById('cfgPenLen').value = st.config.pen_protrusion_mm;
+    document.getElementById('cfgPaperZ').value = st.config.paper_z_mm;
+    document.getElementById('cfgMaxTq').value = st.config.max_torque;
+    document.getElementById('calRows').innerHTML = st.config.servos.map((s, i) => `
+      <div class="cal-row">
+        <span>ID ${s.id}</span>
+        <select id="cfgSign${i}">
+          <option value="1" ${s.sign===1?'selected':''}>正向 +1</option>
+          <option value="-1" ${s.sign===-1?'selected':''}>反向 -1</option>
+        </select>
+        <input type="number" id="cfgOff${i}" value="${s.offset_deg}" step="0.5">
+      </div>
+    `).join('');
+  }
+}
+
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/ws`);
+  ws.onmessage = e => applyState(JSON.parse(e.data));
+  ws.onclose = () => setTimeout(connectWS, 1200);
+}
+
+refreshPorts();
+connectWS();
+previewPlot('text', 'MK-VI');
+requestAnimationFrame(render3D);
+</script>
+</body>
+</html>

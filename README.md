@@ -1,0 +1,150 @@
+[English](README.md) | [简体中文](README_CN.md)
+
+# Project MK-VI (V3.3) — Open-Source 6-DOF Desktop Robot Arm
+
+[![CI](https://github.com/thetrybe-bit/mk6-robot-arm/actions/workflows/ci.yml/badge.svg)](https://github.com/thetrybe-bit/mk6-robot-arm/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/thetrybe-bit/mk6-robot-arm?include_prereleases&label=CAD%20%26%20SW)](https://github.com/thetrybe-bit/mk6-robot-arm/releases)
+[![Live Docs](https://img.shields.io/badge/Docs-GitHub%20Pages-38bdf8)](https://thetrybe-bit.github.io/mk6-robot-arm/)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab)](https://www.python.org/)
+[![License](https://img.shields.io/badge/License-MIT%20%2F%20CC%20BY--SA%204.0-orange)](LICENSE)
+
+**A ~$100–$120 open-source 6-DOF + Gripper desktop robot arm built from pure Python Code-CAD (`manifold3d`), 7× Feetech ST-3215-C018 serial bus servos, and a zero-hardware WebGL2 Digital Twin + rigid-body physics sandbox.**
+
+<p align="center">
+  <img src="assets/hero-render.png" alt="Project MK-VI V3.3 Pure Black Knight 6-DOF Robot Arm CAD Render" width="100%">
+</p>
+
+> [!NOTE]
+> **Project Status (`V3.3`):** All 11 watertight `.stl` parts, the official ST-3215 dual-boss CAD clearances (`0.0000 mm³` interference across 10 poses and 7 servo insertion sweeps), and the complete FastAPI + WebGL2 Digital Twin + physics sandbox + unit test suite are verified and ready. Physical 3D-printed prototype assembly and real-world motion demos are currently underway and will be added in **`v3.4`** — early builders and feedback are warmly welcome via [Build Showcase](../../issues/new?template=build_showcase.md)!
+
+---
+
+## Why MK-VI?
+
+- **Pure Python Code-CAD + Automated Interference Audit:** No opaque proprietary CAD blobs. [`cad/generate_mk6_cad.py`](cad/generate_mk6_cad.py) procedurally builds all 11 watertight STLs and verifies 10 extreme poses, 7 servo slide-in insertion sweeps, and fastener head clearances against [`cad/mk6_fit_verification.json`](cad/mk6_fit_verification.json) (`0.0000 mm³` overlap).
+- **Zero-Hardware WebGL2 Digital Twin & Physics Sandbox:** Clone and run immediately without any servos. Includes real STL mesh rendering, 6-DOF analytical + DLS inverse kinematics, a NumPy 3D rigid-body grasp/stacking sandbox, 3D drag-target jogging, PS5 DualSense 60 Hz teleoperation, keyframe teach & replay, and a single-stroke vector pen plotter engine.
+- **Low-Cost, Zero-Nut Hardware Stack (~$100–$120):** Uses 7× standardized **Feetech ST-3215-C018** (12V 30 kg·cm dual-shaft) servos, 1× **Waveshare Bus Servo Adapter (A)**, only **two screw sizes** (`M2×6` and `M3×6`), a 1.32 kg steel-ball weighted base, and a 60° **dovetail quick-change tool mount** (dual-jaw gripper & coaxial spring pen plotter).
+- **Collision-Safe Servo Calibration Wizard:** [`calibrate_servos.py`](software/calibration/calibrate_servos.py) detects bus ID collisions before writing EEPROM, homes to `2048 (0°)`, enforces safe torque limits, and includes a `--sim` dry-run mode.
+
+---
+
+## Live Interactive Documentation (GitHub Pages)
+
+Browse the interactive 3D verification tools directly in your browser:
+
+- **[Documentation Portal](https://thetrybe-bit.github.io/mk6-robot-arm/)**
+- **[3D X-Ray & Exploded-View CAD Inspector](https://thetrybe-bit.github.io/mk6-robot-arm/xray-inspector.html)** — toggle X-ray shells, inspect all 76 `M2×6`/`M3×6` fasteners, daisy-chain wiring paths, and exploded kinematics
+- **[Interactive Modular Assembly Guide (CN)](https://thetrybe-bit.github.io/mk6-robot-arm/assembly-guide.html)** — step-by-step build checklist with browser progress persistence
+
+<p align="center">
+  <img src="assets/console-preview.png" alt="MK-VI V3.3 WebGL2 Digital Twin Console" width="49%">
+  <img src="assets/xray-inspector.png" alt="MK-VI V3.3 3D X-Ray CAD Inspector" width="49%">
+</p>
+
+---
+
+## Quick Start (Zero Hardware Required!)
+
+Requirements: **Python 3.10+** and a modern browser with WebGL2.
+
+```bash
+git clone https://github.com/thetrybe-bit/mk6-robot-arm.git
+cd mk6-robot-arm
+pip install -r software/requirements.txt
+
+# Launch the 3D Digital Twin Console (auto-selects free port 8765..8785 & opens browser)
+python3 software/console/launch.py
+```
+
+### Run Offline Calibration Practice & Tests
+
+```bash
+# Rehearse the 7-servo ID assignment & homing wizard without hardware
+python3 software/calibration/calibrate_servos.py --sim
+
+# Run the calibration self-test
+python3 software/calibration/calibrate_servos.py --self-test
+
+# Run all core kinematics, STS3215 protocol, plotter, and physics unit tests
+python3 -m unittest discover -s software/console/tests -v
+```
+
+### Regenerate Printable STLs from Code-CAD (Optional)
+
+```bash
+pip install -r cad/requirements-cad.txt
+python3 cad/generate_mk6_cad.py
+```
+
+---
+
+## V3.3 CAD Verification Summary
+
+Verified against official Waveshare/Feetech `ST3215.dxf` / `ST3215.step` dual-boss envelopes (`35.00 mm` overall height):
+
+| Check | Result | Details |
+| :--- | :---: | :--- |
+| **10-Pose Multi-Joint Interference** | `0.0000 mm³` | Ready, Zero, Deep Reach, Extreme Reverse, and J1/J3/J5 limits |
+| **7-Servo Insertion Sweeps (0–65 mm)** | `0.0000 mm³` | `ID_1`..`ID_7` slide cleanly into pockets with protruding 25T spline shafts |
+| **Fastener Head Clearance** | `0.0000 mm³` | Zero overlap across all 32× `M2×6` and 44× `M3×6` wafer-head bolts |
+| **Watertight Single-Component STLs** | `11 / 11 PASS` | 3× Base/Pen (`cad/stl/asa/`) + 8× Arm/Gripper (`cad/stl/cf/`) |
+| **Base Steel-Ball Ballast Capacity** | `272.4 cm³` (~`1.32 kg`) | 3 sealed outer chambers + 3 mm stepped anti-leak rabbet lid |
+| **Max Daisy-Chain Cable Span** | `139.2 mm / 200 mm` | Longest span (`ID_2 → ID_3`, including +28 mm bend slack) fits stock cables |
+
+---
+
+## Hardware & Build Documentation
+
+- **[Bill of Materials (`docs/BOM.md`)](docs/BOM.md)** — Complete electronics, fasteners (`32× M2×6`, `44× M3×6`), ballast, and filament breakdown (~$100–$120)
+- **[3D Printing Guide (`docs/PRINTING.md`)](docs/PRINTING.md)** — Part-by-part dimensions, Bambu Studio settings, thermal creep notes, and print orientation
+- **[Assembly Guide (`docs/ASSEMBLY.md`)](docs/ASSEMBLY.md)** · **[中文拼装指南 (`docs/ASSEMBLY_CN.md`)](docs/ASSEMBLY_CN.md)** — Anti-deadlock assembly order, 4+2 horn screw rule, self-tapping vs clearance holes, and powered testing before sealing the base
+
+Pre-packaged STL releases are also available on the **[Releases Page](https://github.com/thetrybe-bit/mk6-robot-arm/releases)**.
+
+---
+
+## Repository Structure
+
+```text
+mk6-robot-arm/
+├── .github/                  # CI workflow & issue templates
+├── assets/                   # Hero render, console & X-Ray screenshots
+├── cad/
+│   ├── generate_mk6_cad.py   # Parametric manifold3d Code-CAD + verifier
+│   ├── mk6_fit_verification.json
+│   ├── requirements-cad.txt
+│   └── stl/                  # 11 printable STLs (asa/ + cf/) & full preview/
+├── docs/                     # GitHub Pages site, X-Ray inspector, BOM, Printing & Assembly docs
+└── software/
+    ├── requirements.txt      # FastAPI, Uvicorn, WebSockets, NumPy, SciPy, PySerial
+    ├── calibration/          # ST-3215 ID assignment & homing CLI wizard
+    └── console/              # WebGL2 Digital Twin, IK, physics sandbox, PS5 teleop & tests
+```
+
+---
+
+## Roadmap
+
+- [x] V3.3 dual-boss ST-3215 CAD clearances, 10-pose + 7-servo sweep zero-interference audit
+- [x] WebGL2 Digital Twin with real STL rendering, NumPy rigid-body physics sandbox, and PS5 DualSense control
+- [ ] Physical V3.3 prototype assembly log, real-world demos & payload benchmarks (`v3.4`)
+- [ ] Time-synchronized S-curve trajectory interpolation & `SYNC READ (0x82)` dedicated serial thread
+- [ ] Auto-export URDF / MuJoCo XML from `generate_mk6_cad.py` + Hugging Face LeRobot dataset recording
+
+---
+
+## Contributing & Community
+
+Found a clearance issue, printed a build, or added a new dovetail end-effector?
+- Share photos and print tolerances in a **[Build Showcase Issue](../../issues/new?template=build_showcase.md)**.
+- Report bugs or improvements via **[Bug Report](../../issues/new?template=bug_report.md)** or Pull Requests (CI runs `unittest` and `--self-test` automatically).
+
+---
+
+## License
+
+Dual-licensed for open-source collaboration:
+- **Software & Code-CAD Scripts** (`software/`, `cad/*.py`): **[MIT License](LICENSE-CODE)**
+- **3D Printable Hardware Models & Docs** (`cad/stl/`, `docs/`, `assets/`): **[CC BY-SA 4.0](LICENSE-HARDWARE)**
+
+See [`LICENSE`](LICENSE) for full details.
