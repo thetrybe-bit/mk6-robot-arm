@@ -41,6 +41,12 @@
   <img src="assets/xray-inspector.png" alt="MK-VI V3.3 3D X-Ray 结构核验图解" width="49%">
 </p>
 
+### 物理仿真演示（真实 STL 抓取、叠放与靶心投递）
+
+<p align="center">
+  <img src="assets/grasp-demo.gif" alt="MK-VI V3.3 数字孪生抓取堆叠与目标投递演示" width="90%">
+</p>
+
 ---
 
 ## 快速开始（零硬件即可体验）

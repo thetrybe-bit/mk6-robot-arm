@@ -41,6 +41,12 @@ Browse the interactive 3D verification tools directly in your browser:
   <img src="assets/xray-inspector.png" alt="MK-VI V3.3 3D X-Ray CAD Inspector" width="49%">
 </p>
 
+### Physics Sandbox Demo (Grasp, Stack & Drop-Zone Delivery)
+
+<p align="center">
+  <img src="assets/grasp-demo.gif" alt="MK-VI V3.3 Digital Twin Grasp, Stack, and Target Delivery Demo" width="90%">
+</p>
+
 ---
 
 ## Quick Start (Zero Hardware Required!)
