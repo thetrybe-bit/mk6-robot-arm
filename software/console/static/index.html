@@ -598,18 +598,19 @@
       <select id="portSelect" style="width:176px;">
         <option value="sim">虚拟仿真（免硬件）</option>
       </select>
-      <button class="btn" onclick="refreshPorts()">刷新</button>
-      <button class="btn" onclick="connectPort()">连接</button>
+      <button class="btn" data-i18n="refresh" onclick="refreshPorts()">刷新</button>
+      <button class="btn" data-i18n="connect" onclick="connectPort()">连接</button>
 
       <div class="sep"></div>
 
       <div class="seg">
-        <button class="btn active" id="btnToolGrip" onclick="setTool('gripper')">双指爪</button>
-        <button class="btn" id="btnToolPen" onclick="setTool('pen')">写字头</button>
+        <button class="btn active" id="btnToolGrip" data-i18n="toolGrip" onclick="setTool('gripper')">双指爪</button>
+        <button class="btn" id="btnToolPen" data-i18n="toolPen" onclick="setTool('pen')">写字头</button>
       </div>
 
       <button class="btn" id="btnTorque" onclick="toggleTorque()">已上力</button>
-      <button class="btn estop" onclick="triggerEstop()">急停 Space</button>
+      <button class="btn" id="btnLang" onclick="toggleLanguage()" style="min-width:44px;font-weight:700;">EN</button>
+      <button class="btn estop" data-i18n="estop" onclick="triggerEstop()">急停 Space</button>
     </div>
   </header>
 
@@ -631,14 +632,14 @@
         </div>
 
         <div class="vp-cam-wrap">
-          <div class="vp-cam-hint">直接拖末梢红绿蓝箭头移动 · 左键旋转视角 · 右键平移 · 滚轮缩放</div>
+          <div class="vp-cam-hint" data-i18n="camHint">直接拖末梢红绿蓝箭头移动 · 左键旋转视角 · 右键平移 · 滚轮缩放</div>
           <div class="vp-cam">
-            <button class="btn active" id="btnGizmo" onclick="toggleGizmo()">拖拽柄</button>
-            <button class="btn" onclick="setCamera(0.62, 0.36, 590, 72, 0, 128)">透视</button>
-            <button class="btn" onclick="setCamera(0.0, 1.48, 500, 95, 0, 50)">俯视</button>
-            <button class="btn" onclick="setCamera(1.57, 0.08, 540, 85, 0, 130)">侧视</button>
-            <button class="btn" onclick="setCamera(0.56, -0.14, 460, 75, 0, 85)">仰视</button>
-            <button class="btn" onclick="setCamera(0.62, 0.36, 590, 72, 0, 128)">复位</button>
+            <button class="btn active" id="btnGizmo" data-i18n="camGizmo" onclick="toggleGizmo()">拖拽柄</button>
+            <button class="btn" data-i18n="camPersp" onclick="setCamera(0.62, 0.36, 590, 72, 0, 128)">透视</button>
+            <button class="btn" data-i18n="camTop" onclick="setCamera(0.0, 1.48, 500, 95, 0, 50)">俯视</button>
+            <button class="btn" data-i18n="camSide" onclick="setCamera(1.57, 0.08, 540, 85, 0, 130)">侧视</button>
+            <button class="btn" data-i18n="camLow" onclick="setCamera(0.56, -0.14, 460, 75, 0, 85)">仰视</button>
+            <button class="btn" data-i18n="camReset" onclick="setCamera(0.62, 0.36, 590, 72, 0, 128)">复位</button>
           </div>
         </div>
       </div>
@@ -646,11 +647,11 @@
       <section class="servo-dock" id="servoDock">
         <div class="servo-dock-bar">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-            <strong style="color:var(--ink);">7 轴舵机实时状态</strong>
+            <strong style="color:var(--ink);" data-i18n="dockTitle">7 轴舵机实时状态</strong>
             <span class="mono" id="svDockSummary" style="color:var(--ink-muted);">虚拟仿真 7/7</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
-            <span style="color:var(--ink-muted);font-size:10.5px;">角度 / 刻度(2048=0°) · 限位 · 负载 · 温度</span>
+            <span style="color:var(--ink-muted);font-size:10.5px;" data-i18n="dockLegend">角度 / 刻度(2048=0°) · 限位 · 负载 · 温度</span>
             <button class="btn" id="btnServoDock" onclick="toggleServoDock()" style="padding:1px 7px;font-size:10.5px;">收起 ▾</button>
           </div>
         </div>
@@ -661,10 +662,10 @@
     <!-- RIGHT INSPECTOR -->
     <aside class="inspector">
       <div class="tab-bar">
-        <button class="tab-btn active" onclick="switchTab(0, this)">操控</button>
-        <button class="tab-btn" onclick="switchTab(1, this)">示教</button>
-        <button class="tab-btn" onclick="switchTab(2, this)">写字</button>
-        <button class="tab-btn" onclick="switchTab(3, this)">状态</button>
+        <button class="tab-btn active" data-i18n="tab0" onclick="switchTab(0, this)">操控</button>
+        <button class="tab-btn" data-i18n="tab1" onclick="switchTab(1, this)">示教</button>
+        <button class="tab-btn" data-i18n="tab2" onclick="switchTab(2, this)">写字</button>
+        <button class="tab-btn" data-i18n="tab3" onclick="switchTab(3, this)">状态</button>
       </div>
 
       <div class="tab-content">
@@ -672,25 +673,25 @@
         <!-- TAB 0: INDUSTRIAL TEACH PENDANT CONTROL -->
         <div class="pane active" id="tab0">
           <div class="sec">
-            <div class="sec-head"><span>常用姿态（1–5）</span></div>
+            <div class="sec-head"><span data-i18n="presetsTitle">常用姿态（1–5）</span></div>
             <div class="preset-row">
-              <button class="btn" onclick="applyPreset('ready')">待机</button>
-              <button class="btn" onclick="applyPreset('grab')">抓取</button>
-              <button class="btn" onclick="applyPreset('pen_ready')">写字</button>
-              <button class="btn" onclick="applyPreset('fold')">折叠</button>
-              <button class="btn" onclick="applyPreset('home')">归零</button>
+              <button class="btn" data-i18n="preReady" onclick="applyPreset('ready')">待机</button>
+              <button class="btn" data-i18n="preGrab" onclick="applyPreset('grab')">抓取</button>
+              <button class="btn" data-i18n="prePen" onclick="applyPreset('pen_ready')">写字</button>
+              <button class="btn" data-i18n="preFold" onclick="applyPreset('fold')">折叠</button>
+              <button class="btn" data-i18n="preHome" onclick="applyPreset('home')">归零</button>
             </div>
           </div>
 
           <div class="sec">
             <div style="display:flex; flex-direction:column; gap:6px;">
               <div class="seg" style="width:100%;">
-                <button class="btn active" id="modeCartBtn" onclick="setCtrlMode('cart')">位置移动</button>
-                <button class="btn" id="mode2DBtn" onclick="setCtrlMode('plan2d')">2D 平面</button>
-                <button class="btn" id="modeJointBtn" onclick="setCtrlMode('joint')">单轴微调</button>
+                <button class="btn active" id="modeCartBtn" data-i18n="modeCart" onclick="setCtrlMode('cart')">位置移动</button>
+                <button class="btn" id="mode2DBtn" data-i18n="mode2D" onclick="setCtrlMode('plan2d')">2D 平面</button>
+                <button class="btn" id="modeJointBtn" data-i18n="modeJoint" onclick="setCtrlMode('joint')">单轴微调</button>
               </div>
               <div class="seg" style="width:100%;">
-                <button class="btn active" onclick="setStepTier(0, this)">按住连动</button>
+                <button class="btn active" id="stepBtn0" data-i18n="stepHold" onclick="setStepTier(0, this)">按住连动</button>
                 <button class="btn" id="stepBtn1" onclick="setStepTier(1, this)">1mm</button>
                 <button class="btn" id="stepBtn2" onclick="setStepTier(2, this)">5mm</button>
                 <button class="btn" id="stepBtn3" onclick="setStepTier(3, this)">20mm</button>
@@ -703,30 +704,30 @@
             <div class="sec" id="cartCrossSec">
               <div class="sec-head">
                 <span id="dirModeTitle">方向移动（跟随当前视角）</span>
-                <button class="dir-mode-btn active" id="btnCamDir" onclick="toggleCamDirMode()" title="切换移动方向是否跟随当前 3D 镜头朝向">视角方向</button>
+                <button class="dir-mode-btn active" id="btnCamDir" onclick="toggleCamDirMode()">视角方向</button>
               </div>
               <div class="jog-pad">
                 <div class="xy-cross">
                   <div></div>
-                  <button class="jog-btn" data-key="KeyW" data-cart="vx:1"><span class="ax-dot ax-x"></span>前</button>
+                  <button class="jog-btn" data-key="KeyW" data-cart="vx:1"><span class="ax-dot ax-x"></span><span data-i18n="jogFwd">前</span></button>
                   <div></div>
-                  <button class="jog-btn" data-key="KeyA" data-cart="vy:1"><span class="ax-dot ax-y"></span>左</button>
+                  <button class="jog-btn" data-key="KeyA" data-cart="vy:1"><span class="ax-dot ax-y"></span><span data-i18n="jogLeft">左</span></button>
                   <button class="spd-center" id="spdToggleBtn" onclick="cycleContSpeed()">速度 中</button>
-                  <button class="jog-btn" data-key="KeyD" data-cart="vy:-1"><span class="ax-dot ax-y"></span>右</button>
+                  <button class="jog-btn" data-key="KeyD" data-cart="vy:-1"><span class="ax-dot ax-y"></span><span data-i18n="jogRight">右</span></button>
                   <div></div>
-                  <button class="jog-btn" data-key="KeyS" data-cart="vx:-1"><span class="ax-dot ax-x"></span>后</button>
+                  <button class="jog-btn" data-key="KeyS" data-cart="vx:-1"><span class="ax-dot ax-x"></span><span data-i18n="jogBack">后</span></button>
                   <div></div>
                 </div>
                 <div class="z-col">
-                  <button class="jog-btn" data-key="KeyE" data-cart="vz:1"><span class="ax-dot ax-z"></span>上升</button>
-                  <button class="jog-btn" data-key="KeyQ" data-cart="vz:-1"><span class="ax-dot ax-z"></span>下降</button>
+                  <button class="jog-btn" data-key="KeyE" data-cart="vz:1"><span class="ax-dot ax-z"></span><span data-i18n="jogUp">上升</span></button>
+                  <button class="jog-btn" data-key="KeyQ" data-cart="vz:-1"><span class="ax-dot ax-z"></span><span data-i18n="jogDown">下降</span></button>
                 </div>
               </div>
             </div>
 
             <div class="sec" id="plan2DSec" style="display:none;">
               <div class="sec-head">
-                <span>2D 俯视平面 · Z 高度</span>
+                <span data-i18n="plan2DTitle">2D 俯视平面 · Z 高度</span>
                 <span class="mono" id="plan2DCoord" style="font-weight:600; color:var(--ink);">X 245 · Y 0 · Z 127</span>
               </div>
               <div class="plan2d-grid">
@@ -734,23 +735,23 @@
                 <div class="plan2d-box"><canvas id="zRailCanvas"></canvas></div>
               </div>
               <div class="z-quick-row">
-                <button class="btn" onclick="quickSetZ(140)">高空 140</button>
-                <button class="btn" onclick="quickSetZ(45)">悬停 45</button>
-                <button class="btn" onclick="quickSetZ(14)">抓取 14</button>
-                <button class="btn" onclick="quickSetZ(0)">贴桌 0</button>
+                <button class="btn" data-i18n="zHigh" onclick="quickSetZ(140)">高空 140</button>
+                <button class="btn" data-i18n="zHover" onclick="quickSetZ(45)">悬停 45</button>
+                <button class="btn" data-i18n="zGrab" onclick="quickSetZ(14)">抓取 14</button>
+                <button class="btn" data-i18n="zDesk" onclick="quickSetZ(0)">贴桌 0</button>
               </div>
               <div class="plan2d-hint">
-                <span>拖左图移 XY · 双击方块悬停 · 拖右条调高度</span>
+                <span data-i18n="plan2DHint">拖左图移 XY · 双击方块悬停 · 拖右条调高度</span>
                 <span class="mono" id="zRailHint">0mm=桌面</span>
               </div>
             </div>
 
             <div class="sec">
-              <div class="sec-head"><span>爪子朝向</span></div>
+              <div class="sec-head"><span data-i18n="oriTitle">爪子朝向</span></div>
               <div class="ori-row">
-                <button class="btn" id="oriBtn180" onclick="lockOrientation(180)">垂直下抓</button>
-                <button class="btn" id="oriBtn135" onclick="lockOrientation(135)">斜抓 45°</button>
-                <button class="btn" id="oriBtn90" onclick="lockOrientation(90)">水平前伸</button>
+                <button class="btn" id="oriBtn180" data-i18n="ori180" onclick="lockOrientation(180)">垂直下抓</button>
+                <button class="btn" id="oriBtn135" data-i18n="ori135" onclick="lockOrientation(135)">斜抓 45°</button>
+                <button class="btn" id="oriBtn90" data-i18n="ori90" onclick="lockOrientation(90)">水平前伸</button>
               </div>
               <div class="fine-ori">
                 <div class="stepper">
@@ -767,40 +768,40 @@
             </div>
 
             <div class="sec">
-              <div class="sec-head"><span>夹爪开合（Z / X）</span><span class="mono" id="gripPctLabel">48%</span></div>
+              <div class="sec-head"><span data-i18n="gripTitle">夹爪开合（Z / X）</span><span class="mono" id="gripPctLabel">48%</span></div>
               <div class="grip-bar" id="gripControlRow">
-                <button class="btn" style="padding:4px 8px;" data-key="KeyZ" data-cart="vg:1">张开</button>
+                <button class="btn" style="padding:4px 8px;" data-key="KeyZ" data-cart="vg:1" data-i18n="gripOpen">张开</button>
                 <input type="range" id="gripSlider" min="0" max="100" step="1" value="48">
-                <button class="btn" style="padding:4px 8px;" data-key="KeyX" data-cart="vg:-1">闭合</button>
+                <button class="btn" style="padding:4px 8px;" data-key="KeyX" data-cart="vg:-1" data-i18n="gripClose">闭合</button>
               </div>
-              <div style="font-size:11px; color:var(--ink-muted);" id="kbHint">快捷键: WASD/QE 移动 · Z/X 夹爪 · 按住 Shift 精调</div>
+              <div style="font-size:11px; color:var(--ink-muted);" id="kbHint" data-i18n="kbHint">快捷键: WASD/QE 移动 · Z/X 夹爪 · 按住 Shift 精调</div>
             </div>
           </div>
 
           <!-- PANE B: JOINT PENDANT -->
           <div id="ctrlJointPane" style="display:none; flex-direction:column; gap:10px;">
             <div class="sec">
-              <div class="sec-head"><span>单轴关节控制</span><span class="mono" style="font-weight:500;">V3.3 安全限位</span></div>
-              <div class="joint-row"><label>J1 底座</label><button class="step-sm" data-joint="0:-1">-</button><input type="range" id="s0" min="-140" max="140" step="0.5"><button class="step-sm" data-joint="0:1">+</button><span id="v0">0.0°</span></div>
-              <div class="joint-row"><label>J2 大臂</label><button class="step-sm" data-joint="1:-1">-</button><input type="range" id="s1" min="-75" max="80" step="0.5"><button class="step-sm" data-joint="1:1">+</button><span id="v1">0.0°</span></div>
-              <div class="joint-row"><label>J3 肘部</label><button class="step-sm" data-joint="2:-1">-</button><input type="range" id="s2" min="-92" max="100" step="0.5"><button class="step-sm" data-joint="2:1">+</button><span id="v2">0.0°</span></div>
-              <div class="joint-row"><label>J4 小臂</label><button class="step-sm" data-joint="3:-1">-</button><input type="range" id="s3" min="-150" max="150" step="0.5"><button class="step-sm" data-joint="3:1">+</button><span id="v3">0.0°</span></div>
-              <div class="joint-row"><label>J5 手腕</label><button class="step-sm" data-joint="4:-1">-</button><input type="range" id="s4" min="-92" max="100" step="0.5"><button class="step-sm" data-joint="4:1">+</button><span id="v4">0.0°</span></div>
-              <div class="joint-row"><label>J6 旋腕</label><button class="step-sm" data-joint="5:-1">-</button><input type="range" id="s5" min="-150" max="150" step="0.5"><button class="step-sm" data-joint="5:1">+</button><span id="v5">0.0°</span></div>
-              <div class="joint-row"><label>J7 夹爪</label><button class="step-sm" data-joint="6:-1">-</button><input type="range" id="s6" min="-42" max="5" step="0.5"><button class="step-sm" data-joint="6:1">+</button><span id="v6">0.0°</span></div>
+              <div class="sec-head"><span data-i18n="jointCtrlTitle">单轴关节控制</span><span class="mono" style="font-weight:500;" data-i18n="jointSafeTag">V3.3 安全限位</span></div>
+              <div class="joint-row"><label data-i18n="j0">J1 底座</label><button class="step-sm" data-joint="0:-1">-</button><input type="range" id="s0" min="-140" max="140" step="0.5"><button class="step-sm" data-joint="0:1">+</button><span id="v0">0.0°</span></div>
+              <div class="joint-row"><label data-i18n="j1">J2 大臂</label><button class="step-sm" data-joint="1:-1">-</button><input type="range" id="s1" min="-75" max="80" step="0.5"><button class="step-sm" data-joint="1:1">+</button><span id="v1">0.0°</span></div>
+              <div class="joint-row"><label data-i18n="j2">J3 肘部</label><button class="step-sm" data-joint="2:-1">-</button><input type="range" id="s2" min="-92" max="100" step="0.5"><button class="step-sm" data-joint="2:1">+</button><span id="v2">0.0°</span></div>
+              <div class="joint-row"><label data-i18n="j3">J4 小臂</label><button class="step-sm" data-joint="3:-1">-</button><input type="range" id="s3" min="-150" max="150" step="0.5"><button class="step-sm" data-joint="3:1">+</button><span id="v3">0.0°</span></div>
+              <div class="joint-row"><label data-i18n="j4">J5 手腕</label><button class="step-sm" data-joint="4:-1">-</button><input type="range" id="s4" min="-92" max="100" step="0.5"><button class="step-sm" data-joint="4:1">+</button><span id="v4">0.0°</span></div>
+              <div class="joint-row"><label data-i18n="j5">J6 旋腕</label><button class="step-sm" data-joint="5:-1">-</button><input type="range" id="s5" min="-150" max="150" step="0.5"><button class="step-sm" data-joint="5:1">+</button><span id="v5">0.0°</span></div>
+              <div class="joint-row"><label data-i18n="j6">J7 夹爪</label><button class="step-sm" data-joint="6:-1">-</button><input type="range" id="s6" min="-42" max="5" step="0.5"><button class="step-sm" data-joint="6:1">+</button><span id="v6">0.0°</span></div>
             </div>
 
             <div class="sec">
               <details class="ik-fold">
-                <summary>输入精确坐标前往 (IK)</summary>
+                <summary data-i18n="ikFold">输入精确坐标前往 (IK)</summary>
                 <div class="ik-grid">
-                  <div class="field">X 前伸<input type="number" id="ikX" value="170" step="2"></div>
-                  <div class="field">Y 左右<input type="number" id="ikY" value="0" step="2"></div>
-                  <div class="field">Z 高度<input type="number" id="ikZ" value="40" step="2"></div>
-                  <div class="field">倾角 °<input type="number" id="ikPitch" value="180" step="5"></div>
-                  <div class="field">旋转 °<input type="number" id="ikRoll" value="0" step="5"></div>
+                  <div class="field"><span data-i18n="ikX">X 前伸</span><input type="number" id="ikX" value="170" step="2"></div>
+                  <div class="field"><span data-i18n="ikY">Y 左右</span><input type="number" id="ikY" value="0" step="2"></div>
+                  <div class="field"><span data-i18n="ikZ">Z 高度</span><input type="number" id="ikZ" value="40" step="2"></div>
+                  <div class="field"><span data-i18n="ikP">倾角 °</span><input type="number" id="ikPitch" value="180" step="5"></div>
+                  <div class="field"><span data-i18n="ikR">旋转 °</span><input type="number" id="ikRoll" value="0" step="5"></div>
                   <div class="field" style="justify-content:flex-end;">
-                    <button class="btn primary" onclick="sendIK()" style="width:100%;">前往</button>
+                    <button class="btn primary" data-i18n="ikGo" onclick="sendIK()" style="width:100%;">前往</button>
                   </div>
                 </div>
               </details>
@@ -809,21 +810,21 @@
 
           <div class="sec">
             <div class="sec-head">
-              <span>物理仿真沙盒</span>
+              <span data-i18n="physTitle">物理仿真沙盒</span>
               <div style="display:flex; gap:4px;">
                 <button class="btn active" id="btnPhysToggle" onclick="togglePhysics()" style="padding:3px 8px; font-size:11px;">物理: 开</button>
-                <button class="btn" onclick="resetPhysics()" style="padding:3px 8px; font-size:11px;">重置</button>
+                <button class="btn" data-i18n="physReset" onclick="resetPhysics()" style="padding:3px 8px; font-size:11px;">重置</button>
               </div>
             </div>
             <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:5px;">
-              <button class="btn" onclick="spawnPhysicsBlock('wood')" style="padding:5px 2px; font-size:11.5px;">木块 35g</button>
-              <button class="btn" onclick="spawnPhysicsBlock('aluminum')" style="padding:5px 2px; font-size:11.5px;">铝块 85g</button>
-              <button class="btn" onclick="spawnPhysicsBlock('steel')" style="padding:5px 2px; font-size:11.5px;">铁块 180g</button>
+              <button class="btn" data-i18n="blkWood" onclick="spawnPhysicsBlock('wood')" style="padding:5px 2px; font-size:11.5px;">木块 35g</button>
+              <button class="btn" data-i18n="blkAlu" onclick="spawnPhysicsBlock('aluminum')" style="padding:5px 2px; font-size:11.5px;">铝块 85g</button>
+              <button class="btn" data-i18n="blkSteel" onclick="spawnPhysicsBlock('steel')" style="padding:5px 2px; font-size:11.5px;">铁块 180g</button>
             </div>
             <div style="font-size:11px; color:var(--ink-muted); font-variant-numeric:tabular-nums;" id="physReadout">场景 3 个配重块 · 未抓取</div>
             <div id="deskForceWrap" style="margin-top:4px;">
               <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-muted);margin-bottom:3px;font-variant-numeric:tabular-nums;">
-                <span>桌面接触阻力</span>
+                <span data-i18n="deskResLabel">桌面接触阻力</span>
                 <span id="deskForceVal">0.0 N · 未接触</span>
               </div>
               <div style="height:5px;border-radius:3px;background:#e5e7eb;overflow:hidden;">
@@ -836,27 +837,27 @@
         <!-- TAB 1: TEACH & REPLAY -->
         <div class="pane" id="tab1">
           <div class="sec">
-            <div class="sec-head"><span>示教录制</span></div>
-            <p style="font-size:11.5px; color:var(--ink-muted);">
+            <div class="sec-head"><span data-i18n="teachTitle">示教录制</span></div>
+            <p style="font-size:11.5px; color:var(--ink-muted);" data-i18n="teachDesc">
               点击顶部【已上力→卸力】后手动摆好姿态记录点位，切回上力即可平滑回放。
             </p>
             <div class="ik-grid">
-              <div class="field">停留 (s)<input type="number" id="teachDwell" value="0.35" step="0.05" min="0.05"></div>
-              <div class="field">速度<input type="number" id="teachSpeed" value="500" step="50" min="120" max="1500"></div>
-              <div class="field">点位名称<input type="text" id="teachLabel" placeholder="可选"></div>
+              <div class="field"><span data-i18n="teachDwell">停留 (s)</span><input type="number" id="teachDwell" value="0.35" step="0.05" min="0.05"></div>
+              <div class="field"><span data-i18n="teachSpeed">速度</span><input type="number" id="teachSpeed" value="500" step="50" min="120" max="1500"></div>
+              <div class="field"><span data-i18n="teachLabel">点位名称</span><input type="text" id="teachLabel" data-i18n-placeholder="teachOpt" placeholder="可选"></div>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-              <button class="btn primary" onclick="teachRecord()">记录当前点位</button>
-              <button class="btn" onclick="teachPlay()">回放</button>
-              <button class="btn" onclick="stopTraj()">停止</button>
-              <button class="btn" onclick="teachClear()">清空</button>
+              <button class="btn primary" data-i18n="teachRec" onclick="teachRecord()">记录当前点位</button>
+              <button class="btn" data-i18n="teachPlay" onclick="teachPlay()">回放</button>
+              <button class="btn" data-i18n="stopBtn" onclick="stopTraj()">停止</button>
+              <button class="btn" data-i18n="teachClear" onclick="teachClear()">清空</button>
               <label style="font-size:11.5px; color:var(--ink-muted); display:flex; align-items:center; gap:4px; margin-left:auto;">
-                <input type="checkbox" id="teachLoop"> 循环
+                <input type="checkbox" id="teachLoop"> <span data-i18n="teachLoop">循环</span>
               </label>
             </div>
           </div>
           <div class="sec">
-            <div class="sec-head"><span>已录点位</span><span id="recCount">0</span></div>
+            <div class="sec-head"><span data-i18n="savedWp">已录点位</span><span id="recCount">0</span></div>
             <div class="list-box" id="recList"></div>
           </div>
         </div>
@@ -864,31 +865,31 @@
         <!-- TAB 2: PEN PLOTTER -->
         <div class="pane" id="tab2">
           <div class="sec">
-            <div class="sec-head"><span>同轴写字与图形（写完持久保留，点清笔迹擦除）</span></div>
+            <div class="sec-head"><span data-i18n="plotTitle">同轴写字与图形（写完持久保留，点清笔迹擦除）</span></div>
             <div style="display:grid; grid-template-columns:1fr auto; gap:6px;">
-              <input type="text" id="plotText" value="MK-VI" placeholder="输入英文字母 / 数字">
-              <button class="btn" onclick="previewPlot('text')">预览</button>
+              <input type="text" id="plotText" value="MK-VI" data-i18n-placeholder="plotPh" placeholder="输入英文字母 / 数字">
+              <button class="btn" data-i18n="plotPrev" onclick="previewPlot('text')">预览</button>
             </div>
             <div style="display:flex; gap:5px; flex-wrap:wrap;">
-              <button class="btn" onclick="previewPlot('shape','star')">五角星</button>
-              <button class="btn" onclick="previewPlot('shape','circle')">圆形</button>
-              <button class="btn" onclick="previewPlot('shape','square')">方形</button>
-              <button class="btn" onclick="previewPlot('shape','heart')">爱心</button>
-              <button class="btn" onclick="previewPlot('shape','spiral')">螺旋</button>
+              <button class="btn" data-i18n="shpStar" onclick="previewPlot('shape','star')">五角星</button>
+              <button class="btn" data-i18n="shpCircle" onclick="previewPlot('shape','circle')">圆形</button>
+              <button class="btn" data-i18n="shpSquare" onclick="previewPlot('shape','square')">方形</button>
+              <button class="btn" data-i18n="shpHeart" onclick="previewPlot('shape','heart')">爱心</button>
+              <button class="btn" data-i18n="shpSpiral" onclick="previewPlot('shape','spiral')">螺旋</button>
             </div>
             <div class="ik-grid">
-              <div class="field">中心 X<input type="number" id="plotX" value="170" step="2"></div>
-              <div class="field">中心 Y<input type="number" id="plotY" value="0" step="2"></div>
-              <div class="field">纸面 Z<input type="number" id="plotZ" value="2.0" step="0.5"></div>
-              <div class="field">抬笔高度<input type="number" id="plotLift" value="14" step="1"></div>
-              <div class="field">字高<input type="number" id="plotH" value="22" step="1"></div>
-              <div class="field">图形半径<input type="number" id="plotR" value="24" step="1"></div>
+              <div class="field"><span data-i18n="plotCX">中心 X</span><input type="number" id="plotX" value="170" step="2"></div>
+              <div class="field"><span data-i18n="plotCY">中心 Y</span><input type="number" id="plotY" value="0" step="2"></div>
+              <div class="field"><span data-i18n="plotPZ">纸面 Z</span><input type="number" id="plotZ" value="2.0" step="0.5"></div>
+              <div class="field"><span data-i18n="plotLift">抬笔高度</span><input type="number" id="plotLift" value="14" step="1"></div>
+              <div class="field"><span data-i18n="plotH">字高</span><input type="number" id="plotH" value="22" step="1"></div>
+              <div class="field"><span data-i18n="plotR">图形半径</span><input type="number" id="plotR" value="24" step="1"></div>
             </div>
             <canvas id="plotPreview" width="320" height="146"></canvas>
             <div style="display:flex; gap:6px;">
-              <button class="btn primary" onclick="runPlot()" style="flex:1;">开始书写</button>
-              <button class="btn" onclick="stopTraj()">停止</button>
-              <button class="btn" onclick="clearInk()">清笔迹</button>
+              <button class="btn primary" data-i18n="plotRun" onclick="runPlot()" style="flex:1;">开始书写</button>
+              <button class="btn" data-i18n="stopBtn" onclick="stopTraj()">停止</button>
+              <button class="btn" data-i18n="plotClearInk" onclick="clearInk()">清笔迹</button>
             </div>
             <div style="font-size:11px; color:var(--ink-muted);" id="plotStatus">就绪</div>
             <div class="prog-line"><div class="prog-fill" id="trajProg"></div></div>
@@ -898,26 +899,26 @@
         <!-- TAB 3: TELEMETRY & CALIBRATION -->
         <div class="pane" id="tab3">
           <div class="sec">
-            <div class="sec-head"><span>舵机实时状态</span></div>
+            <div class="sec-head"><span data-i18n="telTitle">舵机实时状态</span></div>
             <table class="tel-table">
               <thead>
-                <tr><th>ID</th><th>状态</th><th>角度</th><th>温度</th><th>负载</th><th>供电</th></tr>
+                <tr><th>ID</th><th data-i18n="thState">状态</th><th data-i18n="thAng">角度</th><th data-i18n="thTemp">温度</th><th data-i18n="thLoad">负载</th><th data-i18n="thVolt">供电</th></tr>
               </thead>
               <tbody id="telBody"></tbody>
             </table>
           </div>
           <div class="sec">
-            <div class="sec-head"><span>参数与标定</span></div>
+            <div class="sec-head"><span data-i18n="calTitle">参数与标定</span></div>
             <div class="ik-grid">
-              <div class="field">笔尖伸出<input type="number" id="cfgPenLen" step="0.5"></div>
-              <div class="field">纸面 Z<input type="number" id="cfgPaperZ" step="0.5"></div>
-              <div class="field">扭矩上限<input type="number" id="cfgMaxTq" step="50" min="200" max="1000"></div>
+              <div class="field"><span data-i18n="calPen">笔尖伸出</span><input type="number" id="cfgPenLen" step="0.5"></div>
+              <div class="field"><span data-i18n="calPZ">纸面 Z</span><input type="number" id="cfgPaperZ" step="0.5"></div>
+              <div class="field"><span data-i18n="calTq">扭矩上限</span><input type="number" id="cfgMaxTq" step="50" min="200" max="1000"></div>
             </div>
             <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink);">
-              <input type="checkbox" id="cfgHwSafe" checked> 真机新手慢速保护（≤45°/s，首次通电建议开启）
+              <input type="checkbox" id="cfgHwSafe" checked> <span data-i18n="calHwSafe">真机新手慢速保护（≤45°/s，首次通电建议开启）</span>
             </label>
             <div id="calRows" style="display:grid; gap:5px;"></div>
-            <button class="btn primary" onclick="saveConfig()">保存标定配置</button>
+            <button class="btn primary" data-i18n="calSave" onclick="saveConfig()">保存标定配置</button>
           </div>
         </div>
 
@@ -936,6 +937,131 @@ let lastPlotReq = { mode: 'text', content: 'MK-VI' };
 let configLoaded = false;
 let activeTabIdx = 0;
 
+// Bilingual i18n (EN / 中文) with auto browser detection & URL/localStorage override
+const _urlLang = new URLSearchParams(location.search).get('lang');
+let uiLang = (_urlLang === 'en' || _urlLang === 'zh')
+  ? _urlLang
+  : (localStorage.getItem('mk6_lang') || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en'));
+
+const I18N = {
+  zh: {
+    pageTitle: 'MK-VI V3.3 · 机械臂控制台',
+    simOpt: '虚拟仿真（免硬件）',
+    refresh: '刷新', connect: '连接', toolGrip: '双指爪', toolPen: '写字头',
+    estop: '急停 Space', torqueOn: '已上力', torqueOff: '已卸力 (手掰)',
+    camHint: '直接拖末梢红绿蓝箭头移动 · 左键旋转视角 · 右键平移 · 滚轮缩放',
+    camGizmo: '拖拽柄', camPersp: '透视', camTop: '俯视', camSide: '侧视', camLow: '仰视', camReset: '复位',
+    dockTitle: '7 轴舵机实时状态', dockLegend: '角度 / 刻度(2048=0°) · 限位 · 负载 · 温度',
+    dockHide: '收起 ▾', dockShow: '展开 ▴',
+    tab0: '操控', tab1: '示教', tab2: '写字', tab3: '状态',
+    presetsTitle: '常用姿态（1–5）', preReady: '待机', preGrab: '抓取', prePen: '写字', preFold: '折叠', preHome: '归零',
+    modeCart: '位置移动', mode2D: '2D 平面', modeJoint: '单轴微调', stepHold: '按住连动',
+    dirCamTitle: '方向移动（跟随当前视角）', dirWorldTitle: '三色方向移动（对应画面箭头）',
+    btnCamDirOn: '视角方向', btnCamDirOff: '世界 XY',
+    dirCamHint: '切换移动方向是否跟随当前 3D 镜头朝向',
+    jogFwd: '前', jogLeft: '左', jogRight: '右', jogBack: '后', jogUp: '上升', jogDown: '下降',
+    plan2DTitle: '2D 俯视平面 · Z 高度',
+    zHigh: '高空 140', zHover: '悬停 45', zGrab: '抓取 14', zDesk: '贴桌 0',
+    plan2DHint: '拖左图移 XY · 双击方块悬停 · 拖右条调高度',
+    oriTitle: '爪子朝向', ori180: '垂直下抓', ori135: '斜抓 45°', ori90: '水平前伸',
+    gripTitle: '夹爪开合（Z / X）', gripOpen: '张开', gripClose: '闭合', gripPenMounted: '写字头已装',
+    kbHint: '快捷键: WASD/QE 移动 · Z/X 夹爪 · 按住 Shift 精调',
+    jointCtrlTitle: '单轴关节控制', jointSafeTag: 'V3.3 安全限位',
+    j0: 'J1 底座', j1: 'J2 大臂', j2: 'J3 肘部', j3: 'J4 小臂', j4: 'J5 手腕', j5: 'J6 旋腕', j6: 'J7 夹爪',
+    ikFold: '输入精确坐标前往 (IK)', ikX: 'X 前伸', ikY: 'Y 左右', ikZ: 'Z 高度', ikP: '倾角 °', ikR: '旋转 °', ikGo: '前往',
+    physTitle: '物理仿真沙盒', physOn: '物理: 开', physOff: '物理: 关', physHw: '真机模式', physReset: '重置',
+    blkWood: '木块 35g', blkAlu: '铝块 85g', blkSteel: '铁块 180g', deskResLabel: '桌面接触阻力',
+    teachTitle: '示教录制', teachDesc: '点击顶部【已上力→卸力】后手动摆好姿态记录点位，切回上力即可平滑回放。',
+    teachDwell: '停留 (s)', teachSpeed: '速度', teachLabel: '点位名称', teachOpt: '可选',
+    teachRec: '记录当前点位', teachPlay: '回放', stopBtn: '停止', teachClear: '清空', teachLoop: '循环',
+    savedWp: '已录点位', delBtn: '删', noWp: '暂无点位',
+    plotTitle: '同轴写字与图形（写完持久保留，点清笔迹擦除）', plotPh: '输入英文字母 / 数字', plotPrev: '预览',
+    shpStar: '五角星', shpCircle: '圆形', shpSquare: '方形', shpHeart: '爱心', shpSpiral: '螺旋',
+    plotCX: '中心 X', plotCY: '中心 Y', plotPZ: '纸面 Z', plotLift: '抬笔高度', plotH: '字高', plotR: '图形半径',
+    plotRun: '开始书写', plotClearInk: '清笔迹',
+    telTitle: '舵机实时状态', thState: '状态', thAng: '角度', thTemp: '温度', thLoad: '负载', thVolt: '供电',
+    online: '在线', offline: '离线',
+    calTitle: '参数与标定', calPen: '笔尖伸出', calPZ: '纸面 Z', calTq: '扭矩上限',
+    calHwSafe: '真机新手慢速保护（≤45°/s，首次通电建议开启）',
+    calNorm: '正向 +1', calInv: '反向 -1', calSave: '保存标定配置', cfgSaved: '配置已保存',
+    mapBase: '底座', mapFwd: '前 +X', mapLeft: '左 +Y', mapRight: '右 -Y', railDesk: '桌面 0',
+    cadLoading: '加载 3D 实体模型...',
+  },
+  en: {
+    pageTitle: 'MK-VI V3.3 · 3D Robot Arm Digital Twin Console',
+    simOpt: 'Virtual Sim (No HW)',
+    refresh: 'Refresh', connect: 'Connect', toolGrip: 'Gripper', toolPen: 'Pen',
+    estop: 'E-STOP Space', torqueOn: 'Torque ON', torqueOff: 'Limp (Drag)',
+    camHint: 'Drag RGB tip arrows · Left-drag orbit · Right-drag pan · Scroll zoom',
+    camGizmo: 'Gizmo', camPersp: 'Persp', camTop: 'Top', camSide: 'Side', camLow: 'Low', camReset: 'Reset',
+    dockTitle: '7-Axis Live Servo Telemetry', dockLegend: 'Angle / Ticks (2048=0°) · Limits · Load · Temp',
+    dockHide: 'Hide ▾', dockShow: 'Show ▴',
+    tab0: 'Control', tab1: 'Teach', tab2: 'Plotter', tab3: 'Status',
+    presetsTitle: 'Presets (1–5)', preReady: 'Ready', preGrab: 'Grab', prePen: 'Pen', preFold: 'Fold', preHome: 'Home',
+    modeCart: 'Cartesian', mode2D: '2D Plane', modeJoint: 'Joints', stepHold: 'Hold',
+    dirCamTitle: 'Move (Camera-Relative)', dirWorldTitle: 'Move (World Axes)',
+    btnCamDirOn: 'Cam Dir', btnCamDirOff: 'World XY',
+    dirCamHint: 'Toggle XY movement alignment with current 3D camera view',
+    jogFwd: 'Fwd', jogLeft: 'Left', jogRight: 'Right', jogBack: 'Back', jogUp: 'Up', jogDown: 'Down',
+    plan2DTitle: '2D Top-Down · Z Height',
+    zHigh: 'High 140', zHover: 'Hover 45', zGrab: 'Grab 14', zDesk: 'Desk 0',
+    plan2DHint: 'Drag XY · Dbl-click block · Drag Z',
+    oriTitle: 'Tool Orientation', ori180: 'Top-Down', ori135: '45° Tilt', ori90: 'Horiz',
+    gripTitle: 'Gripper (Z / X)', gripOpen: 'Open', gripClose: 'Close', gripPenMounted: 'Pen Mounted',
+    kbHint: 'Keys: WASD/QE move · Z/X grip · Shift fine',
+    jointCtrlTitle: 'Single-Joint Control', jointSafeTag: 'V3.3 Safe Limits',
+    j0: 'J1 Base', j1: 'J2 Shldr', j2: 'J3 Elbow', j3: 'J4 Forearm', j4: 'J5 Wrist', j5: 'J6 Roll', j6: 'J7 Grip',
+    ikFold: 'Go to Exact Pose (IK)', ikX: 'X Reach', ikY: 'Y Lat', ikZ: 'Z Height', ikP: 'Pitch °', ikR: 'Roll °', ikGo: 'Go',
+    physTitle: 'Physics Sandbox', physOn: 'Physics: ON', physOff: 'Physics: OFF', physHw: 'HW Mode', physReset: 'Reset',
+    blkWood: 'Wood 35g', blkAlu: 'Alu 85g', blkSteel: 'Steel 180g', deskResLabel: 'Desk Contact Resistance',
+    teachTitle: 'Teach & Replay', teachDesc: 'Switch Torque OFF above to pose manually, record waypoints, then re-enable Torque to replay.',
+    teachDwell: 'Dwell (s)', teachSpeed: 'Speed', teachLabel: 'Label', teachOpt: 'Optional',
+    teachRec: 'Record Pose', teachPlay: 'Play', stopBtn: 'Stop', teachClear: 'Clear', teachLoop: 'Loop',
+    savedWp: 'Saved Waypoints', delBtn: 'Del', noWp: 'No waypoints yet',
+    plotTitle: 'Coaxial Pen Plotter (persistent ink strokes)', plotPh: 'Enter letters / digits', plotPrev: 'Preview',
+    shpStar: 'Star', shpCircle: 'Circle', shpSquare: 'Square', shpHeart: 'Heart', shpSpiral: 'Spiral',
+    plotCX: 'Center X', plotCY: 'Center Y', plotPZ: 'Paper Z', plotLift: 'Pen Lift', plotH: 'Text H', plotR: 'Radius',
+    plotRun: 'Start Writing', plotClearInk: 'Clear Ink',
+    telTitle: 'Live Servo Status', thState: 'State', thAng: 'Angle', thTemp: 'Temp', thLoad: 'Load', thVolt: 'Volt',
+    online: 'Online', offline: 'Offline',
+    calTitle: 'Parameters & Calibration', calPen: 'Pen Tip', calPZ: 'Paper Z', calTq: 'Max Torque',
+    calHwSafe: 'Hardware safe speed limit (≤45°/s, recommended)',
+    calNorm: 'Normal +1', calInv: 'Invert -1', calSave: 'Save Calibration', cfgSaved: 'Config saved',
+    mapBase: 'Base', mapFwd: 'Fwd +X', mapLeft: 'L +Y', mapRight: 'R -Y', railDesk: 'Desk 0',
+    cadLoading: 'Loading 3D CAD meshes...',
+  },
+};
+
+const SERVO_SHORT_NAMES_I18N = {
+  zh: ['底座', '大臂', '肘部', '小臂', '手腕', '旋腕', '夹爪'],
+  en: ['Base', 'Shldr', 'Elbow', 'Arm', 'Wrist', 'Roll', 'Grip'],
+};
+function tr(key) { return (I18N[uiLang] && I18N[uiLang][key]) || I18N.zh[key] || key; }
+function trBlockLabel(lbl) {
+  if (!lbl || uiLang !== 'en') return lbl || '';
+  return lbl.replace('木块', 'Wood').replace('铝块', 'Alu').replace('铁块', 'Steel');
+}
+function trStatusMsg(msg) {
+  if (!msg || uiLang !== 'en') return msg || '';
+  if (msg.includes('虚拟仿真模式')) return 'Ready (Virtual Sim)';
+  if (msg.includes('急停已触发')) return 'E-STOP Triggered';
+  if (msg.includes('物理仿真已开启')) return 'Physics Sandbox ON';
+  if (msg.includes('物理仿真已关闭')) return 'Physics Sandbox OFF';
+  if (msg.startsWith('执行预设姿态:')) {
+    const p = msg.replace('战斗待机', 'Ready').replace('桌面抓取', 'Grab').replace('写字待机', 'Pen Ready').replace('低耗折叠', 'Fold').replace('机械归零', 'Home');
+    return 'Preset: ' + p.split(':').slice(1).join(':').trim();
+  }
+  if (msg.startsWith('IK 到位')) return msg.replace('IK 到位', 'IK Reached');
+  if (msg.startsWith('末端朝向:')) return msg.replace('末端朝向:', 'Tool:').replace('倾角', 'Pitch').replace('旋转', 'Roll');
+  if (msg.startsWith('真机已连接')) return msg.replace('真机已连接', 'HW Connected').replace('在线', 'Online').replace('颗', 'servos');
+  if (msg.includes('切换工具:')) return msg.replace('切换工具:', 'Tool:').replace('夹爪', 'Gripper').replace('同轴写字头', 'Pen');
+  if (msg.includes('已生成木块') || msg.includes('已生成铝块') || msg.includes('已生成铁块') || msg.includes('生成物理')) {
+    return msg.replace('已生成', 'Spawned ').replace('木块', 'Wood').replace('铝块', 'Alu').replace('铁块', 'Steel');
+  }
+  if (msg.includes('重置物理场景')) return 'Physics Scene Reset';
+  return msg;
+}
+
 // UI Control State
 let ctrlMode = 'cart'; // 'cart' | 'plan2d' | 'joint'
 let followCamDir = true;
@@ -949,11 +1075,11 @@ let plan2DDragCmdXY = null;
 let stepTier = 0;      // 0: cont, 1: small, 2: mid, 3: large
 const STEP_CARTS = [0, 1.0, 5.0, 20.0];
 const STEP_ANGLES = [0, 1.0, 5.0, 15.0];
-let contSpeedIdx = 1;  // 0: 慢, 1: 中, 2: 快
+let contSpeedIdx = 1;  // 0: 慢/Low, 1: 中/Med, 2: 快/High
 const CONT_SPEEDS = [
-  { label: '速度 慢', pos: 28, rot: 26, grip: 32, joint: 24, srv: 420 },
-  { label: '速度 中', pos: 62, rot: 54, grip: 64, joint: 52, srv: 780 },
-  { label: '速度 快', pos: 112, rot: 88, grip: 95, joint: 92, srv: 1150 },
+  { label: { zh: '速度 慢', en: 'Low' }, pos: 28, rot: 26, grip: 32, joint: 24, srv: 420 },
+  { label: { zh: '速度 中', en: 'Med' }, pos: 62, rot: 54, grip: 64, joint: 52, srv: 780 },
+  { label: { zh: '速度 快', en: 'High' }, pos: 112, rot: 88, grip: 95, joint: 92, srv: 1150 },
 ];
 
 // Studio Camera
@@ -995,7 +1121,6 @@ const armCanvas = document.getElementById('armCanvas');
 const plotCanvas = document.getElementById('plotPreview');
 const pctx = plotCanvas.getContext('2d');
 
-const SERVO_SHORT_NAMES = ['底座', '大臂', '肘部', '小臂', '手腕', '旋腕', '夹爪'];
 const SERVO_DEFAULT_LIMITS = [[-140,140],[-75,80],[-92,100],[-150,150],[-92,100],[-150,150],[-42,5]];
 let servoDockCollapsed = false;
 let servoCardRefs = null;
@@ -1031,7 +1156,7 @@ function ensureServoDock() {
         <div class="sv-title">
           <span class="sv-dot sim" id="svDot${i}"></span>
           <span class="sv-id">ID ${i + 1}</span>
-          <span class="sv-name">${SERVO_SHORT_NAMES[i]}</span>
+          <span class="sv-name" id="svName${i}">${(SERVO_SHORT_NAMES_I18N[uiLang] || SERVO_SHORT_NAMES_I18N.zh)[i]}</span>
         </div>
         <span class="sv-dir" id="svDir${i}">·</span>
       </div>
@@ -1074,7 +1199,7 @@ ensureServoDock();
 function toggleServoDock() {
   servoDockCollapsed = !servoDockCollapsed;
   document.getElementById('servoDock').classList.toggle('collapsed', servoDockCollapsed);
-  document.getElementById('btnServoDock').textContent = servoDockCollapsed ? '展开 ▴' : '收起 ▾';
+  document.getElementById('btnServoDock').textContent = servoDockCollapsed ? tr('dockShow') : tr('dockHide');
   if (!servoDockCollapsed && latestState) updateServoDock(latestState);
 }
 
@@ -1096,8 +1221,10 @@ function updateServoDock(st) {
   }
   const voltStr = voltCount > 0 ? `${(voltSum / voltCount).toFixed(1)}V` : '0.0V';
   const ampStr = `${(totalMa / 1000).toFixed(2)}A`;
-  const modePrefix = st.mode === 'hardware' ? '真机' : '虚拟仿真';
-  const limpTag = st.torque_enabled ? '' : ' · 已卸力';
+  const modePrefix = uiLang === 'en'
+    ? (st.mode === 'hardware' ? 'HW' : 'Sim')
+    : (st.mode === 'hardware' ? '真机' : '虚拟仿真');
+  const limpTag = st.torque_enabled ? '' : (uiLang === 'en' ? ' · Limp' : ' · 已卸力');
   const sumEl = document.getElementById('svDockSummary');
   if (sumEl) sumEl.textContent = `${modePrefix} ${onlineCount}/7 · ${voltStr} · ${ampStr}${limpTag}`;
 
@@ -1164,10 +1291,13 @@ function updateServoDock(st) {
     const loadW = clampPct(load);
     ref.loadFill.style.width = `${loadW.toFixed(1)}%`;
     ref.loadFill.style.background = load >= 75 ? 'var(--accent)' : (load >= 48 ? '#f59e0b' : 'var(--ok)');
-    ref.loadTxt.textContent = `负载 ${Math.round(load)}%`;
+    ref.loadTxt.textContent = uiLang === 'en' ? `Load ${Math.round(load)}%` : `负载 ${Math.round(load)}%`;
     ref.tempTxt.textContent = `${temp}°C`;
     ref.tempTxt.style.color = temp >= 62 ? 'var(--accent)' : 'var(--ink-muted)';
-    ref.card.title = `ID ${i + 1} ${SERVO_SHORT_NAMES[i]} | 限位 [${lo}°, ${hi}°] | 目标 ${goal.toFixed(1)}° | ${volt.toFixed(1)}V · ${curr}mA`;
+    const sName = (SERVO_SHORT_NAMES_I18N[uiLang] || SERVO_SHORT_NAMES_I18N.zh)[i];
+    ref.card.title = uiLang === 'en'
+      ? `ID ${i + 1} ${sName} | Limits [${lo}°, ${hi}°] | Goal ${goal.toFixed(1)}° | ${volt.toFixed(1)}V · ${curr}mA`
+      : `ID ${i + 1} ${sName} | 限位 [${lo}°, ${hi}°] | 目标 ${goal.toFixed(1)}° | ${volt.toFixed(1)}V · ${curr}mA`;
   }
 }
 
@@ -1191,7 +1321,7 @@ async function refreshPorts() {
   const data = await res.json();
   const sel = document.getElementById('portSelect');
   const prev = sel.value;
-  sel.innerHTML = '<option value="sim">虚拟仿真（免硬件）</option>';
+  sel.innerHTML = `<option value="sim">${tr('simOpt')}</option>`;
   (data.ports || []).forEach(p => {
     const opt = document.createElement('option');
     opt.value = p.device;
@@ -1271,8 +1401,8 @@ async function previewPlot(mode, shapeName) {
   const req = getPlotReq(mode, shapeName);
   const r = await postJSON('/api/plotter/preview', req);
   document.getElementById('plotStatus').textContent = r.ok
-    ? `可达 ${r.reachable_count} / ${r.total_waypoints} 点`
-    : `部分不可达 (${r.reachable_count}/${r.total_waypoints}): ${(r.errors || [])[0] || ''}`;
+    ? (uiLang === 'en' ? `Reachable ${r.reachable_count} / ${r.total_waypoints} pts` : `可达 ${r.reachable_count} / ${r.total_waypoints} 点`)
+    : (uiLang === 'en' ? `Unreachable (${r.reachable_count}/${r.total_waypoints}): ${(r.errors || [])[0] || ''}` : `部分不可达 (${r.reachable_count}/${r.total_waypoints}): ${(r.errors || [])[0] || ''}`);
   drawPlotPreview(r.strokes_2d || []);
 }
 
@@ -1302,7 +1432,73 @@ async function saveConfig() {
     cfg.servos[i].offset_deg = +document.getElementById(`cfgOff${i}`).value;
   }
   await postJSON('/api/config', cfg);
-  document.getElementById('statusMsg').textContent = '配置已保存';
+  document.getElementById('statusMsg').textContent = tr('cfgSaved');
+}
+
+function applyLanguage() {
+  document.documentElement.lang = uiLang === 'en' ? 'en' : 'zh-CN';
+  document.title = tr('pageTitle');
+  const langBtn = document.getElementById('btnLang');
+  if (langBtn) langBtn.textContent = uiLang === 'en' ? '中文' : 'EN';
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = tr(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.placeholder = tr(el.dataset.i18nPlaceholder);
+  });
+
+  const simOptEl = document.querySelector('#portSelect option[value="sim"]');
+  if (simOptEl) simOptEl.textContent = tr('simOpt');
+
+  const btnCam = document.getElementById('btnCamDir');
+  if (btnCam) {
+    btnCam.textContent = followCamDir ? tr('btnCamDirOn') : tr('btnCamDirOff');
+    btnCam.title = tr('dirCamHint');
+  }
+  const dTitle = document.getElementById('dirModeTitle');
+  if (dTitle) dTitle.textContent = followCamDir ? tr('dirCamTitle') : tr('dirWorldTitle');
+
+  const spdBtn = document.getElementById('spdToggleBtn');
+  if (spdBtn) spdBtn.textContent = CONT_SPEEDS[contSpeedIdx].label[uiLang] || CONT_SPEEDS[contSpeedIdx].label.zh;
+
+  const dockBtn = document.getElementById('btnServoDock');
+  if (dockBtn) dockBtn.textContent = servoDockCollapsed ? tr('dockShow') : tr('dockHide');
+
+  const sNames = SERVO_SHORT_NAMES_I18N[uiLang] || SERVO_SHORT_NAMES_I18N.zh;
+  for (let i = 0; i < 7; i++) {
+    const sn = document.getElementById(`svName${i}`);
+    if (sn) sn.textContent = sNames[i];
+    const sel = document.getElementById(`cfgSign${i}`);
+    if (sel && sel.options.length >= 2) {
+      sel.options[0].textContent = tr('calNorm');
+      sel.options[1].textContent = tr('calInv');
+    }
+  }
+
+  const cadEl = document.getElementById('cadStatus');
+  if (cadEl) {
+    cadEl.textContent = stlLoadedCount === STL_IDS.length
+      ? (uiLang === 'en' ? `11/11 STL CAD Loaded` : `实体 CAD 11/11 已加载`)
+      : (stlLoadedCount > 0 ? (uiLang === 'en' ? `CAD Meshes ${stlLoadedCount}/${STL_IDS.length}` : `实体 CAD ${stlLoadedCount}/${STL_IDS.length}`) : tr('cadLoading'));
+  }
+
+  lastPhysSig = '';
+  lastRecSig = '';
+  if (latestState) {
+    applyState(latestState);
+    updateTelemetryDOM(latestState);
+  }
+  if (ctrlMode === 'plan2d') {
+    drawPlan2DPad();
+    drawZRail();
+  }
+}
+
+function toggleLanguage() {
+  uiLang = uiLang === 'zh' ? 'en' : 'zh';
+  localStorage.setItem('mk6_lang', uiLang);
+  applyLanguage();
 }
 
 // ==================== UI Mode & Teach Controls ====================
@@ -1340,10 +1536,10 @@ function toggleCamDirMode() {
   followCamDir = !followCamDir;
   const btn = document.getElementById('btnCamDir');
   btn.classList.toggle('active', followCamDir);
-  btn.textContent = followCamDir ? '视角方向' : '世界 XY';
+  btn.textContent = followCamDir ? tr('btnCamDirOn') : tr('btnCamDirOff');
   document.getElementById('dirModeTitle').textContent = followCamDir
-    ? '方向移动（跟随当前视角）'
-    : '三色方向移动（对应画面箭头）';
+    ? tr('dirCamTitle')
+    : tr('dirWorldTitle');
   if (heldKeys.size > 0 || (btnHoldSpec && btnHoldSpec.kind === 'cart')) dispatchContinuousVelocity();
 }
 
@@ -1365,7 +1561,7 @@ function setStepTier(tier, btn) {
 
 function cycleContSpeed() {
   contSpeedIdx = (contSpeedIdx + 1) % CONT_SPEEDS.length;
-  document.getElementById('spdToggleBtn').textContent = CONT_SPEEDS[contSpeedIdx].label;
+  document.getElementById('spdToggleBtn').textContent = CONT_SPEEDS[contSpeedIdx].label[uiLang] || CONT_SPEEDS[contSpeedIdx].label.zh;
   if (heldKeys.size > 0 || (btnHoldSpec && btnHoldSpec.kind === 'cart')) dispatchContinuousVelocity();
 }
 
@@ -2246,8 +2442,8 @@ async function loadAllSTLs() {
   }));
   const el = document.getElementById('cadStatus');
   if (el) el.textContent = stlLoadedCount === STL_IDS.length
-    ? '实体 CAD 11/11 已加载'
-    : `实体 CAD ${stlLoadedCount}/${STL_IDS.length}`;
+    ? (uiLang === 'en' ? '11/11 STL CAD Loaded' : '实体 CAD 11/11 已加载')
+    : (uiLang === 'en' ? `CAD Meshes ${stlLoadedCount}/${STL_IDS.length}` : `实体 CAD ${stlLoadedCount}/${STL_IDS.length}`);
 }
 
 function makePlanarShadowMatrix(zPlane) {
@@ -2748,7 +2944,7 @@ function drawPlan2DPad() {
   ctx.font = '600 9px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('底座', bx, by);
+  ctx.fillText(tr('mapBase'), bx, by);
 
   // Physics rigid-body blocks
   if (phys && phys.enabled && phys.blocks) {
@@ -2836,12 +3032,12 @@ function drawPlan2DPad() {
   ctx.font = '600 9.5px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  ctx.fillText('前 +X', W * 0.5, 4);
+  ctx.fillText(tr('mapFwd'), W * 0.5, 4);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('左 +Y', 5, H * 0.5);
+  ctx.fillText(tr('mapLeft'), 5, H * 0.5);
   ctx.textAlign = 'right';
-  ctx.fillText('右 -Y', W - 5, H * 0.5);
+  ctx.fillText(tr('mapRight'), W - 5, H * 0.5);
 }
 
 function drawZRail() {
@@ -2906,7 +3102,7 @@ function drawZRail() {
   ctx.fillStyle = pressing ? '#dc2626' : '#52525b';
   ctx.font = '700 8.5px system-ui, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('桌面 0', 3, Math.min(H - 7, yDesk + 9));
+  ctx.fillText(tr('railDesk'), 3, Math.min(H - 7, yDesk + 9));
 
   // Downward target ghost marker when pushing into desk
   if (zRailDragging && zRailTargetZ !== null && zRailTargetZ < 0) {
@@ -3065,7 +3261,7 @@ function updateTelemetryDOM(st) {
     if (!t) continue;
     document.getElementById(`telTr${i}`).style.opacity = t.online ? '1' : '0.45';
     const stEl = document.getElementById(`telStat${i}`);
-    stEl.textContent = t.online ? '在线' : '离线';
+    stEl.textContent = t.online ? tr('online') : tr('offline');
     stEl.style.color = t.online ? 'var(--ok)' : 'var(--accent)';
     document.getElementById(`telDeg${i}`).textContent = `${t.deg}°`;
     const tmpEl = document.getElementById(`telTemp${i}`);
@@ -3100,16 +3296,18 @@ function applyState(st) {
   const mText = document.getElementById('modeText');
   if (!st.torque_enabled) {
     dot.className = 'dot off';
-    mText.textContent = st.mode === 'hardware' ? '真机已卸力' : '仿真已卸力';
+    mText.textContent = uiLang === 'en'
+      ? (st.mode === 'hardware' ? 'HW Limp' : 'Sim Limp')
+      : (st.mode === 'hardware' ? '真机已卸力' : '仿真已卸力');
   } else if (st.mode === 'hardware') {
     dot.className = 'dot hw';
-    mText.textContent = `真机在线 (${st.port.split('/').pop()})`;
+    mText.textContent = `${uiLang === 'en' ? 'HW Online' : '真机在线'} (${st.port.split('/').pop()})`;
   } else {
     dot.className = 'dot sim';
-    mText.textContent = '虚拟仿真';
+    mText.textContent = uiLang === 'en' ? 'Virtual Sim' : '虚拟仿真';
   }
 
-  document.getElementById('statusMsg').textContent = st.status_msg || '';
+  document.getElementById('statusMsg').textContent = trStatusMsg(st.status_msg || '');
 
   const aSig = (st.alerts || []).join('  |  ');
   if (aSig !== lastAlertSig) {
@@ -3123,37 +3321,42 @@ function applyState(st) {
   document.getElementById('btnToolPen').classList.toggle('active', st.tool === 'pen');
 
   const bt = document.getElementById('btnTorque');
-  bt.textContent = st.torque_enabled ? '已上力' : '已卸力 (手掰)';
+  bt.textContent = st.torque_enabled ? tr('torqueOn') : tr('torqueOff');
   bt.classList.toggle('active', !st.torque_enabled);
 
   const tip = st.fk.tip_xyz;
-  document.getElementById('tipLine').textContent =
-    `X ${tip[0].toFixed(1)} · Y ${tip[1].toFixed(1)} · Z ${tip[2].toFixed(1)} mm  |  倾角 ${st.cart_pitch.toFixed(1)}° · 旋转 ${st.cart_roll.toFixed(1)}°`;
+  document.getElementById('tipLine').textContent = uiLang === 'en'
+    ? `X ${tip[0].toFixed(1)} · Y ${tip[1].toFixed(1)} · Z ${tip[2].toFixed(1)} mm  |  Pitch ${st.cart_pitch.toFixed(1)}° · Roll ${st.cart_roll.toFixed(1)}°`
+    : `X ${tip[0].toFixed(1)} · Y ${tip[1].toFixed(1)} · Z ${tip[2].toFixed(1)} mm  |  倾角 ${st.cart_pitch.toFixed(1)}° · 旋转 ${st.cart_roll.toFixed(1)}°`;
   const p2Coord = document.getElementById('plan2DCoord');
   if (p2Coord) p2Coord.textContent = `X ${Math.round(tip[0])} · Y ${Math.round(tip[1])} · Z ${Math.round(tip[2])}`;
   const phys = st.physics || { enabled: false, held_mass_g: 0, held_label: null, blocks: [] };
   if (phys.enabled !== cachedPhysEnabled) { cachedPhysEnabled = phys.enabled; dynLinesDirty = true; }
-  const heldTag = (phys.enabled && phys.held_mass_g > 0) ? `  |  载荷 +${Math.round(phys.held_mass_g)}g` : '';
+  const heldTag = (phys.enabled && phys.held_mass_g > 0)
+    ? `  |  ${uiLang === 'en' ? 'Payload' : '载荷'} +${Math.round(phys.held_mass_g)}g`
+    : '';
   const tqEl = document.getElementById('torqueLine');
-  tqEl.textContent = `J2 负载 ${st.j2_torque_kgcm.toFixed(1)} / 30 kg·cm  |  夹爪 ${Math.round(st.gripper_pct)}%${heldTag}`;
+  tqEl.textContent = uiLang === 'en'
+    ? `J2 Load ${st.j2_torque_kgcm.toFixed(1)} / 30 kg·cm  |  Gripper ${Math.round(st.gripper_pct)}%${heldTag}`
+    : `J2 负载 ${st.j2_torque_kgcm.toFixed(1)} / 30 kg·cm  |  夹爪 ${Math.round(st.gripper_pct)}%${heldTag}`;
   tqEl.className = st.j2_torque_kgcm > 15 ? 'sub warn' : 'sub';
 
   // Orientation badges & active preset pill
-  document.getElementById('pitchBadge').textContent = `倾角 ${Math.round(st.cart_pitch)}°`;
-  document.getElementById('rollBadge').textContent = `旋转 ${Math.round(st.cart_roll)}°`;
+  document.getElementById('pitchBadge').textContent = `${uiLang === 'en' ? 'Pitch' : '倾角'} ${Math.round(st.cart_pitch)}°`;
+  document.getElementById('rollBadge').textContent = `${uiLang === 'en' ? 'Roll' : '旋转'} ${Math.round(st.cart_roll)}°`;
   document.getElementById('oriBtn180').classList.toggle('active', Math.abs(st.cart_pitch - 180) < 6);
   document.getElementById('oriBtn135').classList.toggle('active', Math.abs(st.cart_pitch - 135) < 6);
   document.getElementById('oriBtn90').classList.toggle('active', Math.abs(st.cart_pitch - 90) < 6);
 
   // Gripper slider sync
   const gp = Math.round(st.gripper_pct);
-  document.getElementById('gripPctLabel').textContent = st.tool === 'pen' ? '写字头已装' : `${gp}%`;
+  document.getElementById('gripPctLabel').textContent = st.tool === 'pen' ? tr('gripPenMounted') : `${gp}%`;
   if (!draggingGripSlider) gripSlider.value = gp;
 
   // Physics readout & desk contact force HUD (dirty checked)
   const dc = phys.desk_contact || {};
   const dcKey = dc.active ? `1:${dc.part}:${Number(dc.normal_force_n||0).toFixed(1)}:${Number(dc.friction_force_n||0).toFixed(1)}` : '0';
-  const pSig = `${st.mode}:${phys.enabled}:${(phys.blocks||[]).length}:${phys.held_label||''}:${dcKey}`;
+  const pSig = `${uiLang}:${st.mode}:${phys.enabled}:${(phys.blocks||[]).length}:${phys.held_label||''}:${dcKey}`;
   if (pSig !== lastPhysSig) {
     lastPhysSig = pSig;
     const ptBtn = document.getElementById('btnPhysToggle');
@@ -3161,49 +3364,58 @@ function applyState(st) {
     const cLine = document.getElementById('contactLine');
     const dfVal = document.getElementById('deskForceVal');
     const dfFill = document.getElementById('deskForceFill');
+    const nBlk = (phys.blocks || []).length;
     if (st.mode === 'hardware') {
-      ptBtn.textContent = '真机模式';
+      ptBtn.textContent = tr('physHw');
       ptBtn.classList.remove('active');
-      pRead.textContent = '真机同步中（物理沙盒自动停用）';
-      if (cLine) { cLine.textContent = '桌面接触: 真机模式（实体桌面检测已旁路）'; cLine.classList.remove('warn'); }
-      if (dfVal) dfVal.textContent = '0.0 N · 真机';
+      pRead.textContent = uiLang === 'en' ? 'HW live sync (physics sandbox paused)' : '真机同步中（物理沙盒自动停用）';
+      if (cLine) { cLine.textContent = uiLang === 'en' ? 'Desk Contact: HW Mode (bypassed)' : '桌面接触: 真机模式（实体桌面检测已旁路）'; cLine.classList.remove('warn'); }
+      if (dfVal) dfVal.textContent = uiLang === 'en' ? '0.0 N · HW' : '0.0 N · 真机';
       if (dfFill) dfFill.style.width = '0%';
     } else if (phys.enabled) {
-      ptBtn.textContent = '物理: 开';
+      ptBtn.textContent = tr('physOn');
       ptBtn.classList.add('active');
-      pRead.textContent = phys.held_label
-        ? `场景 ${(phys.blocks || []).length} 块 · 已抓: ${phys.held_label}`
-        : `场景 ${(phys.blocks || []).length} 个配重块 · 未抓取`;
+      if (uiLang === 'en') {
+        pRead.textContent = phys.held_label
+          ? `Scene: ${nBlk} blocks · Held: ${trBlockLabel(phys.held_label)}`
+          : `Scene: ${nBlk} blocks · Free`;
+      } else {
+        pRead.textContent = phys.held_label
+          ? `场景 ${nBlk} 块 · 已抓: ${phys.held_label}`
+          : `场景 ${nBlk} 个配重块 · 未抓取`;
+      }
       if (dc.active) {
         const fn = Number(dc.normal_force_n || 0);
         const ff = Number(dc.friction_force_n || 0);
         const pct = Math.min(100, (fn / 35.0) * 100);
         if (cLine) {
-          cLine.textContent = `桌面阻挡 (${dc.part || 'tip'}): 法向阻力 ${fn.toFixed(1)} N · 摩擦 ${ff.toFixed(1)} N`;
+          cLine.textContent = uiLang === 'en'
+            ? `Desk Block (${dc.part || 'tip'}): Normal ${fn.toFixed(1)} N · Friction ${ff.toFixed(1)} N`
+            : `桌面阻挡 (${dc.part || 'tip'}): 法向阻力 ${fn.toFixed(1)} N · 摩擦 ${ff.toFixed(1)} N`;
           cLine.classList.add('warn');
         }
-        if (dfVal) dfVal.textContent = `${fn.toFixed(1)} N · 摩擦 ${ff.toFixed(1)} N`;
+        if (dfVal) dfVal.textContent = uiLang === 'en' ? `${fn.toFixed(1)} N · Fric ${ff.toFixed(1)} N` : `${fn.toFixed(1)} N · 摩擦 ${ff.toFixed(1)} N`;
         const zHint = document.getElementById('zRailHint');
-        if (zHint) zHint.textContent = `压桌 ${fn.toFixed(1)} N`;
+        if (zHint) zHint.textContent = uiLang === 'en' ? `Push ${fn.toFixed(1)} N` : `压桌 ${fn.toFixed(1)} N`;
         if (dfFill) {
           dfFill.style.width = `${pct.toFixed(1)}%`;
           dfFill.style.background = fn > 20 ? '#dc2626' : '#e84c1e';
         }
       } else {
-        if (cLine) { cLine.textContent = '桌面接触: 悬空 · Z 净空'; cLine.classList.remove('warn'); }
-        if (dfVal) dfVal.textContent = '0.0 N · 未接触';
+        if (cLine) { cLine.textContent = uiLang === 'en' ? 'Desk Contact: Clear · Free Space' : '桌面接触: 悬空 · Z 净空'; cLine.classList.remove('warn'); }
+        if (dfVal) dfVal.textContent = uiLang === 'en' ? '0.0 N · Clear' : '0.0 N · 未接触';
         const zHint = document.getElementById('zRailHint');
-        if (zHint) zHint.textContent = '0mm=桌面';
+        if (zHint) zHint.textContent = uiLang === 'en' ? '0mm=Desk' : '0mm=桌面';
         if (dfFill) dfFill.style.width = '0%';
       }
     } else {
-      ptBtn.textContent = '物理: 关';
+      ptBtn.textContent = tr('physOff');
       ptBtn.classList.remove('active');
-      pRead.textContent = '物理引擎已关闭（纯运动学预览）';
-      if (cLine) { cLine.textContent = '桌面接触: 物理已关闭'; cLine.classList.remove('warn'); }
-      if (dfVal) dfVal.textContent = '0.0 N · 已停用';
+      pRead.textContent = uiLang === 'en' ? 'Physics OFF (kinematics only)' : '物理引擎已关闭（纯运动学预览）';
+      if (cLine) { cLine.textContent = uiLang === 'en' ? 'Desk Contact: Physics OFF' : '桌面接触: 物理已关闭'; cLine.classList.remove('warn'); }
+      if (dfVal) dfVal.textContent = uiLang === 'en' ? '0.0 N · Disabled' : '0.0 N · 已停用';
       const zHint = document.getElementById('zRailHint');
-      if (zHint) zHint.textContent = '物理已关';
+      if (zHint) zHint.textContent = uiLang === 'en' ? 'Phys OFF' : '物理已关';
       if (dfFill) dfFill.style.width = '0%';
     }
   }
@@ -3227,16 +3439,16 @@ function applyState(st) {
   }
 
   if (st.recordings) {
-    const rSig = JSON.stringify(st.recordings);
+    const rSig = `${uiLang}:${JSON.stringify(st.recordings)}`;
     if (rSig !== lastRecSig) {
       lastRecSig = rSig;
       document.getElementById('recCount').textContent = st.recordings.length;
       document.getElementById('recList').innerHTML = st.recordings.map((r, i) => `
         <div class="list-row">
           <span><strong>${r.label}</strong> <small class="mono" style="color:var(--ink-muted)">[${r.angles.slice(0,6).map(a=>Math.round(a)).join(', ')}]</small></span>
-          <button class="btn" style="padding:2px 6px;" onclick="teachDelete(${i})">删</button>
+          <button class="btn" style="padding:2px 6px;" onclick="teachDelete(${i})">${tr('delBtn')}</button>
         </div>
-      `).join('') || '<div style="padding:10px;color:var(--ink-muted);font-size:11.5px;">暂无点位</div>';
+      `).join('') || `<div style="padding:10px;color:var(--ink-muted);font-size:11.5px;">${tr('noWp')}</div>`;
     }
   }
 
@@ -3250,8 +3462,8 @@ function applyState(st) {
       <div class="cal-row">
         <span>ID ${s.id}</span>
         <select id="cfgSign${i}">
-          <option value="1" ${s.sign===1?'selected':''}>正向 +1</option>
-          <option value="-1" ${s.sign===-1?'selected':''}>反向 -1</option>
+          <option value="1" ${s.sign===1?'selected':''}>${tr('calNorm')}</option>
+          <option value="-1" ${s.sign===-1?'selected':''}>${tr('calInv')}</option>
         </select>
         <input type="number" id="cfgOff${i}" value="${s.offset_deg}" step="0.5">
       </div>
@@ -3266,6 +3478,7 @@ function connectWS() {
   ws.onclose = () => setTimeout(connectWS, 1200);
 }
 
+applyLanguage();
 refreshPorts();
 connectWS();
 previewPlot('text', 'MK-VI');
