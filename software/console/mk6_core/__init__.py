@@ -15,7 +15,7 @@ from .kinematics import forward_kinematics, solve_ik, estimate_j2_torque_kgcm
 from .sts3215 import STS3215Bus, list_serial_ports
 from .simulator import SimulatedArm
 from .plotter import generate_writing_plan, PRESET_SHAPES
-from .physics import PhysicsWorld, RigidBlock
+from .physics import DESK_BOUNDS, PhysicsWorld, RigidBlock, evaluate_arm_desk_contacts
 
 __all__ = [
     "GEOM",
@@ -35,6 +35,8 @@ __all__ = [
     "SimulatedArm",
     "generate_writing_plan",
     "PRESET_SHAPES",
+    "DESK_BOUNDS",
     "PhysicsWorld",
     "RigidBlock",
+    "evaluate_arm_desk_contacts",
 ]

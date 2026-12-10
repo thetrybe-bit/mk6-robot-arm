@@ -131,6 +131,8 @@ class ArmController:
         self.physics = PhysicsWorld()
         self._last_grip_squeeze_pct: float = 0.0
         self._last_jaw_stop_deg: Optional[float] = None
+        self._last_desk_load_boost: List[float] = [0.0] * 7
+        self._cart_desk_push_mm: float = 0.0
         self.bus = STS3215Bus(baudrate=int(self.cfg.get("baudrate", 1000000)))
 
         self.mode: str = "sim"  # "sim" or "hardware"
@@ -148,6 +150,7 @@ class ArmController:
         self.alerts: List[str] = []
         self.status_msg: str = "已就绪（虚拟仿真模式）"
         self.limit_rumble_flag: bool = False
+        self.rumble_strength: float = 0.0
 
         # Trajectory player (Teach Replay or Pen Plotter)
         self.traj_queue: List[Dict[str, Any]] = []
@@ -248,10 +251,12 @@ class ArmController:
             self.port = "sim"
             return {"ok": False, "mode": "sim", "message": f"串口打开失败: {e}"}
 
-        # Soft-start: read current real angles BEFORE enabling torque so arm never jumps!
+        # Soft-start: read current real angles & pre-sync goal ticks BEFORE enabling torque so arm never jumps!
         read_angles = list(self.angles)
         new_tel = []
         online_ids = []
+        hold_targets = []
+        accel = int(self.cfg.get("default_accel", 25))
         for i, scfg in enumerate(self.cfg["servos"]):
             sid = int(scfg["id"])
             tel = self.bus.read_telemetry(sid, sign=int(scfg.get("sign", 1)), offset_deg=float(scfg.get("offset_deg", 0.0)))
@@ -259,6 +264,10 @@ class ArmController:
             if tel["online"]:
                 online_ids.append(sid)
                 read_angles[i] = tel["deg"]
+                hold_targets.append((sid, int(tel["pos_ticks"]), 350, accel))
+        if hold_targets:
+            self.bus.sync_write_goals(hold_targets)
+            for sid in online_ids:
                 self.bus.write_u16(sid, REG_TORQUE_LIMIT, int(self.cfg.get("max_torque", 800)))
                 self.bus.set_torque_enable(sid, True)
 
@@ -292,6 +301,7 @@ class ArmController:
         self.vel_jog["v_grip"] = 0.0
         self.vel_jog["joint_idx"] = -1
         self.vel_jog["joint_dps"] = 0.0
+        self._cart_desk_push_mm = 0.0
 
     def set_vel_cart(self, msg: Dict[str, Any]) -> None:
         vx = float(msg.get("vx", 0.0))
@@ -446,6 +456,17 @@ class ArmController:
             # In limp sim mode allow dragging virtual sliders directly as virtual hand-guiding
             if self.mode == "sim":
                 clamped = clamp_joints(angles, self.cfg)
+                if self.physics.enabled:
+                    desk_res = self.physics.resolve_arm_desk_step(
+                        0.02,
+                        clamped,
+                        clamped,
+                        tool=self.tool,
+                        torque_enabled=False,
+                        pen_protrusion_mm=float(self.cfg.get("pen_protrusion_mm", 28.0)),
+                    )
+                    clamped = desk_res["resolved_angles"]
+                    self._last_desk_load_boost = list(desk_res["joint_load_boost"])
                 self.sim.force_pose(clamped)
                 self.angles = list(clamped)
                 self.goal_angles = list(clamped)
@@ -516,7 +537,10 @@ class ArmController:
         jog_speed = max(120, min(1400, int(msg.get("speed", 900))))
 
         if d_grip is not None and self.tool == "gripper":
-            cur_pct = j7_to_gripper_pct(self.goal_angles[6])
+            base_deg = self.goal_angles[6]
+            if float(d_grip) > 0.0 and self.mode == "sim" and self._last_jaw_stop_deg is not None:
+                base_deg = min(base_deg, self.angles[6])
+            cur_pct = j7_to_gripper_pct(base_deg)
             self.goal_angles[6] = gripper_pct_to_j7(max(0.0, min(100.0, cur_pct + float(d_grip))))
             if self.mode == "sim":
                 self.sim.set_targets(self.goal_angles, jog_speed)
@@ -528,18 +552,44 @@ class ArmController:
         if abs(dx) > 1e-4 or abs(dy) > 1e-4 or abs(dz) > 1e-4 or abs(d_roll) > 1e-4 or abs(d_pitch) > 1e-4:
             pen_pro = float(self.cfg.get("pen_protrusion_mm", 28.0))
             paper_z = float(self.cfg.get("paper_z_mm", 2.0))
+            phys_active = (self.mode == "sim") and self.physics.enabled
+            min_cart_z = (-2.5 if (phys_active and self.tool == "gripper") else max(0.0, paper_z))
+
+            cx, cy, cz = self.cart_target
+            cp, cr = self.cart_pitch, self.cart_roll
+
+            if phys_active:
+                desk_c = self.physics.last_desk_contact
+                touching_desk = bool(desk_c.get("active", False)) or (self.tool == "gripper" and cz <= min_cart_z + 0.6)
+                if dz < -1e-4 and touching_desk:
+                    self._cart_desk_push_mm = min(20.0, self._cart_desk_push_mm + abs(dz))
+                    fn = float(desk_c.get("normal_force_n", 0.0))
+                    if fn < 1.0:
+                        fn = min(40.0, self._cart_desk_push_mm * 2.6)
+                    drag_scale = max(0.32, 1.0 - 0.030 * fn)
+                    dx *= drag_scale
+                    dy *= drag_scale
+                    self.limit_rumble_flag = True
+                    self.rumble_strength = max(self.rumble_strength, min(1.0, 0.20 + fn / 28.0))
+                elif dz > 1e-4:
+                    self._cart_desk_push_mm = max(0.0, self._cart_desk_push_mm - dz * 1.8)
+                elif bool(desk_c.get("active", False)):
+                    fn = float(desk_c.get("normal_force_n", 0.0))
+                    drag_scale = max(0.35, 1.0 - 0.025 * fn)
+                    dx *= drag_scale
+                    dy *= drag_scale
+            else:
+                self._cart_desk_push_mm = 0.0
 
             def clamp_pose(px: float, py: float, pz: float, pp: float, pr: float):
                 return (
                     max(-260.0, min(285.0, px)),
                     max(-260.0, min(260.0, py)),
-                    max(max(0.0, paper_z), min(340.0, pz)),
+                    max(min_cart_z, min(340.0, pz)),
                     max(35.0, min(195.0, pp)),
                     max(-150.0, min(150.0, pr)),
                 )
 
-            cx, cy, cz = self.cart_target
-            cp, cr = self.cart_pitch, self.cart_roll
             nx, ny, nz, npitch, nroll = clamp_pose(cx + dx, cy + dy, cz + dz, cp + d_pitch, cr + d_roll)
 
             res = solve_ik(
@@ -719,6 +769,8 @@ class ArmController:
                 dps = float(vj["joint_dps"])
                 if 0 <= idx < 7 and abs(dps) > 1e-3:
                     nxt = list(self.goal_angles)
+                    if idx == 6 and dps < 0.0 and self.mode == "sim" and self._last_jaw_stop_deg is not None:
+                        nxt[6] = min(nxt[6], self.angles[6])
                     nxt[idx] += dps * dt
                     spd = max(260, min(1400, int(abs(dps) * 5.5)))
                     self.set_joints(nxt, speed=spd, sync_cart=True)
@@ -727,9 +779,40 @@ class ArmController:
         if self.mode == "sim":
             phys_on = self.physics.enabled
             payload_g = self.physics.held_mass_g() if phys_on else 0.0
-            self.sim.step(dt, payload_g=payload_g, jaw_min_open_deg=self._last_jaw_stop_deg if phys_on else None)
-            self.angles = list(self.sim.angles)
+            self.sim.step(
+                dt,
+                payload_g=payload_g,
+                jaw_min_open_deg=self._last_jaw_stop_deg if phys_on else None,
+                desk_load_boost=self._last_desk_load_boost if phys_on else None,
+            )
             if phys_on:
+                desk_res = self.physics.resolve_arm_desk_step(
+                    dt,
+                    self.sim.angles,
+                    self.goal_angles,
+                    tool=self.tool,
+                    torque_enabled=self.torque_enabled,
+                    pen_protrusion_mm=float(self.cfg.get("pen_protrusion_mm", 28.0)),
+                    extra_push_mm=self._cart_desk_push_mm,
+                )
+                if desk_res["collided"]:
+                    self.sim.angles = list(desk_res["resolved_angles"])
+                    for ji in (1, 2, 4):
+                        self.sim.velocities[ji] *= 0.25
+                self._last_desk_load_boost = list(desk_res["joint_load_boost"])
+                dc = desk_res["contact"]
+                if dc["active"]:
+                    if desk_res["impact"] or dc["normal_force_n"] >= 6.0:
+                        self.limit_rumble_flag = True
+                        self.rumble_strength = max(
+                            self.rumble_strength,
+                            min(1.0, 0.20 + float(dc["normal_force_n"]) / 28.0),
+                        )
+                    if self.vel_jog["mode"] != "cart" and self._cart_desk_push_mm > 0.0:
+                        self._cart_desk_push_mm = max(0.0, self._cart_desk_push_mm - 4.0 * dt)
+                else:
+                    self._cart_desk_push_mm = 0.0
+                self.angles = list(self.sim.angles)
                 phys_res = self.physics.step(
                     dt,
                     self._current_fk(),
@@ -744,18 +827,30 @@ class ArmController:
             else:
                 self._last_jaw_stop_deg = None
                 self._last_grip_squeeze_pct = 0.0
+                self._last_desk_load_boost = [0.0] * 7
+                self._cart_desk_push_mm = 0.0
+                self.angles = list(self.sim.angles)
                 payload_g = 0.0
             self.telemetry = self.sim.get_telemetry(
                 self.cfg,
                 payload_g=payload_g,
                 grip_squeeze_pct=self._last_grip_squeeze_pct,
+                desk_load_boost=self._last_desk_load_boost if phys_on else None,
             )
         else:
             self._last_jaw_stop_deg = None
             self._last_grip_squeeze_pct = 0.0
+            self._last_desk_load_boost = [0.0] * 7
+            self._cart_desk_push_mm = 0.0
             # Interpolate cmd_angles smoothly toward goal_angles
             if self.torque_enabled:
-                max_dps = max(25.0, min(260.0, float(self.cmd_speed) * 0.28))
+                safe_speed = bool(self.cfg.get("hw_safe_speed", True))
+                if safe_speed:
+                    max_dps = max(15.0, min(45.0, float(self.cmd_speed) * 0.12))
+                    hw_spd = min(int(self.cmd_speed), 450)
+                else:
+                    max_dps = max(25.0, min(180.0, float(self.cmd_speed) * 0.28))
+                    hw_spd = min(int(self.cmd_speed), 1400)
                 max_step = max_dps * dt
                 for i in range(7):
                     diff = self.goal_angles[i] - self.cmd_angles[i]
@@ -773,7 +868,7 @@ class ArmController:
                             sign=int(scfg.get("sign", 1)),
                             offset_deg=float(scfg.get("offset_deg", 0.0)),
                         )
-                        targets.append((int(scfg["id"]), ticks, self.cmd_speed, accel))
+                        targets.append((int(scfg["id"]), ticks, hw_spd, accel))
                 try:
                     self.bus.sync_write_goals(targets)
                 except Exception as e:
@@ -865,7 +960,12 @@ class ArmController:
             "joints_xyz": fk_full["joints_xyz"],
         }
         rumble = self.limit_rumble_flag
+        rumble_strength = round(
+            self.rumble_strength if self.rumble_strength > 0.0 else (0.55 if rumble else 0.0),
+            3,
+        )
         self.limit_rumble_flag = False
+        self.rumble_strength = 0.0
         phys_active = (self.mode == "sim") and self.physics.enabled
         payload_g = self.physics.held_mass_g() if phys_active else 0.0
         payload: Dict[str, Any] = {
@@ -886,6 +986,7 @@ class ArmController:
             "alerts": self.alerts,
             "status_msg": self.status_msg,
             "limit_rumble": rumble,
+            "rumble_strength": rumble_strength,
             "physics": self.physics.get_state_payload(active=phys_active),
             "traj": {
                 "active": self.traj_active,
@@ -993,6 +1094,8 @@ def api_get_config():
 @app.post("/api/config")
 def api_save_config(new_cfg: Dict[str, Any]):
     ctrl.cfg.update(new_cfg)
+    if "hw_safe_speed" in new_cfg:
+        ctrl.cfg["hw_safe_speed"] = bool(new_cfg["hw_safe_speed"])
     save_servo_config(ctrl.cfg)
     ctrl._cfg_ver += 1
     return {"ok": True, "config": ctrl.cfg}

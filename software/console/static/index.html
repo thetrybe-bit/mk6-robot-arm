@@ -148,9 +148,19 @@
     .workspace { grid-template-columns: 1fr 316px; }
   }
 
-  /* Left 3D Studio Viewport */
+  /* Left 3D Studio Viewport + Bottom Telemetry Dock */
   .viewport {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .vp-stage {
     position: relative;
+    flex: 1;
+    min-height: 0;
     background: radial-gradient(circle at 50% 42%, #f4f5f7 0%, #e5e8ec 100%);
     overflow: hidden;
   }
@@ -208,6 +218,133 @@
   .vp-cam .btn { border: none; background: transparent; padding: 4px 8px; font-size: 11px; color: var(--ink-muted); }
   .vp-cam .btn:hover { background: var(--surface-sub); color: var(--ink); }
   .vp-cam .btn.active { background: var(--ink); color: #fff; }
+
+  /* Persistent Bottom 7-Servo Telemetry Dock */
+  .servo-dock {
+    flex-shrink: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+  .servo-dock-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    height: 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-sub);
+    font-size: 11px;
+    gap: 8px;
+  }
+  .servo-dock.collapsed .servo-dock-bar { border-bottom: none; }
+  .servo-dock.collapsed .servo-grid { display: none; }
+  .servo-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(96px, 1fr));
+    gap: 6px;
+    padding: 7px 10px 8px;
+    overflow-x: auto;
+  }
+  .sv-card {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .sv-card.moving { border-color: #93c5fd; background: #f8fbff; }
+  .sv-card.warn { border-color: #f59e0b; background: #fffbeb; }
+  .sv-card.danger { border-color: #ef4444; background: #fef2f2; }
+  .sv-card.offline { opacity: 0.48; }
+  .sv-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .sv-title { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .sv-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: #3b82f6; }
+  .sv-dot.sim { background: #3b82f6; }
+  .sv-dot.hw { background: var(--ok); }
+  .sv-dot.limp { background: #f59e0b; }
+  .sv-dot.off { background: var(--accent); }
+  .sv-id { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .sv-name { color: var(--ink-muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sv-dir { font-family: "SF Mono", Menlo, monospace; font-size: 10px; color: var(--ink-muted); width: 12px; text-align: right; flex-shrink: 0; }
+  .sv-card.moving .sv-dir { color: #2563eb; font-weight: 700; }
+  .sv-val {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-family: "SF Mono", Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .sv-deg { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .sv-ticks { font-size: 10px; color: var(--ink-muted); }
+  .sv-range {
+    position: relative;
+    height: 5px;
+    background: #e2e5e9;
+    border-radius: 999px;
+    overflow: visible;
+    margin: 1px 0;
+  }
+  .sv-zero {
+    position: absolute;
+    top: -1px;
+    width: 1px;
+    height: 7px;
+    background: #9ca3af;
+    transform: translateX(-50%);
+  }
+  .sv-goal {
+    position: absolute;
+    top: -1px;
+    width: 6px;
+    height: 7px;
+    border: 1.5px solid #3b82f6;
+    background: #fff;
+    border-radius: 2px;
+    transform: translateX(-50%);
+    display: none;
+  }
+  .sv-pos {
+    position: absolute;
+    top: -1px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #111315;
+    transform: translateX(-50%);
+  }
+  .sv-pos.near { background: #d97706; }
+  .sv-pos.at { background: #dc2626; }
+  .sv-load-track {
+    height: 4px;
+    background: #e2e5e9;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .sv-load-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--ok);
+    transition: width 0.08s, background 0.12s;
+  }
+  .sv-foot {
+    display: flex;
+    justify-content: space-between;
+    font-family: "SF Mono", Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 10px;
+    color: var(--ink-muted);
+  }
 
   /* Right Inspector Sidebar */
   .inspector {
@@ -302,6 +439,48 @@
     cursor: pointer;
   }
   .spd-center:hover { color: var(--ink); border-color: var(--border-strong); }
+  .dir-mode-btn {
+    padding: 2px 7px; font-size: 10.5px; font-weight: 600;
+    border-radius: 5px; border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--ink-muted); cursor: pointer;
+    transition: background 0.1s, color 0.1s, border-color 0.1s;
+  }
+  .dir-mode-btn:hover { color: var(--ink); }
+  .dir-mode-btn.active {
+    background: var(--ink); color: #fff; border-color: var(--ink);
+  }
+  .plan2d-grid {
+    display: grid;
+    grid-template-columns: 1fr 62px;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .plan2d-box {
+    position: relative;
+    background: var(--surface-sub);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+  }
+  #plan2DCanvas { display: block; width: 100%; height: 192px; cursor: crosshair; }
+  #zRailCanvas { display: block; width: 100%; height: 192px; cursor: ns-resize; }
+  .z-quick-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .z-quick-row .btn { padding: 4px 2px; font-size: 11px; text-align: center; }
+  .plan2d-hint {
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
 
   .ori-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
   .ori-row .btn { padding: 6px 4px; font-size: 11.5px; text-align: center; }
@@ -441,25 +620,42 @@
 
     <!-- 3D STUDIO VIEWPORT -->
     <main class="viewport">
-      <canvas id="armCanvas"></canvas>
+      <div class="vp-stage">
+        <canvas id="armCanvas"></canvas>
 
-      <div class="vp-readout">
-        <div id="tipLine">X 237.6 · Y 0.0 · Z 132.2 mm &nbsp;|&nbsp; 倾角 135.0° · 旋转 0.0°</div>
-        <div class="sub" id="torqueLine">J2 负载 0.0 / 30 kg·cm &nbsp;|&nbsp; 夹爪 48%</div>
-        <div class="sub" id="cadStatus">加载 3D 实体模型...</div>
-      </div>
+        <div class="vp-readout">
+          <div id="tipLine">X 245.3 · Y 0.0 · Z 126.7 mm &nbsp;|&nbsp; 倾角 135.0° · 旋转 0.0°</div>
+          <div class="sub" id="torqueLine">J2 负载 0.0 / 30 kg·cm &nbsp;|&nbsp; 夹爪 48%</div>
+          <div class="sub" id="contactLine">桌面接触: 悬空 · Z 净空</div>
+          <div class="sub" id="cadStatus">加载 3D 实体模型...</div>
+        </div>
 
-      <div class="vp-cam-wrap">
-        <div class="vp-cam-hint">直接拖末梢红绿蓝箭头移动 · 左键旋转视角 · 右键平移 · 滚轮缩放</div>
-        <div class="vp-cam">
-          <button class="btn active" id="btnGizmo" onclick="toggleGizmo()">拖拽柄</button>
-          <button class="btn" onclick="setCamera(0.58, 0.38, 470, 65, 0, 105)">透视</button>
-          <button class="btn" onclick="setCamera(0.0, 1.48, 500, 95, 0, 50)">俯视</button>
-          <button class="btn" onclick="setCamera(1.57, 0.08, 460, 85, 0, 115)">侧视</button>
-          <button class="btn" onclick="setCamera(0.52, -0.26, 390, 75, 0, 135)">仰视</button>
-          <button class="btn" onclick="setCamera(0.58, 0.38, 470, 65, 0, 105)">复位</button>
+        <div class="vp-cam-wrap">
+          <div class="vp-cam-hint">直接拖末梢红绿蓝箭头移动 · 左键旋转视角 · 右键平移 · 滚轮缩放</div>
+          <div class="vp-cam">
+            <button class="btn active" id="btnGizmo" onclick="toggleGizmo()">拖拽柄</button>
+            <button class="btn" onclick="setCamera(0.62, 0.36, 590, 72, 0, 128)">透视</button>
+            <button class="btn" onclick="setCamera(0.0, 1.48, 500, 95, 0, 50)">俯视</button>
+            <button class="btn" onclick="setCamera(1.57, 0.08, 540, 85, 0, 130)">侧视</button>
+            <button class="btn" onclick="setCamera(0.56, -0.14, 460, 75, 0, 85)">仰视</button>
+            <button class="btn" onclick="setCamera(0.62, 0.36, 590, 72, 0, 128)">复位</button>
+          </div>
         </div>
       </div>
+
+      <section class="servo-dock" id="servoDock">
+        <div class="servo-dock-bar">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <strong style="color:var(--ink);">7 轴舵机实时状态</strong>
+            <span class="mono" id="svDockSummary" style="color:var(--ink-muted);">虚拟仿真 7/7</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="color:var(--ink-muted);font-size:10.5px;">角度 / 刻度(2048=0°) · 限位 · 负载 · 温度</span>
+            <button class="btn" id="btnServoDock" onclick="toggleServoDock()" style="padding:1px 7px;font-size:10.5px;">收起 ▾</button>
+          </div>
+        </div>
+        <div class="servo-grid" id="servoGrid"></div>
+      </section>
     </main>
 
     <!-- RIGHT INSPECTOR -->
@@ -490,6 +686,7 @@
             <div style="display:flex; flex-direction:column; gap:6px;">
               <div class="seg" style="width:100%;">
                 <button class="btn active" id="modeCartBtn" onclick="setCtrlMode('cart')">位置移动</button>
+                <button class="btn" id="mode2DBtn" onclick="setCtrlMode('plan2d')">2D 平面</button>
                 <button class="btn" id="modeJointBtn" onclick="setCtrlMode('joint')">单轴微调</button>
               </div>
               <div class="seg" style="width:100%;">
@@ -501,10 +698,13 @@
             </div>
           </div>
 
-          <!-- PANE A: CARTESIAN PENDANT -->
+          <!-- PANE A: CARTESIAN PENDANT & 2D PLANAR PAD -->
           <div id="ctrlCartPane" style="display:flex; flex-direction:column; gap:11px;">
-            <div class="sec">
-              <div class="sec-head"><span>三色方向移动（对应画面箭头）</span></div>
+            <div class="sec" id="cartCrossSec">
+              <div class="sec-head">
+                <span id="dirModeTitle">方向移动（跟随当前视角）</span>
+                <button class="dir-mode-btn active" id="btnCamDir" onclick="toggleCamDirMode()" title="切换移动方向是否跟随当前 3D 镜头朝向">视角方向</button>
+              </div>
               <div class="jog-pad">
                 <div class="xy-cross">
                   <div></div>
@@ -524,6 +724,27 @@
               </div>
             </div>
 
+            <div class="sec" id="plan2DSec" style="display:none;">
+              <div class="sec-head">
+                <span>2D 俯视平面 · Z 高度</span>
+                <span class="mono" id="plan2DCoord" style="font-weight:600; color:var(--ink);">X 245 · Y 0 · Z 127</span>
+              </div>
+              <div class="plan2d-grid">
+                <div class="plan2d-box"><canvas id="plan2DCanvas"></canvas></div>
+                <div class="plan2d-box"><canvas id="zRailCanvas"></canvas></div>
+              </div>
+              <div class="z-quick-row">
+                <button class="btn" onclick="quickSetZ(140)">高空 140</button>
+                <button class="btn" onclick="quickSetZ(45)">悬停 45</button>
+                <button class="btn" onclick="quickSetZ(14)">抓取 14</button>
+                <button class="btn" onclick="quickSetZ(0)">贴桌 0</button>
+              </div>
+              <div class="plan2d-hint">
+                <span>拖左图移 XY · 双击方块悬停 · 拖右条调高度</span>
+                <span class="mono" id="zRailHint">0mm=桌面</span>
+              </div>
+            </div>
+
             <div class="sec">
               <div class="sec-head"><span>爪子朝向</span></div>
               <div class="ori-row">
@@ -538,9 +759,9 @@
                   <button class="step-sm" data-cart="vp:1">+</button>
                 </div>
                 <div class="stepper">
-                  <button class="step-sm" data-cart="vr:1">-</button>
+                  <button class="step-sm" data-cart="vr:-1">-</button>
                   <span id="rollBadge">旋转 0°</span>
-                  <button class="step-sm" data-cart="vr:-1">+</button>
+                  <button class="step-sm" data-cart="vr:1">+</button>
                 </div>
               </div>
             </div>
@@ -600,6 +821,15 @@
               <button class="btn" onclick="spawnPhysicsBlock('steel')" style="padding:5px 2px; font-size:11.5px;">铁块 180g</button>
             </div>
             <div style="font-size:11px; color:var(--ink-muted); font-variant-numeric:tabular-nums;" id="physReadout">场景 3 个配重块 · 未抓取</div>
+            <div id="deskForceWrap" style="margin-top:4px;">
+              <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-muted);margin-bottom:3px;font-variant-numeric:tabular-nums;">
+                <span>桌面接触阻力</span>
+                <span id="deskForceVal">0.0 N · 未接触</span>
+              </div>
+              <div style="height:5px;border-radius:3px;background:#e5e7eb;overflow:hidden;">
+                <div id="deskForceFill" style="height:100%;width:0%;background:#e84c1e;transition:width 0.08s ease, background 0.12s ease;"></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -683,6 +913,9 @@
               <div class="field">纸面 Z<input type="number" id="cfgPaperZ" step="0.5"></div>
               <div class="field">扭矩上限<input type="number" id="cfgMaxTq" step="50" min="200" max="1000"></div>
             </div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink);">
+              <input type="checkbox" id="cfgHwSafe" checked> 真机新手慢速保护（≤45°/s，首次通电建议开启）
+            </label>
             <div id="calRows" style="display:grid; gap:5px;"></div>
             <button class="btn primary" onclick="saveConfig()">保存标定配置</button>
           </div>
@@ -704,7 +937,15 @@ let configLoaded = false;
 let activeTabIdx = 0;
 
 // UI Control State
-let ctrlMode = 'cart'; // 'cart' | 'joint'
+let ctrlMode = 'cart'; // 'cart' | 'plan2d' | 'joint'
+let followCamDir = true;
+let plan2DDragging = false;
+let zRailDragging = false;
+let zRailTargetZ = null;
+let zPressTimer = null;
+let lastPlan2DSend = 0;
+let plan2DHoverBlock = null;
+let plan2DDragCmdXY = null;
 let stepTier = 0;      // 0: cont, 1: small, 2: mid, 3: large
 const STEP_CARTS = [0, 1.0, 5.0, 20.0];
 const STEP_ANGLES = [0, 1.0, 5.0, 15.0];
@@ -716,8 +957,8 @@ const CONT_SPEEDS = [
 ];
 
 // Studio Camera
-let camYaw = 0.58, camPitch = 0.38, camDist = 470;
-let camTarget = [65, 0, 105];
+let camYaw = 0.62, camPitch = 0.36, camDist = 590;
+let camTarget = [72, 0, 128];
 let dragMode = null, lastMX = 0, lastMY = 0;
 
 // 3D Drag Gizmo
@@ -730,7 +971,7 @@ let gizmoScreenDir = [1, 0];
 let gizmoPxPerMm = 1.0;
 let lastGizmoSend = 0;
 let latestViewProj = null;
-let latestTipWorld = [237.6, 0, 132.2];
+let latestTipWorld = [245.3, 0, 126.7];
 
 // 60fps Visual Interpolation + Dirty Flags
 let visAngles = [0, 15, 58, 0, 62, 0, -18];
@@ -754,6 +995,11 @@ const armCanvas = document.getElementById('armCanvas');
 const plotCanvas = document.getElementById('plotPreview');
 const pctx = plotCanvas.getContext('2d');
 
+const SERVO_SHORT_NAMES = ['底座', '大臂', '肘部', '小臂', '手腕', '旋腕', '夹爪'];
+const SERVO_DEFAULT_LIMITS = [[-140,140],[-75,80],[-92,100],[-150,150],[-92,100],[-150,150],[-42,5]];
+let servoDockCollapsed = false;
+let servoCardRefs = null;
+
 // Build fixed 7-row Telemetry table once
 function ensureTelRows() {
   if (telRowsReady) return;
@@ -773,6 +1019,157 @@ function ensureTelRows() {
   telRowsReady = true;
 }
 ensureTelRows();
+
+function ensureServoDock() {
+  if (servoCardRefs) return;
+  const grid = document.getElementById('servoGrid');
+  if (!grid) return;
+  let html = '';
+  for (let i = 0; i < 7; i++) {
+    html += `<div class="sv-card" id="svCard${i}">
+      <div class="sv-top">
+        <div class="sv-title">
+          <span class="sv-dot sim" id="svDot${i}"></span>
+          <span class="sv-id">ID ${i + 1}</span>
+          <span class="sv-name">${SERVO_SHORT_NAMES[i]}</span>
+        </div>
+        <span class="sv-dir" id="svDir${i}">·</span>
+      </div>
+      <div class="sv-val">
+        <span class="sv-deg" id="svDeg${i}">0.0°</span>
+        <span class="sv-ticks" id="svTicks${i}">#2048</span>
+      </div>
+      <div class="sv-range">
+        <div class="sv-zero" id="svZero${i}"></div>
+        <div class="sv-goal" id="svGoal${i}"></div>
+        <div class="sv-pos" id="svPos${i}"></div>
+      </div>
+      <div class="sv-load-track"><div class="sv-load-fill" id="svLoadFill${i}"></div></div>
+      <div class="sv-foot">
+        <span id="svLoadTxt${i}">负载 0%</span>
+        <span id="svTempTxt${i}">28°C</span>
+      </div>
+    </div>`;
+  }
+  grid.innerHTML = html;
+  servoCardRefs = [];
+  for (let i = 0; i < 7; i++) {
+    servoCardRefs.push({
+      card: document.getElementById(`svCard${i}`),
+      dot: document.getElementById(`svDot${i}`),
+      dir: document.getElementById(`svDir${i}`),
+      deg: document.getElementById(`svDeg${i}`),
+      ticks: document.getElementById(`svTicks${i}`),
+      zero: document.getElementById(`svZero${i}`),
+      goal: document.getElementById(`svGoal${i}`),
+      pos: document.getElementById(`svPos${i}`),
+      loadFill: document.getElementById(`svLoadFill${i}`),
+      loadTxt: document.getElementById(`svLoadTxt${i}`),
+      tempTxt: document.getElementById(`svTempTxt${i}`),
+    });
+  }
+}
+ensureServoDock();
+
+function toggleServoDock() {
+  servoDockCollapsed = !servoDockCollapsed;
+  document.getElementById('servoDock').classList.toggle('collapsed', servoDockCollapsed);
+  document.getElementById('btnServoDock').textContent = servoDockCollapsed ? '展开 ▴' : '收起 ▾';
+  if (!servoDockCollapsed && latestState) updateServoDock(latestState);
+}
+
+function updateServoDock(st) {
+  if (!st) return;
+  ensureServoDock();
+  const tels = st.telemetry || [];
+  let onlineCount = 0;
+  let voltSum = 0;
+  let voltCount = 0;
+  let totalMa = 0;
+  for (let i = 0; i < 7; i++) {
+    const t = tels[i];
+    if (t && t.online) {
+      onlineCount++;
+      if (t.voltage_v > 0) { voltSum += t.voltage_v; voltCount++; }
+      totalMa += (t.current_ma || 0);
+    }
+  }
+  const voltStr = voltCount > 0 ? `${(voltSum / voltCount).toFixed(1)}V` : '0.0V';
+  const ampStr = `${(totalMa / 1000).toFixed(2)}A`;
+  const modePrefix = st.mode === 'hardware' ? '真机' : '虚拟仿真';
+  const limpTag = st.torque_enabled ? '' : ' · 已卸力';
+  const sumEl = document.getElementById('svDockSummary');
+  if (sumEl) sumEl.textContent = `${modePrefix} ${onlineCount}/7 · ${voltStr} · ${ampStr}${limpTag}`;
+
+  if (servoDockCollapsed || !servoCardRefs) return;
+
+  const clampPct = v => Math.max(0, Math.min(100, v));
+  const cfgServos = st.config && st.config.servos ? st.config.servos : null;
+
+  for (let i = 0; i < 7; i++) {
+    const ref = servoCardRefs[i];
+    const t = tels[i];
+    const online = t ? Boolean(t.online) : true;
+    const deg = t ? +t.deg : (st.angles ? +st.angles[i] : 0);
+    const goal = st.goal_angles ? +st.goal_angles[i] : deg;
+    const ticks = t ? t.pos_ticks : 2048;
+    const load = t ? Math.abs(+t.load_pct) : 0;
+    const temp = t ? +t.temp_c : 0;
+    const volt = t ? +t.voltage_v : 0;
+    const curr = t ? +t.current_ma : 0;
+
+    const lim = cfgServos && cfgServos[i]
+      ? [+cfgServos[i].min_deg, +cfgServos[i].max_deg]
+      : SERVO_DEFAULT_LIMITS[i];
+    const lo = lim[0], hi = lim[1];
+    const span = Math.max(1, hi - lo);
+    const pct = clampPct(((deg - lo) / span) * 100);
+    const goalPct = clampPct(((goal - lo) / span) * 100);
+    const zeroPct = clampPct(((0 - lo) / span) * 100);
+
+    const margin = Math.min(deg - lo, hi - deg);
+    const nearLim = margin <= 5.0;
+    const atLim = margin <= 1.5;
+    const dGoal = goal - deg;
+    const moving = Boolean(st.torque_enabled && online && Math.abs(dGoal) > 0.45);
+
+    let cardCls = 'sv-card';
+    if (!online) cardCls += ' offline';
+    if (!online || temp >= 65 || load >= 75 || atLim) cardCls += ' danger';
+    else if (temp >= 58 || load >= 48 || nearLim) cardCls += ' warn';
+    else if (moving) cardCls += ' moving';
+    ref.card.className = cardCls;
+
+    let dotCls = 'sv-dot ';
+    if (!online) dotCls += 'off';
+    else if (!st.torque_enabled) dotCls += 'limp';
+    else if (st.mode === 'hardware') dotCls += 'hw';
+    else dotCls += 'sim';
+    ref.dot.className = dotCls;
+
+    ref.dir.textContent = moving ? (dGoal > 0 ? '▶' : '◀') : '·';
+    ref.deg.textContent = `${deg >= 0 ? '+' : ''}${deg.toFixed(1)}°`;
+    ref.ticks.textContent = `#${ticks}`;
+
+    ref.zero.style.left = `${zeroPct.toFixed(1)}%`;
+    ref.pos.style.left = `${pct.toFixed(1)}%`;
+    ref.pos.className = atLim ? 'sv-pos at' : (nearLim ? 'sv-pos near' : 'sv-pos');
+    if (moving) {
+      ref.goal.style.display = 'block';
+      ref.goal.style.left = `${goalPct.toFixed(1)}%`;
+    } else {
+      ref.goal.style.display = 'none';
+    }
+
+    const loadW = clampPct(load);
+    ref.loadFill.style.width = `${loadW.toFixed(1)}%`;
+    ref.loadFill.style.background = load >= 75 ? 'var(--accent)' : (load >= 48 ? '#f59e0b' : 'var(--ok)');
+    ref.loadTxt.textContent = `负载 ${Math.round(load)}%`;
+    ref.tempTxt.textContent = `${temp}°C`;
+    ref.tempTxt.style.color = temp >= 62 ? 'var(--accent)' : 'var(--ink-muted)';
+    ref.card.title = `ID ${i + 1} ${SERVO_SHORT_NAMES[i]} | 限位 [${lo}°, ${hi}°] | 目标 ${goal.toFixed(1)}° | ${volt.toFixed(1)}V · ${curr}mA`;
+  }
+}
 
 // ==================== API & WS ====================
 
@@ -899,6 +1296,7 @@ async function saveConfig() {
   cfg.pen_protrusion_mm = +document.getElementById('cfgPenLen').value;
   cfg.paper_z_mm = +document.getElementById('cfgPaperZ').value;
   cfg.max_torque = +document.getElementById('cfgMaxTq').value;
+  cfg.hw_safe_speed = document.getElementById('cfgHwSafe').checked;
   for (let i = 0; i < 7; i++) {
     cfg.servos[i].sign = +document.getElementById(`cfgSign${i}`).value;
     cfg.servos[i].offset_deg = +document.getElementById(`cfgOff${i}`).value;
@@ -921,13 +1319,41 @@ function switchTab(idx, btn) {
 function setCtrlMode(mode) {
   stopAllHolds();
   ctrlMode = mode;
+  const isJoint = mode === 'joint';
   document.getElementById('modeCartBtn').classList.toggle('active', mode === 'cart');
-  document.getElementById('modeJointBtn').classList.toggle('active', mode === 'joint');
-  document.getElementById('ctrlCartPane').style.display = mode === 'cart' ? 'flex' : 'none';
-  document.getElementById('ctrlJointPane').style.display = mode === 'joint' ? 'flex' : 'none';
-  document.getElementById('stepBtn1').textContent = mode === 'cart' ? '1mm' : '1°';
-  document.getElementById('stepBtn2').textContent = mode === 'cart' ? '5mm' : '5°';
-  document.getElementById('stepBtn3').textContent = mode === 'cart' ? '20mm' : '15°';
+  document.getElementById('mode2DBtn').classList.toggle('active', mode === 'plan2d');
+  document.getElementById('modeJointBtn').classList.toggle('active', isJoint);
+  document.getElementById('ctrlCartPane').style.display = isJoint ? 'none' : 'flex';
+  document.getElementById('cartCrossSec').style.display = mode === 'cart' ? 'flex' : 'none';
+  document.getElementById('plan2DSec').style.display = mode === 'plan2d' ? 'flex' : 'none';
+  document.getElementById('ctrlJointPane').style.display = isJoint ? 'flex' : 'none';
+  document.getElementById('stepBtn1').textContent = isJoint ? '1°' : '1mm';
+  document.getElementById('stepBtn2').textContent = isJoint ? '5°' : '5mm';
+  document.getElementById('stepBtn3').textContent = isJoint ? '15°' : '20mm';
+  if (mode === 'plan2d') {
+    drawPlan2DPad();
+    drawZRail();
+  }
+}
+
+function toggleCamDirMode() {
+  followCamDir = !followCamDir;
+  const btn = document.getElementById('btnCamDir');
+  btn.classList.toggle('active', followCamDir);
+  btn.textContent = followCamDir ? '视角方向' : '世界 XY';
+  document.getElementById('dirModeTitle').textContent = followCamDir
+    ? '方向移动（跟随当前视角）'
+    : '三色方向移动（对应画面箭头）';
+  if (heldKeys.size > 0 || (btnHoldSpec && btnHoldSpec.kind === 'cart')) dispatchContinuousVelocity();
+}
+
+function mapScreenXYToWorld(fwdInput, leftInput) {
+  if (!followCamDir) return { vx: fwdInput, vy: leftInput };
+  const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+  return {
+    vx: fwdInput * cy - leftInput * sy,
+    vy: fwdInput * sy + leftInput * cy,
+  };
 }
 
 function setStepTier(tier, btn) {
@@ -997,11 +1423,11 @@ function dispatchContinuousVelocity() {
     return true;
   }
 
-  let vx = 0, vy = 0, vz = 0, v_pitch = 0, v_roll = 0, v_grip = 0;
-  if (heldKeys.has('KeyW')) vx += spd.pos * fine;
-  if (heldKeys.has('KeyS')) vx -= spd.pos * fine;
-  if (heldKeys.has('KeyA')) vy += spd.pos * fine;
-  if (heldKeys.has('KeyD')) vy -= spd.pos * fine;
+  let inFwd = 0, inLeft = 0, vz = 0, v_pitch = 0, v_roll = 0, v_grip = 0;
+  if (heldKeys.has('KeyW')) inFwd += spd.pos * fine;
+  if (heldKeys.has('KeyS')) inFwd -= spd.pos * fine;
+  if (heldKeys.has('KeyA')) inLeft += spd.pos * fine;
+  if (heldKeys.has('KeyD')) inLeft -= spd.pos * fine;
   if (heldKeys.has('KeyE')) vz += spd.pos * fine;
   if (heldKeys.has('KeyQ')) vz -= spd.pos * fine;
   if (heldKeys.has('KeyZ')) v_grip += spd.grip * fine;
@@ -1009,14 +1435,15 @@ function dispatchContinuousVelocity() {
 
   if (btnHoldSpec && btnHoldSpec.kind === 'cart') {
     const { key, dir } = btnHoldSpec;
-    if (key === 'vx') vx += dir * spd.pos * fine;
-    if (key === 'vy') vy += dir * spd.pos * fine;
+    if (key === 'vx') inFwd += dir * spd.pos * fine;
+    if (key === 'vy') inLeft += dir * spd.pos * fine;
     if (key === 'vz') vz += dir * spd.pos * fine;
     if (key === 'vp') v_pitch += dir * spd.rot * fine;
     if (key === 'vr') v_roll += dir * spd.rot * fine;
     if (key === 'vg') v_grip += dir * spd.grip * fine;
   }
 
+  const { vx, vy } = mapScreenXYToWorld(inFwd, inLeft);
   if (vx || vy || vz || v_pitch || v_roll || v_grip) {
     wsSend({
       type: 'vel_cart',
@@ -1043,6 +1470,11 @@ function ensureVelHeartbeat(active) {
 function stopAllHolds() {
   heldKeys.clear();
   btnHoldSpec = null;
+  if (zPressTimer) { clearInterval(zPressTimer); zPressTimer = null; }
+  plan2DDragging = false;
+  zRailDragging = false;
+  zRailTargetZ = null;
+  plan2DDragCmdXY = null;
   ensureVelHeartbeat(false);
   document.querySelectorAll('.holding').forEach(el => el.classList.remove('holding'));
   wsSend({ type: 'vel_cart', vx: 0, vy: 0, vz: 0, v_pitch: 0, v_roll: 0, v_grip: 0 });
@@ -1052,8 +1484,11 @@ function triggerCartStep(key, dir) {
   const mm = STEP_CARTS[stepTier] || 5.0;
   const degStep = STEP_ANGLES[stepTier] || 5.0;
   const msg = { type: 'jog_step', speed: 780 };
-  if (key === 'vx') msg.dx = dir * mm;
-  if (key === 'vy') msg.dy = dir * mm;
+  if (key === 'vx' || key === 'vy') {
+    const w = mapScreenXYToWorld(key === 'vx' ? dir * mm : 0, key === 'vy' ? dir * mm : 0);
+    if (Math.abs(w.vx) > 1e-4) msg.dx = w.vx;
+    if (Math.abs(w.vy) > 1e-4) msg.dy = w.vy;
+  }
   if (key === 'vz') msg.dz = dir * mm;
   if (key === 'vp') msg.d_pitch = dir * degStep;
   if (key === 'vr') msg.d_roll = dir * degStep;
@@ -1214,7 +1649,7 @@ function pointSegDist2D(px, py, ax, ay, bx, by) {
 
 const AXIS_VECS = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 function pickGizmoAxis(mx, my) {
-  if (!gizmoEnabled || !latestViewProj || ctrlMode !== 'cart') return null;
+  if (!gizmoEnabled || !latestViewProj || ctrlMode === 'joint') return null;
   const rect = armCanvas.getBoundingClientRect();
   const p0 = projectToScreen(latestTipWorld, latestViewProj, rect.width, rect.height);
   if (!p0) return null;
@@ -1305,7 +1740,7 @@ window.addEventListener('mousemove', e => {
   lastMX = e.clientX; lastMY = e.clientY;
   if (dragMode === 'orbit') {
     camYaw -= dx * 0.008;
-    camPitch = Math.max(-0.75, Math.min(1.54, camPitch + dy * 0.008));
+    camPitch = Math.max(-0.30, Math.min(1.54, camPitch + dy * 0.008));
   } else {
     const cam = computeCameraBasis();
     const scale = camDist * 0.0016;
@@ -1407,9 +1842,11 @@ function slerpQuat(a, b, t) {
 }
 
 const gl = armCanvas.getContext('webgl2', { antialias: true, alpha: true, stencil: true, depth: true });
-let solidProg = null, shadowProg = null, lineProg = null;
-let solidLocs = null, shadowLocs = null, lineLocs = null;
+let solidProg = null, shadowProg = null, lineProg = null, deskProg = null;
+let solidLocs = null, shadowLocs = null, lineLocs = null, deskLocs = null;
 let boxMesh = null, cylMesh = null, coneMesh = null, paperMesh = null;
+let deskTopMesh = null, deskSlabMesh = null, deskApronMesh = null;
+let smoothContactForce = 0.0;
 let staticLineVao = null, staticLineCount = 0;
 let dynLineVao = null, dynLineBuf = null, dynLineCount = 0;
 const stlMeshes = {};
@@ -1487,9 +1924,61 @@ function buildUnitConeMesh(segs) {
 }
 function buildPaperMesh() {
   const arr = [
-    125,-88,0.10, 0,0,1,  215,-88,0.10, 0,0,1,  215,88,0.10, 0,0,1,
-    125,-88,0.10, 0,0,1,  215,88,0.10, 0,0,1,   125,88,0.10, 0,0,1
+    125,-88,0.20, 0,0,1,  215,-88,0.20, 0,0,1,  215,88,0.20, 0,0,1,
+    125,-88,0.20, 0,0,1,  215,88,0.20, 0,0,1,   125,88,0.20, 0,0,1
   ];
+  return uploadSolidData(new Float32Array(arr));
+}
+function pushQuad(arr, a, b, c, d, n) {
+  for (const p of [a, b, c, a, c, d]) arr.push(p[0], p[1], p[2], n[0], n[1], n[2]);
+}
+function pushBox(arr, x0, x1, y0, y1, z0, z1) {
+  pushQuad(arr, [x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1], [1,0,0]);
+  pushQuad(arr, [x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[x0,y0,z0], [-1,0,0]);
+  pushQuad(arr, [x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0], [0,1,0]);
+  pushQuad(arr, [x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y0,z0], [0,-1,0]);
+  pushQuad(arr, [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1], [0,0,1]);
+  pushQuad(arr, [x0,y1,z0],[x1,y1,z0],[x1,y0,z0],[x0,y0,z0], [0,0,-1]);
+}
+function buildDeskTopMesh() {
+  const x0 = -316, x1 = 356, y0 = -316, y1 = 316, z = 0.0;
+  const arr = [];
+  pushQuad(arr, [x0,y0,z], [x1,y0,z], [x1,y1,z], [x0,y1,z], [0,0,1]);
+  return uploadSolidData(new Float32Array(arr));
+}
+function buildDeskSlabMesh() {
+  const xi0 = -316, xi1 = 356, yi0 = -316, yi1 = 316;
+  const x0 = -320, x1 = 360, y0 = -320, y1 = 320;
+  const zc = -3.2, zb = -22.0;
+  const arr = [];
+  const s = 1 / Math.SQRT2;
+  // 45-deg chamfered bevel perimeter
+  pushQuad(arr, [x1,y0,zc], [x1,y1,zc], [xi1,yi1,0], [xi1,yi0,0], [s,0,s]);
+  pushQuad(arr, [x0,y1,zc], [x0,y0,zc], [xi0,yi0,0], [xi0,yi1,0], [-s,0,s]);
+  pushQuad(arr, [x1,y1,zc], [x0,y1,zc], [xi0,yi1,0], [xi1,yi1,0], [0,s,s]);
+  pushQuad(arr, [x0,y0,zc], [x1,y0,zc], [xi1,yi0,0], [xi0,yi0,0], [0,-s,s]);
+  // Vertical slab walls & underside
+  pushQuad(arr, [x1,y0,zb], [x1,y1,zb], [x1,y1,zc], [x1,y0,zc], [1,0,0]);
+  pushQuad(arr, [x0,y1,zb], [x0,y0,zb], [x0,y0,zc], [x0,y1,zc], [-1,0,0]);
+  pushQuad(arr, [x1,y1,zb], [x0,y1,zb], [x0,y1,zc], [x1,y1,zc], [0,1,0]);
+  pushQuad(arr, [x0,y0,zb], [x1,y0,zb], [x1,y0,zc], [x0,y0,zc], [0,-1,0]);
+  pushQuad(arr, [x0,y1,zb], [x1,y1,zb], [x1,y0,zb], [x0,y0,zb], [0,0,-1]);
+  return uploadSolidData(new Float32Array(arr));
+}
+function buildDeskApronMesh() {
+  const arr = [];
+  // Recessed structural steel under-frame apron (-22mm..-46mm)
+  pushBox(arr, -290, 330, -290, 290, -46, -22);
+  // 4 corner bench legs (-46mm..-76mm)
+  const legs = [
+    [-286, -254, -286, -254],
+    [294, 326, -286, -254],
+    [-286, -254, 254, 286],
+    [294, 326, 254, 286],
+  ];
+  for (const [lx0, lx1, ly0, ly1] of legs) {
+    pushBox(arr, lx0, lx1, ly0, ly1, -76, -46);
+  }
   return uploadSolidData(new Float32Array(arr));
 }
 function buildStaticGridLines() {
@@ -1498,19 +1987,15 @@ function buildStaticGridLines() {
     segs.push(p0[0], p0[1], p0[2], col[0], col[1], col[2], col[3]);
     segs.push(p1[0], p1[1], p1[2], col[0], col[1], col[2], col[3]);
   };
-  for (let g = -220; g <= 264; g += 44) {
-    const col = g === 0 ? [0.76, 0.79, 0.83, 1.0] : [0.85, 0.87, 0.90, 0.95];
-    addLine([g, -220, 0.04], [g, 220, 0.04], col);
-    addLine([-176, g, 0.04], [264, g, 0.04], col);
-  }
-  addLine([0,0,0.45], [58,0,0.45], [0.86, 0.15, 0.15, 1]);
-  addLine([0,0,0.45], [0,58,0.45], [0.09, 0.64, 0.29, 1]);
-  addLine([0,0,0.45], [0,0,58.0], [0.15, 0.39, 0.92, 1]);
-  const pCol = [0.78, 0.82, 0.88, 1];
-  addLine([125,-88,0.22], [215,-88,0.22], pCol);
-  addLine([215,-88,0.22], [215,88,0.22], pCol);
-  addLine([215,88,0.22], [125,88,0.22], pCol);
-  addLine([125,88,0.22], [125,-88,0.22], pCol);
+  // World origin XYZ indicator and writing-paper frame (grid is rendered on solid desk shader)
+  addLine([0,0,0.48], [58,0,0.48], [0.86, 0.15, 0.15, 1]);
+  addLine([0,0,0.48], [0,58,0.48], [0.09, 0.64, 0.29, 1]);
+  addLine([0,0,0.48], [0,0,58.0], [0.15, 0.39, 0.92, 1]);
+  const pCol = [0.76, 0.80, 0.86, 1];
+  addLine([125,-88,0.38], [215,-88,0.38], pCol);
+  addLine([215,-88,0.38], [215,88,0.38], pCol);
+  addLine([215,88,0.38], [125,88,0.38], pCol);
+  addLine([125,88,0.38], [125,-88,0.38], pCol);
   return new Float32Array(segs);
 }
 
@@ -1591,6 +2076,80 @@ function initGL() {
     out vec4 outColor;
     void main() { outColor = vCol; }`
   );
+  deskProg = createProgram(
+    `#version 300 es
+    layout(location=0) in vec3 aPos;
+    uniform mat4 uViewProj;
+    out vec3 vWorldPos;
+    void main() {
+      vWorldPos = aPos;
+      gl_Position = uViewProj * vec4(aPos, 1.0);
+    }`,
+    `#version 300 es
+    precision highp float;
+    in vec3 vWorldPos;
+    uniform vec3 uCamPos;
+    uniform vec2 uContactPos;
+    uniform float uContactForce;
+    uniform float uTime;
+    out vec4 outColor;
+
+    float gridLine(vec2 coord, float spacing, float widthPx) {
+      vec2 p = coord / spacing;
+      vec2 grid = abs(fract(p - 0.5) - 0.5) / max(fwidth(p), vec2(1e-4));
+      return 1.0 - min(min(grid.x, grid.y), widthPx) / widthPx;
+    }
+
+    void main() {
+      vec2 xy = vWorldPos.xy;
+      // Procedural brushed stone composite base
+      float grain = fract(sin(dot(floor(xy * 1.4), vec2(12.9898, 78.233))) * 43758.5453);
+      vec3 baseCol = vec3(0.865, 0.880, 0.902) + (grain - 0.5) * 0.012;
+
+      // Directional tabletop lighting + subtle sheen
+      vec3 V = normalize(uCamPos - vWorldPos);
+      vec3 L1 = normalize(vec3(0.42, -0.46, 0.78));
+      vec3 H1 = normalize(L1 + V);
+      float ndl = 0.82 + 0.18 * L1.z;
+      float spec = pow(max(H1.z, 0.0), 28.0) * 0.11;
+      vec3 col = baseCol * ndl + vec3(spec);
+
+      // Etched precision 20mm minor & 100mm major workbench grid
+      float gMinor = gridLine(xy, 20.0, 1.15);
+      float gMajor = gridLine(xy, 100.0, 1.55);
+      col = mix(col, vec3(0.75, 0.78, 0.82), gMinor * 0.34);
+      col = mix(col, vec3(0.58, 0.63, 0.70), gMajor * 0.55);
+
+      // Reach boundary ring (R = 310mm) & center origin datum axes
+      float rOrigin = length(xy);
+      float ringDist = abs(rOrigin - 310.0) / max(fwidth(rOrigin), 1e-3);
+      float reachRing = 1.0 - clamp(ringDist / 1.8, 0.0, 1.0);
+      col = mix(col, vec3(0.55, 0.62, 0.72), reachRing * 0.42);
+      float axisX = 1.0 - clamp(abs(xy.y) / max(fwidth(xy.y) * 1.6, 1e-3), 0.0, 1.0);
+      float axisY = 1.0 - clamp(abs(xy.x) / max(fwidth(xy.x) * 1.6, 1e-3), 0.0, 1.0);
+      col = mix(col, vec3(0.50, 0.56, 0.64), max(axisX, axisY) * 0.45);
+
+      // Soft ambient occlusion beneath robot pedestal base & outer slab vignette
+      float baseAO = 1.0 - 0.36 * exp(-(rOrigin * rOrigin) / (86.0 * 86.0));
+      col *= baseAO;
+
+      // Live desk collision contact heatspot + concentric reaction ripples
+      if (uContactForce > 0.05) {
+        float dContact = length(xy - uContactPos);
+        float forceNorm = clamp(uContactForce / 28.0, 0.0, 1.0);
+        float maxR = mix(24.0, 56.0, forceNorm);
+        float coreGlow = exp(-(dContact * dContact) / (15.0 * 15.0));
+        float wave = sin(dContact * 0.38 - uTime * 8.5);
+        float rings = smoothstep(0.45, 0.96, wave) * smoothstep(maxR, 6.0, dContact);
+        float ringBorder = 1.0 - clamp(abs(dContact - (16.0 + 16.0 * forceNorm)) / max(fwidth(dContact) * 2.2, 1e-3), 0.0, 1.0);
+        vec3 orangeHot = vec3(0.92, 0.31, 0.11);
+        float alpha = clamp((coreGlow * 0.48 + rings * 0.52 + ringBorder * 0.65) * (0.35 + 0.65 * forceNorm), 0.0, 0.88);
+        col = mix(col, orangeHot, alpha);
+      }
+
+      outColor = vec4(col, 1.0);
+    }`
+  );
 
   solidLocs = {
     uViewProj: gl.getUniformLocation(solidProg, 'uViewProj'),
@@ -1609,11 +2168,21 @@ function initGL() {
   lineLocs = {
     uViewProj: gl.getUniformLocation(lineProg, 'uViewProj'),
   };
+  deskLocs = {
+    uViewProj: gl.getUniformLocation(deskProg, 'uViewProj'),
+    uCamPos: gl.getUniformLocation(deskProg, 'uCamPos'),
+    uContactPos: gl.getUniformLocation(deskProg, 'uContactPos'),
+    uContactForce: gl.getUniformLocation(deskProg, 'uContactForce'),
+    uTime: gl.getUniformLocation(deskProg, 'uTime'),
+  };
 
   boxMesh = buildUnitBoxMesh();
   cylMesh = buildUnitCylMesh(24);
   coneMesh = buildUnitConeMesh(18);
   paperMesh = buildPaperMesh();
+  deskTopMesh = buildDeskTopMesh();
+  deskSlabMesh = buildDeskSlabMesh();
+  deskApronMesh = buildDeskApronMesh();
 
   const sData = buildStaticGridLines();
   staticLineVao = gl.createVertexArray();
@@ -1698,18 +2267,23 @@ function rebuildDynamicLinesIfNeeded() {
   };
   if (latestState && latestState.physics && latestState.physics.enabled) {
     const dz = latestState.physics.drop_zone || { x: 150, y: -95, radius: 28 };
-    const N = 28, zCol = [0.91, 0.30, 0.12, 0.45];
+    const N = 36, zCol = [0.91, 0.30, 0.12, 0.85];
     for (let i = 0; i < N; i++) {
       const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
-      addLine([dz.x + Math.cos(a0)*dz.radius, dz.y + Math.sin(a0)*dz.radius, 0.28],
-              [dz.x + Math.cos(a1)*dz.radius, dz.y + Math.sin(a1)*dz.radius, 0.28], zCol);
+      addLine([dz.x + Math.cos(a0)*dz.radius, dz.y + Math.sin(a0)*dz.radius, 0.44],
+              [dz.x + Math.cos(a1)*dz.radius, dz.y + Math.sin(a1)*dz.radius, 0.44], zCol);
+      const rIn = Math.max(4.0, dz.radius - 2.6);
+      addLine([dz.x + Math.cos(a0)*rIn, dz.y + Math.sin(a0)*rIn, 0.44],
+              [dz.x + Math.cos(a1)*rIn, dz.y + Math.sin(a1)*rIn, 0.44], zCol);
     }
+    addLine([dz.x - 6, dz.y, 0.46], [dz.x + 6, dz.y, 0.46], zCol);
+    addLine([dz.x, dz.y - 6, 0.46], [dz.x, dz.y + 6, 0.46], zCol);
   }
   if (latestState && latestState.plotter_preview) {
     const prevCol = [0.42, 0.46, 0.52, 0.42];
     for (const poly of latestState.plotter_preview) {
       for (let i = 0; i + 1 < poly.length; i++) {
-        addLine([poly[i][0], poly[i][1], 0.45], [poly[i+1][0], poly[i+1][1], 0.45], prevCol);
+        addLine([poly[i][0], poly[i][1], 0.52], [poly[i+1][0], poly[i+1][1], 0.52], prevCol);
       }
     }
   }
@@ -1718,7 +2292,7 @@ function rebuildDynamicLinesIfNeeded() {
     for (const stroke of latestState.ink_strokes) {
       for (let i = 0; i + 1 < stroke.length; i++) {
         const p0 = stroke[i], p1 = stroke[i + 1];
-        addLine([p0[0], p0[1], Math.max(0.55, p0[2])], [p1[0], p1[1], Math.max(0.55, p1[2])], inkCol);
+        addLine([p0[0], p0[1], Math.max(0.62, p0[2])], [p1[0], p1[1], Math.max(0.62, p1[2])], inkCol);
       }
     }
   }
@@ -1824,8 +2398,61 @@ function drawSolidItem(mesh, M, color, rough, metal, emissive) {
 
 const glReady = initGL();
 
+let lastGpSend = 0;
+let lastGpRumble = 0;
+const gpPrevBtns = {};
+function pollGamepad(now) {
+  if (!navigator.getGamepads) return;
+  const gps = navigator.getGamepads();
+  let gp = null;
+  for (const g of gps) {
+    if (g && g.connected) { gp = g; break; }
+  }
+  if (!gp) return;
+
+  const btnEdge = (idx, fn) => {
+    const down = Boolean(gp.buttons[idx] && gp.buttons[idx].pressed);
+    if (down && !gpPrevBtns[idx]) fn();
+    gpPrevBtns[idx] = down;
+  };
+  btnEdge(1, triggerEstop);
+  btnEdge(0, teachRecord);
+  btnEdge(3, () => applyPreset('ready'));
+
+  if (latestState && latestState.limit_rumble && now - lastGpRumble > 180 && gp.vibrationActuator && gp.vibrationActuator.playEffect) {
+    lastGpRumble = now;
+    const str = Math.max(0.2, Math.min(1.0, Number(latestState.rumble_strength || 0.45)));
+    gp.vibrationActuator.playEffect('dual-rumble', {
+      startDelay: 0,
+      duration: 95,
+      weakMagnitude: Math.min(1.0, 0.22 + str * 0.72),
+      strongMagnitude: Math.min(1.0, 0.12 + str * 0.65),
+    }).catch(() => {});
+  }
+
+  if (now - lastGpSend < 33) return;
+  const gpDt = lastGpSend > 0 ? Math.min(0.08, Math.max(0.016, (now - lastGpSend) / 1000)) : 0.033;
+  lastGpSend = now;
+
+  const dz = v => (Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85);
+  const spd = CONT_SPEEDS[contSpeedIdx];
+  const dx = dz(-(gp.axes[1] || 0)) * spd.pos * gpDt;
+  const dy = dz(-(gp.axes[0] || 0)) * spd.pos * gpDt;
+  const dzVal = dz(-(gp.axes[3] || 0)) * spd.pos * gpDt;
+  const d_roll = dz(gp.axes[2] || 0) * spd.rot * gpDt;
+  const d_pitch = ((gp.buttons[12] && gp.buttons[12].pressed ? 1 : 0) - (gp.buttons[13] && gp.buttons[13].pressed ? 1 : 0)) * spd.rot * gpDt;
+  const l2 = gp.buttons[6] ? gp.buttons[6].value : 0;
+  const r2 = gp.buttons[7] ? gp.buttons[7].value : 0;
+  const d_grip = Math.abs(l2 - r2) > 0.08 ? (l2 - r2) * spd.grip * gpDt : 0;
+
+  if (Math.abs(dx) + Math.abs(dy) + Math.abs(dzVal) + Math.abs(d_pitch) + Math.abs(d_roll) + Math.abs(d_grip) > 1e-3) {
+    wsSend({ type: 'gamepad_delta', dx, dy, dz: dzVal, d_pitch, d_roll, d_grip: d_grip || null, speed: spd.srv });
+  }
+}
+
 function render3D(now) {
   if (!glReady) return;
+  pollGamepad(now);
   const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameMs) / 1000));
   lastFrameMs = now;
   const alpha = 1.0 - Math.exp(-26.0 * dt);
@@ -1873,7 +2500,28 @@ function render3D(now) {
   const viewProj = m4Mul(proj, view);
   latestViewProj = viewProj;
 
-  // 1. White writing paper (only when looking from above)
+  // 0. Solid 3D Workbench: Chamfered Slab, Steel Under-frame & Procedural Stone Top
+  gl.useProgram(solidProg);
+  gl.uniformMatrix4fv(solidLocs.uViewProj, false, viewProj);
+  gl.uniform3fv(solidLocs.uCamPos, cam.eye);
+  if (deskSlabMesh) drawSolidItem(deskSlabMesh, m4Ident(), [0.22, 0.25, 0.29], 0.56, 0.18, 0.0);
+  if (deskApronMesh) drawSolidItem(deskApronMesh, m4Ident(), [0.13, 0.15, 0.18], 0.42, 0.48, 0.0);
+
+  const dc = (latestState && latestState.physics && latestState.physics.desk_contact) || null;
+  const targetForce = (dc && dc.active) ? Number(dc.normal_force_n || 0) : 0.0;
+  smoothContactForce += (targetForce - smoothContactForce) * 0.25;
+  if (deskTopMesh && deskProg) {
+    gl.useProgram(deskProg);
+    gl.uniformMatrix4fv(deskLocs.uViewProj, false, viewProj);
+    gl.uniform3fv(deskLocs.uCamPos, cam.eye);
+    gl.uniform2f(deskLocs.uContactPos, (dc && dc.pos) ? dc.pos[0] : 0.0, (dc && dc.pos) ? dc.pos[1] : 0.0);
+    gl.uniform1f(deskLocs.uContactForce, smoothContactForce);
+    gl.uniform1f(deskLocs.uTime, now * 0.001);
+    gl.bindVertexArray(deskTopMesh.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, deskTopMesh.count);
+  }
+
+  // 1. White writing paper (cleanly above solid tabletop)
   if (camPitch >= -0.02 && paperMesh) {
     gl.useProgram(solidProg);
     gl.uniformMatrix4fv(solidLocs.uViewProj, false, viewProj);
@@ -1881,7 +2529,7 @@ function render3D(now) {
     drawSolidItem(paperMesh, m4Ident(), [0.99, 0.99, 0.995], 0.90, 0.0, 0.16);
   }
 
-  // 2. Static Grid & Axes + Dirty-checked Plotter/Ink/Dropzone lines
+  // 2. Origin Axes & Dirty-checked Plotter/Ink/Dropzone lines
   gl.useProgram(lineProg);
   gl.uniformMatrix4fv(lineLocs.uViewProj, false, viewProj);
   gl.enable(gl.BLEND);
@@ -1899,9 +2547,9 @@ function render3D(now) {
   const { draws, tipWorld } = buildAssemblyDrawList(visAngles);
   latestTipWorld = tipWorld;
 
-  // 3. Stencil Planar Shadows
+  // 3. Stencil Planar Shadows (Z=0.32 above paper & desk top)
   if (camPitch >= -0.02) {
-    const shadowProj = m4Mul(viewProj, makePlanarShadowMatrix(0.16));
+    const shadowProj = m4Mul(viewProj, makePlanarShadowMatrix(0.32));
     gl.useProgram(shadowProg);
     gl.uniformMatrix4fv(shadowLocs.uShadowProj, false, shadowProj);
     gl.enable(gl.STENCIL_TEST);
@@ -1931,7 +2579,7 @@ function render3D(now) {
   }
 
   // 5. 3D Tip Drag Gizmo Overlay (RGB Arrows)
-  if (gizmoEnabled && ctrlMode === 'cart') {
+  if (gizmoEnabled && ctrlMode !== 'joint') {
     gl.disable(gl.DEPTH_TEST);
     const activeAx = gizmoAxis || hoveredAxis;
     const Ttip = m4Trans(tipWorld[0], tipWorld[1], tipWorld[2]);
@@ -1953,9 +2601,436 @@ function render3D(now) {
     gl.enable(gl.DEPTH_TEST);
   }
   gl.bindVertexArray(null);
+  if (activeTabIdx === 0 && ctrlMode === 'plan2d') {
+    drawPlan2DPad();
+    drawZRail();
+  }
 
   requestAnimationFrame(render3D);
 }
+
+// ==================== 2D Top-Down Radar Pad & Z-Height Rail ====================
+const plan2DCanvas = document.getElementById('plan2DCanvas');
+const plan2DCtx = plan2DCanvas.getContext('2d');
+const zRailCanvas = document.getElementById('zRailCanvas');
+const zRailCtx = zRailCanvas.getContext('2d');
+
+function getPlan2DXform(W, H) {
+  const s = Math.min((W - 14) / 530, (H - 14) / 430);
+  const ox = W * 0.5, oy = H * 0.74;
+  return {
+    s, ox, oy,
+    toPx: (wx, wy) => [ox - wy * s, oy - wx * s],
+    toWorld: (px, py) => ({ x: (oy - py) / s, y: (ox - px) / s }),
+  };
+}
+
+function clampPlan2DXY(wx, wy, curZ) {
+  let x = Math.max(-260, Math.min(285, wx));
+  let y = Math.max(-260, Math.min(260, wy));
+  const r = Math.hypot(x, y);
+  if (r > 282) {
+    x *= 282 / r;
+    y *= 282 / r;
+  } else if (curZ < 75 && r < 92) {
+    if (r < 1e-3) { x = 92; y = 0; }
+    else { x *= 92 / r; y *= 92 / r; }
+  }
+  return [x, y];
+}
+
+function sendPlan2DXY(wx, wy) {
+  const curZ = (latestState && latestState.cart_target) ? Number(latestState.cart_target[2]) : 120;
+  const [cx, cy] = clampPlan2DXY(wx, wy, curZ);
+  plan2DDragCmdXY = [cx, cy];
+  wsSend({ type: 'drag_target', x: cx, y: cy, z: curZ, speed: 1050 });
+}
+
+function quickSetZ(targetZ) {
+  const ct = (latestState && latestState.cart_target) || (latestState && latestState.fk && latestState.fk.tip_xyz) || [172, 0, 120];
+  const physOn = latestState && latestState.physics && latestState.physics.enabled;
+  const zCmd = (targetZ === 0 && physOn && (!latestState || latestState.tool === 'gripper')) ? -1.5 : Number(targetZ);
+  wsSend({ type: 'drag_target', x: Number(ct[0]), y: Number(ct[1]), z: zCmd, speed: 850 });
+}
+
+function drawPlan2DPad() {
+  const rect = plan2DCanvas.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return;
+  const dpr = window.devicePixelRatio || 1;
+  const pw = Math.round(rect.width * dpr), ph = Math.round(rect.height * dpr);
+  if (plan2DCanvas.width !== pw || plan2DCanvas.height !== ph) {
+    plan2DCanvas.width = pw; plan2DCanvas.height = ph;
+  }
+  const W = rect.width, H = rect.height;
+  const ctx = plan2DCtx;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#f7f8fa';
+  ctx.fillRect(0, 0, W, H);
+
+  const xf = getPlan2DXform(W, H);
+  const toPx = xf.toPx;
+
+  // Desk outline & 50mm workspace grid
+  const [dx0, dy0] = toPx(360, 320);
+  const [dx1, dy1] = toPx(-320, -320);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(dx0, dy0, dx1 - dx0, dy1 - dy0);
+  ctx.strokeStyle = '#d1d5db';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(dx0, dy0, dx1 - dx0, dy1 - dy0);
+
+  ctx.strokeStyle = '#eceff3';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let gx = -100; gx <= 300; gx += 50) {
+    const [a0, b0] = toPx(gx, -265), [a1, b1] = toPx(gx, 265);
+    ctx.moveTo(a0, b0); ctx.lineTo(a1, b1);
+  }
+  for (let gy = -250; gy <= 250; gy += 50) {
+    const [a0, b0] = toPx(-110, gy), [a1, b1] = toPx(320, gy);
+    ctx.moveTo(a0, b0); ctx.lineTo(a1, b1);
+  }
+  ctx.stroke();
+
+  // Origin datum axes
+  ctx.strokeStyle = '#d6dbe3';
+  ctx.beginPath();
+  let [ox0, oy0] = toPx(-110, 0), [ox1, oy1] = toPx(310, 0);
+  ctx.moveTo(ox0, oy0); ctx.lineTo(ox1, oy1);
+  [ox0, oy0] = toPx(0, -260); [ox1, oy1] = toPx(0, 260);
+  ctx.moveTo(ox0, oy0); ctx.lineTo(ox1, oy1);
+  ctx.stroke();
+
+  // Writing paper
+  const [p0x, p0y] = toPx(215, 88), [p1x, p1y] = toPx(125, -88);
+  ctx.fillStyle = '#fcfcfd';
+  ctx.fillRect(p0x, p0y, p1x - p0x, p1y - p0y);
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(p0x, p0y, p1x - p0x, p1y - p0y);
+
+  // Outer reach boundary (R = 282mm)
+  const [bx, by] = toPx(0, 0);
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = '#9ca3af';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.arc(bx, by, 282 * xf.s, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Drop zone target
+  const phys = latestState && latestState.physics;
+  if (phys && phys.enabled && phys.drop_zone) {
+    const dz = phys.drop_zone;
+    const [dzx, dzy] = toPx(dz.x, dz.y);
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = '#e84c1e';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(dzx, dzy, dz.radius * xf.s, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Robot pedestal base
+  ctx.fillStyle = '#e2e5ea';
+  ctx.beginPath();
+  ctx.arc(bx, by, 76 * xf.s, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 9px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('底座', bx, by);
+
+  // Physics rigid-body blocks
+  if (phys && phys.enabled && phys.blocks) {
+    for (const b of phys.blocks) {
+      const [cx, cy] = toPx(b.pos[0], b.pos[1]);
+      const q = b.quat || [1, 0, 0, 0];
+      const yaw = Math.atan2(2 * (q[0] * q[3] + q[1] * q[2]), 1 - 2 * (q[2] * q[2] + q[3] * q[3]));
+      const sw = Math.max(8, (b.size_mm ? b.size_mm[1] : 22) * xf.s);
+      const sh = Math.max(8, (b.size_mm ? b.size_mm[0] : 22) * xf.s);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-yaw);
+      ctx.fillStyle = b.color || '#c89763';
+      ctx.fillRect(-sw * 0.5, -sh * 0.5, sw, sh);
+      const isHi = b.grasped || plan2DHoverBlock === b.id;
+      ctx.strokeStyle = isHi ? '#e84c1e' : '#27272a';
+      ctx.lineWidth = isHi ? 1.8 : 1.0;
+      ctx.strokeRect(-sw * 0.5, -sh * 0.5, sw, sh);
+      ctx.restore();
+    }
+  }
+
+  // Arm top-down skeleton projection
+  const fk = latestState && latestState.fk;
+  if (fk && fk.joints_xyz) {
+    const j = fk.joints_xyz;
+    const pts = [j.base, j.j3, j.j5, j.tip].map(p => toPx(p[0], p[1]));
+    ctx.strokeStyle = 'rgba(24, 24, 27, 0.36)';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
+    ctx.stroke();
+    ctx.fillStyle = '#3f3f46';
+    for (let idx = 1; idx < pts.length - 1; idx++) {
+      ctx.beginPath();
+      ctx.arc(pts[idx][0], pts[idx][1], 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Active desk contact ripple
+  const dc = phys && phys.desk_contact;
+  if (dc && dc.active && dc.pos) {
+    const [rx, ry] = toPx(dc.pos[0], dc.pos[1]);
+    const pulse = 8 + 7 * Math.sin(performance.now() * 0.012);
+    ctx.strokeStyle = 'rgba(232, 76, 30, 0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(rx, ry, pulse, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Current tip & drag target
+  const tip = (fk && fk.tip_xyz) || latestTipWorld;
+  const [tx, ty] = toPx(tip[0], tip[1]);
+  if (plan2DDragCmdXY) {
+    const [cx, cy] = toPx(plan2DDragCmdXY[0], plan2DDragCmdXY[1]);
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = 'rgba(232, 76, 30, 0.6)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty); ctx.lineTo(cx, cy);
+    ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = '#e84c1e';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#e84c1e';
+  ctx.beginPath();
+  ctx.arc(tx, ty, 5.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Compass edge labels
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '600 9.5px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText('前 +X', W * 0.5, 4);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('左 +Y', 5, H * 0.5);
+  ctx.textAlign = 'right';
+  ctx.fillText('右 -Y', W - 5, H * 0.5);
+}
+
+function drawZRail() {
+  const rect = zRailCanvas.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return;
+  const dpr = window.devicePixelRatio || 1;
+  const pw = Math.round(rect.width * dpr), ph = Math.round(rect.height * dpr);
+  if (zRailCanvas.width !== pw || zRailCanvas.height !== ph) {
+    zRailCanvas.width = pw; zRailCanvas.height = ph;
+  }
+  const W = rect.width, H = rect.height;
+  const ctx = zRailCtx;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#f7f8fa';
+  ctx.fillRect(0, 0, W, H);
+
+  const Z_MAX = 320, Z_MIN = -18;
+  const padY = 12, spanH = H - padY * 2;
+  const zToY = z => padY + ((Z_MAX - Math.max(Z_MIN, Math.min(Z_MAX, z))) / (Z_MAX - Z_MIN)) * spanH;
+  const yDesk = zToY(0);
+
+  const phys = latestState && latestState.physics;
+  const dc = phys && phys.desk_contact;
+  const pressing = Boolean(dc && dc.active);
+
+  // Desk press zone below Z=0
+  ctx.fillStyle = pressing ? 'rgba(220, 38, 38, 0.24)' : 'rgba(232, 76, 30, 0.11)';
+  ctx.fillRect(0, yDesk, W, H - yDesk);
+
+  // Reference height ticks
+  ctx.font = '500 9px "SF Mono", Menlo, monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  for (const zTick of [300, 200, 100, 50, 14]) {
+    const yy = zToY(zTick);
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(4, yy); ctx.lineTo(W - 4, yy);
+    ctx.stroke();
+    ctx.fillStyle = '#9ca3af';
+    ctx.fillText(String(zTick), 5, yy);
+  }
+
+  // Height bar from Z=0 to actual tip Z
+  const tipZ = (latestState && latestState.fk && latestState.fk.tip_xyz) ? Number(latestState.fk.tip_xyz[2]) : 126.7;
+  const yTip = zToY(tipZ);
+  const barX = W * 0.56, barW = 14;
+  ctx.fillStyle = '#e5e7eb';
+  ctx.fillRect(barX, padY, barW, yDesk - padY);
+  ctx.fillStyle = pressing ? '#e84c1e' : '#3b82f6';
+  const topY = Math.min(yTip, yDesk), botY = Math.max(yTip, yDesk);
+  ctx.fillRect(barX, topY, barW, Math.max(2, botY - topY));
+
+  // Bold solid desk boundary line at Z=0
+  ctx.strokeStyle = pressing ? '#dc2626' : '#18181b';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(3, yDesk); ctx.lineTo(W - 3, yDesk);
+  ctx.stroke();
+  ctx.fillStyle = pressing ? '#dc2626' : '#52525b';
+  ctx.font = '700 8.5px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('桌面 0', 3, Math.min(H - 7, yDesk + 9));
+
+  // Downward target ghost marker when pushing into desk
+  if (zRailDragging && zRailTargetZ !== null && zRailTargetZ < 0) {
+    const yCmd = zToY(zRailTargetZ);
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(barX - 4, yCmd); ctx.lineTo(barX + barW + 4, yCmd);
+    ctx.stroke();
+  }
+
+  // Draggable current-Z handle pill
+  const hy = Math.max(11, Math.min(H - 11, yTip));
+  ctx.fillStyle = pressing ? '#dc2626' : '#18181b';
+  ctx.beginPath();
+  ctx.roundRect(W - 30, hy - 8, 27, 16, 4);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 9.5px "SF Mono", Menlo, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(Math.round(tipZ), W - 16.5, hy + 0.5);
+}
+
+plan2DCanvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  plan2DCanvas.setPointerCapture(e.pointerId);
+  plan2DDragging = true;
+  const r = plan2DCanvas.getBoundingClientRect();
+  const xf = getPlan2DXform(r.width, r.height);
+  const w = xf.toWorld(e.clientX - r.left, e.clientY - r.top);
+  sendPlan2DXY(w.x, w.y);
+});
+plan2DCanvas.addEventListener('pointermove', e => {
+  const r = plan2DCanvas.getBoundingClientRect();
+  const px = e.clientX - r.left, py = e.clientY - r.top;
+  const xf = getPlan2DXform(r.width, r.height);
+  const blocks = (latestState && latestState.physics && latestState.physics.blocks) || [];
+  let hov = null;
+  for (const b of blocks) {
+    const [bx, by] = xf.toPx(b.pos[0], b.pos[1]);
+    if (Math.hypot(px - bx, py - by) <= 13) { hov = b.id; break; }
+  }
+  plan2DHoverBlock = hov;
+  plan2DCanvas.style.cursor = hov ? 'pointer' : 'crosshair';
+  if (!plan2DDragging) return;
+  const now = performance.now();
+  if (now - lastPlan2DSend < 33) return;
+  lastPlan2DSend = now;
+  const w = xf.toWorld(px, py);
+  sendPlan2DXY(w.x, w.y);
+});
+const endPlan2DDrag = () => { plan2DDragging = false; plan2DDragCmdXY = null; };
+plan2DCanvas.addEventListener('pointerup', endPlan2DDrag);
+plan2DCanvas.addEventListener('pointercancel', endPlan2DDrag);
+plan2DCanvas.addEventListener('dblclick', e => {
+  const r = plan2DCanvas.getBoundingClientRect();
+  const px = e.clientX - r.left, py = e.clientY - r.top;
+  const xf = getPlan2DXform(r.width, r.height);
+  const blocks = (latestState && latestState.physics && latestState.physics.blocks) || [];
+  for (const b of blocks) {
+    const [bx, by] = xf.toPx(b.pos[0], b.pos[1]);
+    if (Math.hypot(px - bx, py - by) <= 16) {
+      wsSend({ type: 'drag_target', x: Number(b.pos[0]), y: Number(b.pos[1]), z: Math.max(38, Number(b.pos[2]) + 34), speed: 900 });
+      return;
+    }
+  }
+  const w = xf.toWorld(px, py);
+  const curZ = (latestState && latestState.cart_target) ? Number(latestState.cart_target[2]) : 120;
+  const [cx, cy] = clampPlan2DXY(w.x, w.y, curZ);
+  wsSend({ type: 'drag_target', x: cx, y: cy, z: curZ, speed: 900 });
+});
+
+function handleZRailPointer(e) {
+  const r = zRailCanvas.getBoundingClientRect();
+  const py = e.clientY - r.top;
+  const padY = 12, spanH = Math.max(10, r.height - padY * 2);
+  const Z_MAX = 320, Z_MIN = -18;
+  const rawZ = Z_MAX - ((py - padY) / spanH) * (Z_MAX - Z_MIN);
+  const physOn = latestState && latestState.physics && latestState.physics.enabled;
+  const minAllow = (physOn && (!latestState || latestState.tool === 'gripper')) ? -18 : 2;
+  const zCmd = Math.max(minAllow, Math.min(Z_MAX, rawZ));
+  zRailTargetZ = zCmd;
+  const ct = (latestState && latestState.cart_target) || (latestState && latestState.fk && latestState.fk.tip_xyz) || [172, 0, 120];
+  wsSend({ type: 'drag_target', x: Number(ct[0]), y: Number(ct[1]), z: zCmd, speed: 1050 });
+}
+zRailCanvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  zRailCanvas.setPointerCapture(e.pointerId);
+  zRailDragging = true;
+  handleZRailPointer(e);
+  if (!zPressTimer) {
+    zPressTimer = setInterval(() => {
+      if (zRailDragging && zRailTargetZ !== null && zRailTargetZ < 0) {
+        const ct = (latestState && latestState.cart_target) || (latestState && latestState.fk && latestState.fk.tip_xyz) || [172, 0, 0];
+        wsSend({ type: 'drag_target', x: Number(ct[0]), y: Number(ct[1]), z: zRailTargetZ, speed: 1050 });
+      }
+    }, 60);
+  }
+});
+zRailCanvas.addEventListener('pointermove', e => {
+  if (!zRailDragging) return;
+  const now = performance.now();
+  if (now - lastPlan2DSend < 33) return;
+  lastPlan2DSend = now;
+  handleZRailPointer(e);
+});
+const endZRailDrag = () => {
+  if (zPressTimer) { clearInterval(zPressTimer); zPressTimer = null; }
+  const wasPressing = zRailTargetZ !== null && zRailTargetZ < 0;
+  zRailDragging = false;
+  zRailTargetZ = null;
+  if (wasPressing) wsSend({ type: 'vel_cart', vx: 0, vy: 0, vz: 0, v_pitch: 0, v_roll: 0, v_grip: 0 });
+};
+zRailCanvas.addEventListener('pointerup', endZRailDrag);
+zRailCanvas.addEventListener('pointercancel', endZRailDrag);
+zRailCanvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const ct = (latestState && latestState.cart_target) || (latestState && latestState.fk && latestState.fk.tip_xyz) || [172, 0, 120];
+  const stepZ = (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 1 : 4);
+  const physOn = latestState && latestState.physics && latestState.physics.enabled;
+  const minAllow = (physOn && (!latestState || latestState.tool === 'gripper')) ? -3 : 2;
+  const zNext = Math.max(minAllow, Math.min(320, Number(ct[2]) + stepZ));
+  wsSend({ type: 'drag_target', x: Number(ct[0]), y: Number(ct[1]), z: zNext, speed: 950 });
+}, { passive: false });
 
 function drawPlotPreview(strokes) {
   const W = plotCanvas.width, H = plotCanvas.height;
@@ -2054,6 +3129,8 @@ function applyState(st) {
   const tip = st.fk.tip_xyz;
   document.getElementById('tipLine').textContent =
     `X ${tip[0].toFixed(1)} · Y ${tip[1].toFixed(1)} · Z ${tip[2].toFixed(1)} mm  |  倾角 ${st.cart_pitch.toFixed(1)}° · 旋转 ${st.cart_roll.toFixed(1)}°`;
+  const p2Coord = document.getElementById('plan2DCoord');
+  if (p2Coord) p2Coord.textContent = `X ${Math.round(tip[0])} · Y ${Math.round(tip[1])} · Z ${Math.round(tip[2])}`;
   const phys = st.physics || { enabled: false, held_mass_g: 0, held_label: null, blocks: [] };
   if (phys.enabled !== cachedPhysEnabled) { cachedPhysEnabled = phys.enabled; dynLinesDirty = true; }
   const heldTag = (phys.enabled && phys.held_mass_g > 0) ? `  |  载荷 +${Math.round(phys.held_mass_g)}g` : '';
@@ -2073,28 +3150,66 @@ function applyState(st) {
   document.getElementById('gripPctLabel').textContent = st.tool === 'pen' ? '写字头已装' : `${gp}%`;
   if (!draggingGripSlider) gripSlider.value = gp;
 
-  // Physics readout (dirty checked)
-  const pSig = `${st.mode}:${phys.enabled}:${(phys.blocks||[]).length}:${phys.held_label||''}`;
+  // Physics readout & desk contact force HUD (dirty checked)
+  const dc = phys.desk_contact || {};
+  const dcKey = dc.active ? `1:${dc.part}:${Number(dc.normal_force_n||0).toFixed(1)}:${Number(dc.friction_force_n||0).toFixed(1)}` : '0';
+  const pSig = `${st.mode}:${phys.enabled}:${(phys.blocks||[]).length}:${phys.held_label||''}:${dcKey}`;
   if (pSig !== lastPhysSig) {
     lastPhysSig = pSig;
     const ptBtn = document.getElementById('btnPhysToggle');
     const pRead = document.getElementById('physReadout');
+    const cLine = document.getElementById('contactLine');
+    const dfVal = document.getElementById('deskForceVal');
+    const dfFill = document.getElementById('deskForceFill');
     if (st.mode === 'hardware') {
       ptBtn.textContent = '真机模式';
       ptBtn.classList.remove('active');
       pRead.textContent = '真机同步中（物理沙盒自动停用）';
+      if (cLine) { cLine.textContent = '桌面接触: 真机模式（实体桌面检测已旁路）'; cLine.classList.remove('warn'); }
+      if (dfVal) dfVal.textContent = '0.0 N · 真机';
+      if (dfFill) dfFill.style.width = '0%';
     } else if (phys.enabled) {
       ptBtn.textContent = '物理: 开';
       ptBtn.classList.add('active');
       pRead.textContent = phys.held_label
         ? `场景 ${(phys.blocks || []).length} 块 · 已抓: ${phys.held_label}`
         : `场景 ${(phys.blocks || []).length} 个配重块 · 未抓取`;
+      if (dc.active) {
+        const fn = Number(dc.normal_force_n || 0);
+        const ff = Number(dc.friction_force_n || 0);
+        const pct = Math.min(100, (fn / 35.0) * 100);
+        if (cLine) {
+          cLine.textContent = `桌面阻挡 (${dc.part || 'tip'}): 法向阻力 ${fn.toFixed(1)} N · 摩擦 ${ff.toFixed(1)} N`;
+          cLine.classList.add('warn');
+        }
+        if (dfVal) dfVal.textContent = `${fn.toFixed(1)} N · 摩擦 ${ff.toFixed(1)} N`;
+        const zHint = document.getElementById('zRailHint');
+        if (zHint) zHint.textContent = `压桌 ${fn.toFixed(1)} N`;
+        if (dfFill) {
+          dfFill.style.width = `${pct.toFixed(1)}%`;
+          dfFill.style.background = fn > 20 ? '#dc2626' : '#e84c1e';
+        }
+      } else {
+        if (cLine) { cLine.textContent = '桌面接触: 悬空 · Z 净空'; cLine.classList.remove('warn'); }
+        if (dfVal) dfVal.textContent = '0.0 N · 未接触';
+        const zHint = document.getElementById('zRailHint');
+        if (zHint) zHint.textContent = '0mm=桌面';
+        if (dfFill) dfFill.style.width = '0%';
+      }
     } else {
       ptBtn.textContent = '物理: 关';
       ptBtn.classList.remove('active');
       pRead.textContent = '物理引擎已关闭（纯运动学预览）';
+      if (cLine) { cLine.textContent = '桌面接触: 物理已关闭'; cLine.classList.remove('warn'); }
+      if (dfVal) dfVal.textContent = '0.0 N · 已停用';
+      const zHint = document.getElementById('zRailHint');
+      if (zHint) zHint.textContent = '物理已关';
+      if (dfFill) dfFill.style.width = '0%';
     }
   }
+
+  // Always update persistent bottom 7-servo telemetry dock across all tabs
+  updateServoDock(st);
 
   // Only update visible tab DOMs!
   if (activeTabIdx === 0 && ctrlMode === 'joint') {
@@ -2130,6 +3245,7 @@ function applyState(st) {
     document.getElementById('cfgPenLen').value = st.config.pen_protrusion_mm;
     document.getElementById('cfgPaperZ').value = st.config.paper_z_mm;
     document.getElementById('cfgMaxTq').value = st.config.max_torque;
+    document.getElementById('cfgHwSafe').checked = (st.config.hw_safe_speed !== false);
     document.getElementById('calRows').innerHTML = st.config.servos.map((s, i) => `
       <div class="cal-row">
         <span>ID ${s.id}</span>
@@ -2153,6 +3269,8 @@ function connectWS() {
 refreshPorts();
 connectWS();
 previewPlot('text', 'MK-VI');
+const urlMode = new URLSearchParams(location.search).get('mode');
+if (urlMode === 'plan2d' || urlMode === 'joint' || urlMode === 'cart') setCtrlMode(urlMode);
 requestAnimationFrame(render3D);
 </script>
 </body>

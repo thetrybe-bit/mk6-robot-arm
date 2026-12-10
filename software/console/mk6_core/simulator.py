@@ -37,7 +37,13 @@ class SimulatedArm:
         self.targets = list(clamped)
         self.velocities = [0.0] * 7
 
-    def step(self, dt: float, payload_g: float = 0.0, jaw_min_open_deg: Optional[float] = None) -> None:
+    def step(
+        self,
+        dt: float,
+        payload_g: float = 0.0,
+        jaw_min_open_deg: Optional[float] = None,
+        desk_load_boost: Optional[List[float]] = None,
+    ) -> None:
         if dt <= 0:
             return
         max_step = self.speed_limit_dps * dt
@@ -62,7 +68,9 @@ class SimulatedArm:
 
         j2_tq = estimate_j2_torque_kgcm(self.angles, payload_g=payload_g)
         for i in range(7):
+            boost = float(desk_load_boost[i]) if (desk_load_boost and i < len(desk_load_boost)) else 0.0
             load_factor = (j2_tq / 30.0) if i == 1 else (0.12 if self.torque_enabled else 0.0)
+            load_factor = max(load_factor, min(1.0, boost / 80.0))
             ambient_eq = 28.0 + load_factor * 28.0
             self.temps[i] += (ambient_eq - self.temps[i]) * min(1.0, dt * 0.08)
 
@@ -71,6 +79,7 @@ class SimulatedArm:
         cfg: Dict[str, Any],
         payload_g: float = 0.0,
         grip_squeeze_pct: float = 0.0,
+        desk_load_boost: Optional[List[float]] = None,
     ) -> List[Dict[str, Any]]:
         j2_tq = estimate_j2_torque_kgcm(self.angles, payload_g=payload_g)
         out = []
@@ -78,21 +87,27 @@ class SimulatedArm:
             scfg = cfg["servos"][i]
             sign = int(scfg.get("sign", 1))
             offset = float(scfg.get("offset_deg", 0.0))
+            boost = float(desk_load_boost[i]) if (desk_load_boost and i < len(desk_load_boost)) else 0.0
             if not self.torque_enabled:
                 load_pct = 0.0
                 curr_ma = 45
-            elif i == 1:
-                load_pct = min(98.0, (j2_tq / 30.0) * 100.0)
-                curr_ma = int(120 + load_pct * 18)
-            elif i in (2, 4):
-                load_pct = round(8.0 + abs(math.sin(math.radians(self.angles[i]))) * 14.0, 1)
-                curr_ma = int(95 + load_pct * 12)
-            elif i == 6 and grip_squeeze_pct > 0.0:
-                load_pct = round(max(4.5, float(grip_squeeze_pct)), 1)
-                curr_ma = int(90 + load_pct * 14)
             else:
-                load_pct = 4.5
-                curr_ma = 85
+                vel_load = min(18.0, abs(self.velocities[i]) * 0.10)
+                if i == 1:
+                    load_pct = min(98.0, (j2_tq / 30.0) * 100.0 + vel_load * 0.5 + boost)
+                    curr_ma = int(120 + load_pct * 18)
+                elif i in (2, 4):
+                    load_pct = round(
+                        min(95.0, 8.0 + abs(math.sin(math.radians(self.angles[i]))) * 14.0 + (payload_g / 1000.0) * 35.0 + vel_load + boost),
+                        1,
+                    )
+                    curr_ma = int(95 + load_pct * 12)
+                elif i == 6:
+                    load_pct = round(min(95.0, max(4.5 + vel_load, float(grip_squeeze_pct))), 1)
+                    curr_ma = int(90 + load_pct * 14)
+                else:
+                    load_pct = round(min(92.0, 4.5 + vel_load + boost), 1)
+                    curr_ma = int(85 + load_pct * 11)
 
             out.append({
                 "id": int(scfg["id"]),

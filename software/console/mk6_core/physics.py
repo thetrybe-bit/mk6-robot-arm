@@ -1,11 +1,97 @@
-"""Modular 3D rigid-body physics sandbox for MK-VI V3.2 (NumPy-only, zero external dependencies)."""
+"""Modular 3D rigid-body physics sandbox for MK-VI V3.3 (NumPy-only, zero external dependencies)."""
 
 import math
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
-from .config import GEOM
+from .config import GEOM, clamp_joints
+from .kinematics import forward_kinematics
+
+DESK_BOUNDS: Dict[str, float] = {
+    "x_min": -320.0,
+    "x_max": 360.0,
+    "y_min": -320.0,
+    "y_max": 320.0,
+    "z_top": 0.0,
+    "thickness_mm": 22.0,
+}
+
+
+def _arm_desk_spheres(
+    fk: Dict[str, Any],
+    tool: str = "gripper",
+    pen_protrusion_mm: float = 28.0,
+) -> List[Tuple[str, np.ndarray, float]]:
+    jxyz = fk["joints_xyz"]
+    T_tool = np.array(fk["joint_frames"]["tool"], dtype=np.float64)
+    T_j7 = np.array(fk["joint_frames"]["j7"], dtype=np.float64)
+    R_tool = T_tool[:3, :3]
+    p_tool = T_tool[:3, 3]
+    p_j3 = np.array(jxyz["j3"], dtype=np.float64)
+    p_j4 = np.array(jxyz["j4"], dtype=np.float64)
+    p_j5 = np.array(jxyz["j5"], dtype=np.float64)
+    p_forearm_mid = 0.5 * (p_j3 + p_j4)
+    p_palm = p_tool + R_tool @ np.array([0.0, 0.0, 26.0], dtype=np.float64)
+
+    spheres: List[Tuple[str, np.ndarray, float]] = [
+        ("elbow", p_j3, 20.0),
+        ("forearm", p_forearm_mid, 18.0),
+        ("wrist", p_j5, 18.0),
+        ("palm", p_palm, 18.0),
+    ]
+    if tool == "gripper":
+        p_fix_tip = p_tool + R_tool @ np.array([14.0, 0.0, 91.5], dtype=np.float64)
+        p_mov_tip = (T_j7 @ np.array([9.0, 0.0, 38.0, 1.0], dtype=np.float64))[:3]
+        spheres.append(("fix_tip", p_fix_tip, 2.5))
+        spheres.append(("mov_tip", p_mov_tip, 2.5))
+    else:
+        p_pen_tip = p_tool + R_tool @ np.array([0.0, 0.0, 52.5 + float(pen_protrusion_mm)], dtype=np.float64)
+        p_pen_collar = p_tool + R_tool @ np.array([0.0, 0.0, 44.0], dtype=np.float64)
+        spheres.append(("pen_tip", p_pen_tip, 0.8))
+        spheres.append(("pen_collar", p_pen_collar, 8.0))
+    return spheres
+
+
+def evaluate_arm_desk_contacts(
+    fk: Dict[str, Any],
+    tool: str = "gripper",
+    pen_protrusion_mm: float = 28.0,
+) -> Dict[str, Any]:
+    """Evaluate signed penetration depth and clearance between arm collision spheres and Z=0 desk."""
+    z_top = DESK_BOUNDS["z_top"]
+    x_min, x_max = DESK_BOUNDS["x_min"], DESK_BOUNDS["x_max"]
+    y_min, y_max = DESK_BOUNDS["y_min"], DESK_BOUNDS["y_max"]
+
+    best_part = ""
+    best_center = np.zeros(3, dtype=np.float64)
+    best_pen = -1e9
+    min_clearance = 1e9
+
+    for name, center, radius in _arm_desk_spheres(fk, tool=tool, pen_protrusion_mm=pen_protrusion_mm):
+        cx, cy, cz = float(center[0]), float(center[1]), float(center[2])
+        if cx < x_min or cx > x_max or cy < y_min or cy > y_max:
+            continue
+        clearance = (cz - radius) - z_top
+        pen = -clearance
+        if clearance < min_clearance:
+            min_clearance = clearance
+        if pen > best_pen:
+            best_pen = pen
+            best_part = name
+            best_center = center
+
+    if min_clearance > 1e8:
+        min_clearance = 999.0
+        best_pen = 0.0
+    max_pen = max(0.0, float(best_pen))
+    return {
+        "colliding": max_pen > 0.0,
+        "pen_mm": float(max_pen),
+        "min_clearance_mm": float(min_clearance),
+        "part": best_part,
+        "contact_xyz": [float(best_center[0]), float(best_center[1]), float(z_top)],
+    }
 
 
 def quat_norm(q: np.ndarray) -> np.ndarray:
@@ -132,7 +218,7 @@ class PhysicsWorld:
     BASE_COLLIDE_Z = 56.0
 
     # CAD jaw contact midpoints: fixed finger inner face in T_tool, moving jaw inner face in T_j7
-    P_FIX_LOCAL = np.array([14.0, 0.0, 79.0], dtype=np.float64)
+    P_FIX_LOCAL = np.array([14.0, 0.0, 89.0], dtype=np.float64)
     P_MOV_LOCAL = np.array([12.5, 0.0, 34.0], dtype=np.float64)
 
     def __init__(self) -> None:
@@ -144,7 +230,24 @@ class PhysicsWorld:
         self._prev_T_tool: Optional[np.ndarray] = None
         self._prev_arm_pts: Optional[List[np.ndarray]] = None
         self.idle_skipped_steps: int = 0
+        self._prev_contact_xy: Optional[Tuple[float, float]] = None
+        self._prev_min_clearance_mm: float = 999.0
+        self.last_desk_contact: Dict[str, Any] = self._empty_desk_contact()
         self.reset_scene()
+
+    @staticmethod
+    def _empty_desk_contact() -> Dict[str, Any]:
+        return {
+            "active": False,
+            "part": "",
+            "pos": [0.0, 0.0, DESK_BOUNDS["z_top"]],
+            "penetration_mm": 0.0,
+            "squeeze_mm": 0.0,
+            "normal_force_n": 0.0,
+            "friction_force_n": 0.0,
+            "total_force_n": 0.0,
+            "impact": False,
+        }
 
     def reset_scene(self) -> Dict[str, Any]:
         self._spawn_counter = 3
@@ -181,6 +284,9 @@ class PhysicsWorld:
             b.sleeping = True
         self._prev_T_tool = None
         self._prev_arm_pts = None
+        self._prev_contact_xy = None
+        self._prev_min_clearance_mm = 999.0
+        self.last_desk_contact = self._empty_desk_contact()
         return {"ok": True, "blocks": len(self.blocks)}
 
     def toggle(self, enabled: bool) -> Dict[str, Any]:
@@ -211,8 +317,22 @@ class PhysicsWorld:
         self._spawn_counter += 1
         if pos_xyz is None:
             px = float(168.0 + self._rng.uniform(-24.0, 24.0))
-            py = float(self._rng.uniform(-38.0, 38.0))
+            py = float(self._rng.uniform(-48.0, 48.0))
             pz = 92.0
+            for _ in range(12):
+                cand_x = float(self._rng.uniform(144.0, 192.0))
+                cand_y = float(self._rng.uniform(-48.0, 48.0))
+                if all(math.hypot(cand_x - float(b.pos[0]), cand_y - float(b.pos[1])) >= 30.0 for b in self.blocks):
+                    px, py = cand_x, cand_y
+                    break
+            else:
+                overlapping_tops = [
+                    float(b.pos[2]) + float(b.half_extents[2])
+                    for b in self.blocks
+                    if math.hypot(px - float(b.pos[0]), py - float(b.pos[1])) < 30.0
+                ]
+                if overlapping_tops:
+                    pz = max(92.0, max(overlapping_tops) + 28.0)
         else:
             px, py, pz = (float(v) for v in pos_xyz)
 
@@ -533,6 +653,7 @@ class PhysicsWorld:
         # Idle short-circuit: skip 8x NumPy substeps when all blocks sleep & arm is stationary/clear
         if (
             had_prev
+            and not self.last_desk_contact.get("active", False)
             and self.held_block() is None
             and all(b.sleeping and b.release_cooldown_s <= 0.0 for b in self.blocks)
             and float(np.linalg.norm(v_tool)) < 0.8
@@ -568,19 +689,27 @@ class PhysicsWorld:
         jaw_stop_deg: Optional[float] = None
         grip_squeeze_pct: float = 0.0
 
+        max_open_gap = self._jaw_gap_at_angle(-40.0)
+
         # 1. Hold / Release currently grasped block
         held = self.held_block()
         if held is not None:
             R_blk = quat_to_rotmat(held.quat)
             R_loc = R_tool_T @ R_blk
             span_x = float(sum(held.size_mm[k] * abs(R_loc[0, k]) for k in range(3)))
-            goal_opening = (float(goal_angles_deg[6]) < float(angles_deg[6]) - 0.8) and (gap_goal > span_x + 1.5)
-            if (not torque_enabled) or (tool != "gripper") or (gap_mm > span_x + 3.0) or goal_opening:
+            effective_span = min(span_x, max_open_gap - 3.5)
+            jaw_stop_hold = max(-33.5, self._solve_jaw_stop_deg(max(4.5, effective_span - 0.5)))
+            goal_opening = (
+                (float(goal_angles_deg[6]) < float(angles_deg[6]) - 0.8 and gap_goal > effective_span + 1.0)
+                or (float(goal_angles_deg[6]) < jaw_stop_hold - 2.2)
+            )
+            wide_open_release = (float(angles_deg[6]) <= -35.0) or (float(goal_angles_deg[6]) <= -36.0)
+            if (not torque_enabled) or (tool != "gripper") or (gap_mm > effective_span + 2.5) or goal_opening or wide_open_release:
                 held.grasped = False
                 held.grasp_rel_pos = None
                 held.grasp_rel_rot = None
                 held.sleeping = False
-                held.release_cooldown_s = 0.30
+                held.release_cooldown_s = 0.65
                 held.vel = v_tool + np.cross(omega_tool, held.pos - p_tool)
                 v_n = float(np.linalg.norm(held.vel))
                 if v_n > 800.0:
@@ -600,25 +729,37 @@ class PhysicsWorld:
                 min_z = float(np.min(corners[:, 2]))
                 if min_z < 0.0:
                     held.pos[2] += -min_z
-                jaw_stop_deg = self._solve_jaw_stop_deg(max(4.5, span_x - 0.5))
+                jaw_stop_deg = jaw_stop_hold
                 over_close = max(0.0, float(goal_angles_deg[6]) - jaw_stop_deg)
                 grip_squeeze_pct = round(min(85.0, 15.0 + over_close * 4.5), 1)
 
         # 2. Check new grasp candidate if gripper is free & active
-        if held is None and tool == "gripper" and torque_enabled and float(angles_deg[6]) > -35.0:
+        if (
+            held is None
+            and tool == "gripper"
+            and torque_enabled
+            and float(angles_deg[6]) > -35.0
+            and float(goal_angles_deg[6]) > -35.0
+        ):
             for b in self.blocks:
                 if b.release_cooldown_s > 0.0:
                     continue
                 p_loc = R_tool_T @ (b.pos - p_tool)
                 R_loc = R_tool_T @ quat_to_rotmat(b.quat)
                 span_x = float(sum(b.size_mm[k] * abs(R_loc[0, k]) for k in range(3)))
+                effective_span = min(span_x, max_open_gap - 3.5)
                 in_x = (p_mov_in_tool[0] - 4.0) <= p_loc[0] <= (self.P_FIX_LOCAL[0] + 4.0)
                 in_y = abs(float(p_loc[1])) <= (b.size_mm[1] * 0.5 + 9.0)
-                in_z = 52.0 <= float(p_loc[2]) <= 98.0
-                closing_or_fit = (float(goal_angles_deg[6]) >= float(angles_deg[6]) - 0.5) or (gap_mm <= span_x + 0.8)
-                if in_x and in_y and in_z and gap_mm <= span_x + 1.8 and closing_or_fit:
+                in_z = 62.0 <= float(p_loc[2]) <= 108.0
+                actively_closing = float(goal_angles_deg[6]) > float(angles_deg[6]) + 0.15
+                tight_static_fit = (abs(float(goal_angles_deg[6]) - float(angles_deg[6])) <= 0.15) and (gap_mm <= effective_span + 0.5)
+                closing_or_fit = actively_closing or tight_static_fit
+                if in_x and in_y and in_z and gap_mm <= effective_span + 1.6 and closing_or_fit:
                     b.grasped = True
                     b.sleeping = False
+                    for other in self.blocks:
+                        if other is not b:
+                            other.sleeping = False
                     mid_x = 0.5 * (float(p_mov_in_tool[0]) + float(self.P_FIX_LOCAL[0]))
                     p_loc[0] = max(float(p_mov_in_tool[0]) + span_x * 0.5, min(float(self.P_FIX_LOCAL[0]) - span_x * 0.5, mid_x))
                     b.grasp_rel_pos = p_loc.copy()
@@ -627,20 +768,20 @@ class PhysicsWorld:
                     b.vel.fill(0.0)
                     b.omega.fill(0.0)
                     held = b
-                    jaw_stop_deg = self._solve_jaw_stop_deg(max(4.5, span_x - 0.5))
+                    jaw_stop_deg = max(-33.5, self._solve_jaw_stop_deg(max(4.5, effective_span - 0.5)))
                     over_close = max(0.0, float(goal_angles_deg[6]) - jaw_stop_deg)
                     grip_squeeze_pct = round(min(85.0, 15.0 + over_close * 4.5), 1)
                     break
 
         # 3. Build arm collision spheres for nudging free blocks
         jxyz = fk["joints_xyz"]
-        p_fix_tip = p_tool + R_tool @ np.array([17.0, 0.0, 82.0], dtype=np.float64)
-        p_mov_tip = (T_j7 @ np.array([9.5, 0.0, 40.0, 1.0], dtype=np.float64))[:3]
-        p_palm = p_tool + R_tool @ np.array([-4.0, 0.0, 36.0], dtype=np.float64)
+        p_fix_tip = p_tool + R_tool @ np.array([17.5, 0.0, 92.0], dtype=np.float64)
+        p_mov_tip = (T_j7 @ np.array([9.0, 0.0, 40.0, 1.0], dtype=np.float64))[:3]
+        p_palm = p_tool + R_tool @ np.array([-4.0, 0.0, 46.0], dtype=np.float64)
         p_j5 = np.array(jxyz["j5"], dtype=np.float64)
         p_j3 = np.array(jxyz["j3"], dtype=np.float64)
         cur_pts = [p_palm, p_fix_tip, p_mov_tip, p_j5, p_j3]
-        radii = [19.0, 9.5, 9.5, 20.0, 20.0]
+        radii = [18.0, 4.5, 4.5, 20.0, 20.0]
         arm_spheres: List[Tuple[np.ndarray, float, np.ndarray]] = []
         for idx, pt in enumerate(cur_pts):
             if self._prev_arm_pts is not None and idx < len(self._prev_arm_pts):
@@ -684,11 +825,17 @@ class PhysicsWorld:
                 if not b.sleeping:
                     self._resolve_desk_and_bounds(b)
 
-        # 5. Sleep check after substeps
+        # 5. Sleep check after substeps (only sleep when >= 3 corners rest stably on desk)
         for b in free_blocks:
             R = quat_to_rotmat(b.quat)
-            min_z = float(np.min(self._block_corners(b, R)[:, 2]))
-            if min_z <= 0.6 and float(np.linalg.norm(b.vel)) < 6.0 and float(np.linalg.norm(b.omega)) < 0.12:
+            corners_z = self._block_corners(b, R)[:, 2]
+            min_z = float(np.min(corners_z))
+            if (
+                min_z <= 0.6
+                and int(np.sum(corners_z <= 1.2)) >= 3
+                and float(np.linalg.norm(b.vel)) < 6.0
+                and float(np.linalg.norm(b.omega)) < 0.12
+            ):
                 b.vel.fill(0.0)
                 b.omega.fill(0.0)
                 b.sleeping = True
@@ -697,6 +844,156 @@ class PhysicsWorld:
             "held_mass_g": float(held.mass_g) if held is not None else 0.0,
             "jaw_stop_deg": jaw_stop_deg,
             "grip_squeeze_pct": grip_squeeze_pct,
+        }
+
+    def resolve_arm_desk_step(
+        self,
+        dt: float,
+        current_angles_deg: List[float],
+        goal_angles_deg: List[float],
+        tool: str = "gripper",
+        torque_enabled: bool = True,
+        pen_protrusion_mm: float = 28.0,
+        extra_push_mm: float = 0.0,
+    ) -> Dict[str, Any]:
+        """Project penetrating arm joints onto Z=0 desk and compute normal/friction reaction."""
+        if not self.enabled or dt <= 0.0:
+            self._prev_contact_xy = None
+            self._prev_min_clearance_mm = 999.0
+            self.last_desk_contact = self._empty_desk_contact()
+            return {
+                "collided": False,
+                "resolved_angles": list(current_angles_deg),
+                "joint_load_boost": [0.0] * 7,
+                "contact": dict(self.last_desk_contact),
+                "friction_drag_scale": 1.0,
+                "impact": False,
+            }
+
+        q_proj = list(current_angles_deg)
+        fk_cur = forward_kinematics(q_proj, tool=tool, pen_protrusion_mm=pen_protrusion_mm)
+        ev_cur = evaluate_arm_desk_contacts(fk_cur, tool=tool, pen_protrusion_mm=pen_protrusion_mm)
+
+        raw_pen = float(ev_cur["pen_mm"])
+        min_clear = float(ev_cur["min_clearance_mm"])
+        was_active = bool(self.last_desk_contact.get("active", False))
+        v_down = max(0.0, (self._prev_min_clearance_mm - min_clear) / dt) if self._prev_min_clearance_mm < 900.0 else 0.0
+        self._prev_min_clearance_mm = min_clear
+
+        grazing_push = (min_clear <= 0.45) and (extra_push_mm > 0.05)
+        in_contact = (raw_pen > 0.0) or grazing_push
+
+        if raw_pen > 0.0:
+            eps = 0.25
+            for _ in range(6):
+                fk_p = forward_kinematics(q_proj, tool=tool, pen_protrusion_mm=pen_protrusion_mm)
+                ev_p = evaluate_arm_desk_contacts(fk_p, tool=tool, pen_protrusion_mm=pen_protrusion_mm)
+                pen_p = float(ev_p["pen_mm"])
+                if pen_p <= 0.05:
+                    break
+                part_name = ev_p["part"]
+                base_spheres = dict((n, (c, r)) for n, c, r in _arm_desk_spheres(fk_p, tool=tool, pen_protrusion_mm=pen_protrusion_mm))
+                if part_name not in base_spheres:
+                    break
+                bc, br = base_spheres[part_name]
+                z0 = float(bc[2]) - br
+
+                grad = [0.0, 0.0, 0.0]
+                pitch_joints = (1, 2, 4)
+                for gi, j_idx in enumerate(pitch_joints):
+                    q_eps = list(q_proj)
+                    q_eps[j_idx] += eps
+                    fk_e = forward_kinematics(q_eps, tool=tool, pen_protrusion_mm=pen_protrusion_mm)
+                    sp_e = dict((n, (c, r)) for n, c, r in _arm_desk_spheres(fk_e, tool=tool, pen_protrusion_mm=pen_protrusion_mm))
+                    if part_name in sp_e:
+                        ec, er = sp_e[part_name]
+                        grad[gi] = ((float(ec[2]) - er) - z0) / eps
+
+                g_norm2 = sum(g * g for g in grad)
+                if g_norm2 < 1e-6:
+                    break
+                lift = pen_p + 0.02
+                for gi, j_idx in enumerate(pitch_joints):
+                    dq = max(-12.0, min(12.0, lift * grad[gi] / (g_norm2 + 1e-4)))
+                    q_proj[j_idx] += dq
+                q_proj = clamp_joints(q_proj)
+
+            fk_after = forward_kinematics(q_proj, tool=tool, pen_protrusion_mm=pen_protrusion_mm)
+            ev_after = evaluate_arm_desk_contacts(fk_after, tool=tool, pen_protrusion_mm=pen_protrusion_mm)
+            final_pen = float(ev_after["pen_mm"])
+            contact_xyz = ev_after["contact_xyz"] if ev_after["part"] else ev_cur["contact_xyz"]
+            contact_part = ev_after["part"] or ev_cur["part"]
+        else:
+            final_pen = raw_pen
+            contact_xyz = ev_cur["contact_xyz"]
+            contact_part = ev_cur["part"]
+
+        if not in_contact:
+            self._prev_contact_xy = None
+            self.last_desk_contact = self._empty_desk_contact()
+            return {
+                "collided": False,
+                "resolved_angles": list(current_angles_deg),
+                "joint_load_boost": [0.0] * 7,
+                "contact": dict(self.last_desk_contact),
+                "friction_drag_scale": 1.0,
+                "impact": False,
+            }
+
+        fk_goal = forward_kinematics(goal_angles_deg, tool=tool, pen_protrusion_mm=pen_protrusion_mm)
+        ev_goal = evaluate_arm_desk_contacts(fk_goal, tool=tool, pen_protrusion_mm=pen_protrusion_mm)
+        goal_pen = float(ev_goal["pen_mm"])
+
+        squeeze_mm = max(0.0, raw_pen + min(24.0, 0.35 * goal_pen) + min(22.0, float(extra_push_mm)))
+        raw_normal = max(0.5, 2.6 * squeeze_mm + 0.035 * v_down)
+        normal_force_n = min(45.0, raw_normal if torque_enabled else max(0.4, 0.35 * raw_normal))
+
+        cx, cy = float(contact_xyz[0]), float(contact_xyz[1])
+        if was_active and self._prev_contact_xy is not None:
+            vt_mm_s = math.hypot(cx - self._prev_contact_xy[0], cy - self._prev_contact_xy[1]) / dt
+        else:
+            vt_mm_s = 0.0
+        self._prev_contact_xy = (cx, cy)
+
+        mu_eff = self.MU_TABLE * min(1.0, vt_mm_s / 15.0)
+        friction_force_n = min(30.0, mu_eff * normal_force_n)
+        total_force_n = math.hypot(normal_force_n, friction_force_n)
+        drag_scale = max(0.32, 1.0 - 0.030 * normal_force_n) if torque_enabled else 1.0
+
+        if torque_enabled:
+            base_boost = min(82.0, normal_force_n * 2.25 + friction_force_n * 1.1)
+            load_boost = [
+                round(min(60.0, friction_force_n * 2.2), 1),
+                round(min(85.0, base_boost), 1),
+                round(min(80.0, base_boost * 0.85), 1),
+                round(min(30.0, friction_force_n * 0.8), 1),
+                round(min(75.0, base_boost * 0.72), 1),
+                round(min(25.0, friction_force_n * 0.6), 1),
+                0.0,
+            ]
+        else:
+            load_boost = [0.0] * 7
+
+        impact = (not was_active and normal_force_n >= 1.0) or (v_down > 45.0)
+        contact = {
+            "active": True,
+            "part": contact_part or "tip",
+            "pos": [round(cx, 2), round(cy, 2), DESK_BOUNDS["z_top"]],
+            "penetration_mm": round(final_pen, 3),
+            "squeeze_mm": round(squeeze_mm, 2),
+            "normal_force_n": round(normal_force_n, 2),
+            "friction_force_n": round(friction_force_n, 2),
+            "total_force_n": round(total_force_n, 2),
+            "impact": bool(impact),
+        }
+        self.last_desk_contact = contact
+        return {
+            "collided": raw_pen > 0.0,
+            "resolved_angles": q_proj if raw_pen > 0.0 else list(current_angles_deg),
+            "joint_load_boost": load_boost,
+            "contact": contact,
+            "friction_drag_scale": round(drag_scale, 3),
+            "impact": bool(impact),
         }
 
     def get_state_payload(self, active: Optional[bool] = None) -> Dict[str, Any]:
@@ -708,6 +1005,8 @@ class PhysicsWorld:
             "held_block_id": held.id if held is not None else None,
             "held_label": held.label if held is not None else None,
             "drop_zone": self.drop_zone,
+            "desk_bounds": DESK_BOUNDS,
+            "desk_contact": dict(self.last_desk_contact) if is_enabled else self._empty_desk_contact(),
             "blocks": [
                 {
                     "id": b.id,

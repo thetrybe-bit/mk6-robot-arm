@@ -50,7 +50,7 @@ JOINT_LIMITS: List[Tuple[float, float]] = [
 PRESETS: Dict[str, Dict[str, Any]] = {
     "ready": {"label": "战斗待机", "tool": "gripper", "angles": [0.0, 15.0, 58.0, 0.0, 62.0, 0.0, -18.0]},
     "home": {"label": "机械归零", "tool": "gripper", "angles": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
-    "grab": {"label": "桌面抓取", "tool": "gripper", "angles": [0.0, 36.0, 66.0, 0.0, 52.0, 0.0, -34.0]},
+    "grab": {"label": "桌面抓取", "tool": "gripper", "angles": [0.0, 35.2, 52.3, 0.0, 92.5, 0.0, -38.0]},
     "pen_ready": {"label": "写字待机", "tool": "pen", "angles": [0.0, 20.0, 96.0, 0.0, 64.0, 0.0, 0.0]},
     "fold": {"label": "低耗折叠", "tool": "gripper", "angles": [0.0, -55.0, 98.0, 0.0, 75.0, 0.0, 0.0]},
 }
@@ -61,6 +61,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "default_speed": 600,
     "default_accel": 25,
     "max_torque": 800,
+    "hw_safe_speed": True,
     "pen_protrusion_mm": 28.0,
     "paper_z_mm": 2.0,
     "pen_lift_mm": 14.0,
@@ -78,7 +79,7 @@ def load_servo_config(path: str = DEFAULT_CONFIG_PATH) -> Dict[str, Any]:
         try:
             with open(path, "r", encoding="utf-8") as f:
                 loaded = json.load(f)
-            for k in ("baudrate", "default_speed", "default_accel", "max_torque",
+            for k in ("baudrate", "default_speed", "default_accel", "max_torque", "hw_safe_speed",
                       "pen_protrusion_mm", "paper_z_mm", "pen_lift_mm"):
                 if k in loaded:
                     cfg[k] = loaded[k]

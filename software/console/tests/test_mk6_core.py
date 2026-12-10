@@ -1,6 +1,7 @@
 """Comprehensive unit tests for MK-VI V3.3 core kinematics, STS3215 protocol, and pen plotter."""
 
 import json
+import math
 import os
 import sys
 import unittest
@@ -310,6 +311,144 @@ class TestMK6Core(unittest.TestCase):
         self.assertEqual(sum(len(s) for s in payload["ink_strokes"]), 760)
         c.clear_ink()
         self.assertEqual(len(c.ink_strokes), 0)
+
+    def test_physics_v33_fingertip_grasp_and_rotated_block_never_sticks(self) -> None:
+        pw = PhysicsWorld()
+        pw.blocks.clear()
+        pw.spawn_block("wood", pos_xyz=(172.0, 0.0, 12.0), tilt_deg=(0.0, 0.0, 45.0))
+        b = pw.blocks[0]
+
+        ik_tip = solve_ik(172.0, 0.0, 20.0, pitch_deg=180.0, roll_deg=0.0, tool="gripper")
+        self.assertTrue(ik_tip["ok"], ik_tip.get("reason"))
+        q_open = list(ik_tip["angles_deg"])
+        q_open[6] = -38.0
+        fk_open = forward_kinematics(q_open, tool="gripper")
+        pw.step(0.02, fk_open, q_open, q_open, "gripper", True)
+        self.assertFalse(b.grasped)
+
+        q_cur = list(q_open)
+        q_cur[6] = -20.0
+        q_goal = list(q_cur)
+        q_goal[6] = -15.0
+        fk_cur = forward_kinematics(q_cur, tool="gripper")
+        pw.step(0.02, fk_cur, q_cur, q_goal, "gripper", True)
+        self.assertTrue(b.grasped)
+
+        # Command jaw open even though rotated block's raw diagonal span_x (~33.9mm) > max_open_gap
+        q_rel_goal = list(q_cur)
+        q_rel_goal[6] = -38.0
+        pw.step(0.02, fk_cur, q_cur, q_rel_goal, "gripper", True)
+        self.assertFalse(b.grasped)
+
+        fk_rel = forward_kinematics(q_rel_goal, tool="gripper")
+        for _ in range(100):
+            pw.step(0.02, fk_rel, q_rel_goal, q_rel_goal, "gripper", True)
+        self.assertFalse(b.grasped)
+        self.assertAlmostEqual(float(b.pos[2]), 12.0, delta=0.8)
+
+    def test_gripper_overclose_releases_immediately_on_open_jog(self) -> None:
+        import server as srv
+
+        c = srv.ArmController()
+        c.physics.reset_scene()
+        ik_down = solve_ik(172.0, 0.0, 14.0, pitch_deg=180.0, roll_deg=0.0, tool="gripper")
+        self.assertTrue(ik_down["ok"], ik_down.get("reason"))
+        q_start = list(ik_down["angles_deg"])
+        q_start[6] = -36.0
+        c.sim.force_pose(q_start)
+        c.angles = list(q_start)
+        c.goal_angles = list(q_start)
+
+        q_overclose = list(q_start)
+        q_overclose[6] = 2.0
+        c.set_joints(q_overclose, speed=800)
+        for _ in range(30):
+            c.step_50hz(0.02)
+
+        self.assertIsNotNone(c.physics.held_block())
+        self.assertAlmostEqual(c.goal_angles[6], 2.0, delta=0.1)
+        self.assertLess(c.angles[6], -10.0)
+
+        # Single open jog must unwind from physical jaw angle and release immediately
+        c.apply_gamepad_delta({"d_grip": 8.0})
+        self.assertLess(c.goal_angles[6], c.angles[6])
+        for _ in range(5):
+            c.step_50hz(0.02)
+        self.assertIsNone(c.physics.held_block())
+
+    def test_grab_preset_hovers_over_center_wood_block(self) -> None:
+        grab = PRESETS["grab"]
+        fk = forward_kinematics(grab["angles"], tool=grab["tool"])
+        tx, ty, tz = fk["tip_xyz"]
+        self.assertLess(math.hypot(tx - 172.0, ty - 0.0), 2.0)
+        self.assertGreaterEqual(tz, 35.0)
+        self.assertLessEqual(tz, 50.0)
+        self.assertAlmostEqual(fk["pitch_deg"], 180.0, delta=1.0)
+        self.assertLessEqual(grab["angles"][6], -35.0)
+
+    def test_arm_desk_solid_collision_blocks_penetration_and_raises_load(self) -> None:
+        import server as srv
+        from mk6_core import evaluate_arm_desk_contacts
+
+        c = srv.ArmController()
+        idle_j2_load = float(c.telemetry[1]["load_pct"])
+        # Command an extreme downward pose that reaches below Z=0 desk plane
+        res = c.set_joints([0.0, 62.0, 82.0, 0.0, 52.0, 0.0, -18.0], speed=1200)
+        self.assertTrue(res["ok"])
+
+        for _ in range(90):
+            c.step_50hz(0.02)
+
+        dc = c.physics.last_desk_contact
+        self.assertTrue(dc["active"], "Arm should detect active desk contact")
+        self.assertLessEqual(dc["penetration_mm"], 0.2)
+        self.assertGreater(dc["normal_force_n"], 2.0)
+
+        ev = evaluate_arm_desk_contacts(c._current_fk(), tool=c.tool)
+        self.assertLessEqual(ev["pen_mm"], 0.2)
+        self.assertGreater(float(c.telemetry[1]["load_pct"]), idle_j2_load + 8.0)
+
+        # Lifting back to ready preset should cleanly disengage desk contact
+        c.apply_preset("ready")
+        for _ in range(90):
+            c.step_50hz(0.02)
+        self.assertFalse(c.physics.last_desk_contact["active"])
+        self.assertEqual(c.physics.last_desk_contact["normal_force_n"], 0.0)
+
+    def test_arm_desk_cartesian_downward_push_generates_resistance(self) -> None:
+        import server as srv
+
+        c = srv.ArmController()
+        ik_res = c.move_ik(srv.IKReq(x=170.0, y=0.0, z=10.0, pitch_deg=180.0, roll_deg=0.0, speed=1200))
+        self.assertTrue(ik_res["ok"], ik_res.get("reason"))
+        for _ in range(60):
+            c.step_50hz(0.02)
+
+        peak_rumble = 0.0
+        for _ in range(18):
+            c.apply_gamepad_delta({"dx": 0.0, "dy": 0.0, "dz": -2.5, "speed": 1000})
+            c.step_50hz(0.02)
+            st = c.build_state_payload()
+            peak_rumble = max(peak_rumble, float(st.get("rumble_strength", 0.0)))
+
+        self.assertTrue(c.physics.last_desk_contact["active"])
+        self.assertGreaterEqual(c.physics.last_desk_contact["normal_force_n"], 5.0)
+        self.assertGreater(peak_rumble, 0.0)
+
+        # Horizontal drag along desk surface must generate tangential friction force
+        x_before = float(c.cart_target[0])
+        for _ in range(5):
+            c.apply_gamepad_delta({"dx": 4.0, "dy": 0.0, "dz": -1.5, "speed": 1000})
+            c.step_50hz(0.02)
+        x_after = float(c.cart_target[0])
+        self.assertGreater(x_after - x_before, 1.0)
+        self.assertLess(x_after - x_before, 18.0)
+        self.assertGreater(c.physics.last_desk_contact["friction_force_n"], 0.5)
+
+        payload = c.build_state_payload(full=True)
+        self.assertIn("desk_bounds", payload["physics"])
+        self.assertIn("desk_contact", payload["physics"])
+        self.assertTrue(payload["physics"]["desk_contact"]["active"])
 
 
 if __name__ == "__main__":

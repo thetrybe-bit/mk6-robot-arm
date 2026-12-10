@@ -1,4 +1,4 @@
-"""Exact V3.2 6-DOF Forward/Inverse Kinematics & Shoulder Static Torque Estimator."""
+"""Exact V3.3 6-DOF Forward/Inverse Kinematics & Shoulder Static Torque Estimator."""
 
 import math
 from typing import Any, Dict, List, Optional, Tuple
@@ -321,9 +321,9 @@ def estimate_j2_torque_kgcm(angles_deg: List[float], payload_g: float = 0.0) -> 
     r_upper_arm = 5.6 * math.sin(th2)
     r_j3_servo = 11.2 * math.sin(th2)
     r_j4_servo = 11.2 * math.sin(th2) + 4.1 * math.sin(p23)
-    r_j5_servo = 11.2 * math.sin(th2) + 11.755 * math.sin(p23)
+    r_j5_servo = 11.2 * math.sin(th2) + 11.76 * math.sin(p23)
     r_j6_servo = r_j5_servo + 4.1 * math.sin(p235)
-    r_tool = r_j5_servo + 11.0 * math.sin(p235)
+    r_tool = r_j5_servo + 12.0 * math.sin(p235)
 
     torque = (
         0.045 * abs(r_upper_arm)

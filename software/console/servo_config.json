@@ -4,6 +4,7 @@
   "default_speed": 600,
   "default_accel": 25,
   "max_torque": 800,
+  "hw_safe_speed": true,
   "pen_protrusion_mm": 28.0,
   "paper_z_mm": 2.0,
   "pen_lift_mm": 14.0,
