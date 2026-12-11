@@ -237,14 +237,14 @@ class STS3215Bus:
         t = max(0, min(4095, int(ticks)))
         spd = max(0, min(3400, int(speed)))
         acc = max(0, min(254, int(accel)))
-        self.set_torque_enable(sid, True)
         payload = [
             acc,
             t & 0xFF, (t >> 8) & 0xFF,
             0, 0,
             spd & 0xFF, (spd >> 8) & 0xFF,
         ]
-        return self.write_bytes(sid, REG_ACCEL, payload)
+        ok = self.write_bytes(sid, REG_ACCEL, payload)
+        return self.set_torque_enable(sid, True) and ok
 
     def sync_write_goals(self, targets: Sequence[Tuple[int, int, int, int]]) -> None:
         """

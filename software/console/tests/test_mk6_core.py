@@ -450,6 +450,101 @@ class TestMK6Core(unittest.TestCase):
         self.assertIn("desk_contact", payload["physics"])
         self.assertTrue(payload["physics"]["desk_contact"]["active"])
 
+    def test_hw_set_torque_writes_present_pos_before_enabling_torque(self) -> None:
+        import server as srv
+        from mk6_core.sts3215 import REG_TORQUE_ENABLE
+
+        class LoggingMockSerial(MockSerialPort):
+            def __init__(self) -> None:
+                super().__init__()
+                self.op_log = []
+                for sid in range(1, 8):
+                    self.mem[sid] = bytearray(self.mem[1])
+                    self.mem[sid][REG_ID] = sid
+
+            def write(self, data: bytes) -> int:
+                sid = data[2]
+                inst = data[4]
+                params = data[5:-1]
+                addr = params[0] if len(params) > 0 else -1
+                vals = list(params[1:]) if len(params) > 1 else []
+                self.op_log.append((sid, inst, addr, vals))
+                return super().write(data)
+
+        mock = LoggingMockSerial()
+        c = srv.ArmController()
+        c.bus = STS3215Bus(serial_obj=mock)
+        c.mode = "hardware"
+        c.port = "mock"
+        c.torque_enabled = False
+
+        # Simulate stale goal (2500) on servo 2 while physical shaft moved to 2180 with torque off
+        mock.mem[2][40] = 0
+        mock.mem[2][42] = 2500 & 0xFF
+        mock.mem[2][43] = (2500 >> 8) & 0xFF
+        mock.mem[2][REG_PRESENT_POS] = 2180 & 0xFF
+        mock.mem[2][REG_PRESENT_POS + 1] = (2180 >> 8) & 0xFF
+
+        mock.op_log.clear()
+        res = c.set_torque(True)
+        self.assertTrue(res["ok"])
+        self.assertTrue(c.torque_enabled)
+
+        goal2 = mock.mem[2][42] | (mock.mem[2][43] << 8)
+        self.assertEqual(goal2, 2180)
+        self.assertEqual(mock.mem[2][REG_TORQUE_ENABLE], 1)
+
+        sync_idx = next(idx for idx, op in enumerate(mock.op_log) if op[1] == INST_SYNC_WRITE)
+        enable_idxs = [idx for idx, op in enumerate(mock.op_log) if op[1] == 0x03 and op[2] == REG_TORQUE_ENABLE and op[3] == [1]]
+        self.assertGreater(len(enable_idxs), 0)
+        self.assertLess(sync_idx, min(enable_idxs))
+
+    def test_hw_thermal_single_glitch_ignored_while_confirmed_overheat_estops(self) -> None:
+        import server as srv
+        from mk6_core.sts3215 import REG_TORQUE_ENABLE
+
+        class GlitchTempMockSerial(MockSerialPort):
+            def __init__(self) -> None:
+                super().__init__()
+                self.temp_seq = [92, 31, 31, 31]
+                for sid in range(1, 8):
+                    self.mem[sid] = bytearray(self.mem[1])
+                    self.mem[sid][REG_ID] = sid
+                    self.mem[sid][REG_TORQUE_ENABLE] = 1
+
+            def write(self, data: bytes) -> int:
+                sid = data[2]
+                inst = data[4]
+                params = data[5:-1]
+                if inst == 0x02 and sid == 2 and len(params) >= 2 and params[0] == REG_PRESENT_POS:
+                    temp_val = self.temp_seq.pop(0) if self.temp_seq else 31
+                    self.mem[2][63] = temp_val
+                return super().write(data)
+
+        mock = GlitchTempMockSerial()
+        c = srv.ArmController()
+        c.bus = STS3215Bus(serial_obj=mock)
+        c.mode = "hardware"
+        c.port = "mock"
+        c.torque_enabled = True
+        for t in c.telemetry:
+            t["online"] = True
+
+        # Single glitch read (92°C followed by 31°C) must NOT trigger emergency stop
+        for _ in range(4):
+            c.step_50hz(0.02)
+        self.assertTrue(c.torque_enabled)
+        self.assertEqual(c.telemetry[1]["temp_c"], 31)
+        self.assertFalse(any("过高" in a for a in c.alerts))
+
+        # Two agreeing high temperature reads (75°C, 75°C) MUST trigger emergency stop
+        mock.temp_seq = [75] * 10
+        for _ in range(4):
+            c.step_50hz(0.02)
+        self.assertFalse(c.torque_enabled)
+        self.assertEqual(mock.mem[2][REG_TORQUE_ENABLE], 0)
+        self.assertTrue(any("75°C" in a for a in c.alerts))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

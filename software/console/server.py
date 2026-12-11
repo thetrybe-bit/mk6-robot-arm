@@ -416,16 +416,26 @@ class ArmController:
                 self._sync_cart_from_angles(self.angles)
         else:
             if self.torque_enabled:
-                # Re-read actual pose before re-enabling holding torque
+                # Re-read actual pose & write goal = present_pos BEFORE enabling torque (prevents jump)
+                accel = int(self.cfg.get("default_accel", 25))
+                hold_targets = []
+                online_ids = []
                 for i, scfg in enumerate(self.cfg["servos"]):
-                    tel = self.bus.read_telemetry(int(scfg["id"]), int(scfg.get("sign", 1)), float(scfg.get("offset_deg", 0.0)))
+                    sid = int(scfg["id"])
+                    tel = self.bus.read_telemetry(sid, int(scfg.get("sign", 1)), float(scfg.get("offset_deg", 0.0)))
+                    self.telemetry[i] = tel
                     if tel["online"]:
                         self.angles[i] = tel["deg"]
+                        online_ids.append(sid)
+                        hold_targets.append((sid, int(tel["pos_ticks"]), 350, accel))
                 self.goal_angles = list(self.angles)
                 self.cmd_angles = list(self.angles)
                 self._sync_cart_from_angles(self.angles)
-                for scfg in self.cfg["servos"]:
-                    self.bus.set_torque_enable(int(scfg["id"]), True)
+                if hold_targets:
+                    self.bus.sync_write_goals(hold_targets)
+                    for sid in online_ids:
+                        self.bus.write_u16(sid, REG_TORQUE_LIMIT, int(self.cfg.get("max_torque", 800)))
+                        self.bus.set_torque_enable(sid, True)
             else:
                 self.bus.emergency_stop_all()
         self.status_msg = "已上力保持" if self.torque_enabled else "已卸力（可手动掰动示教）"
@@ -880,11 +890,24 @@ class ArmController:
                 i = self._hw_poll_idx
                 self._hw_poll_idx = (self._hw_poll_idx + 1) % 7
                 scfg = self.cfg["servos"][i]
-                tel = self.bus.read_telemetry(
-                    int(scfg["id"]),
-                    sign=int(scfg.get("sign", 1)),
-                    offset_deg=float(scfg.get("offset_deg", 0.0)),
-                )
+                sid = int(scfg["id"])
+                sign = int(scfg.get("sign", 1))
+                off_deg = float(scfg.get("offset_deg", 0.0))
+                prev_tel = self.telemetry[i]
+                tel = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
+                if tel["online"] and int(tel["temp_c"]) >= 65:
+                    # Require two agreeing reads before acting on high temperature (filters single-read glitches)
+                    tel2 = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
+                    if tel2["online"]:
+                        agreed = abs(int(tel2["temp_c"]) - int(tel["temp_c"])) <= 3
+                        tel = tel2
+                        tel["temp_confirmed"] = agreed
+                    else:
+                        if prev_tel.get("online"):
+                            tel["temp_c"] = int(prev_tel.get("temp_c", 0))
+                        tel["temp_confirmed"] = False
+                elif tel["online"]:
+                    tel["temp_confirmed"] = True
                 self.telemetry[i] = tel
                 if tel["online"]:
                     self.angles[i] = tel["deg"]
@@ -894,11 +917,12 @@ class ArmController:
             for t in self.telemetry:
                 if not t["online"]:
                     continue
-                if t["temp_c"] >= 72:
-                    self.emergency_stop()
+                if t["temp_c"] >= 72 and t.get("temp_confirmed", False):
+                    if self.torque_enabled:
+                        self.emergency_stop()
                     alerts.append(f"🛑 ID {t['id']} 温度 {t['temp_c']}°C 过高，已自动急停卸力！")
                     break
-                if t["temp_c"] >= 65:
+                if t["temp_c"] >= 65 and t.get("temp_confirmed", False):
                     alerts.append(f"⚠️ ID {t['id']} 温度偏高 ({t['temp_c']}°C)，建议折叠休息")
                 if 0.0 < t["voltage_v"] < 10.5:
                     alerts.append(f"⚠️ 供电电压偏低 ({t['voltage_v']}V)，请检查 12V 电源")
