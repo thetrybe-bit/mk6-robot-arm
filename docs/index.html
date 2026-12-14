@@ -57,6 +57,21 @@
   }
   .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
   .btn.primary { background: var(--accent); color: #081018; border-color: var(--accent); }
+  .film-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 14px; margin-bottom: 24px;
+  }
+  .film-card video {
+    width: 100%; display: block; border-radius: 12px; background: #000;
+    aspect-ratio: 1920 / 864; object-fit: cover;
+  }
+  .film-meta {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 10px; padding: 12px 4px 2px; font-size: 13.5px; color: var(--muted);
+  }
+  .film-meta strong { color: var(--text); }
+  .film-meta a { color: var(--orange); text-decoration: none; font-weight: 600; }
+  .film-meta a:hover { text-decoration: underline; }
   .kpis {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 14px; margin: 24px 0;
@@ -99,10 +114,21 @@
       PS5 DualSense teleoperation, and a 60° quick-change dovetail tool mount (gripper &amp; spring pen plotter).
     </p>
     <div class="cta-row">
-      <a class="btn primary" href="./xray-inspector.html">🔍 Open 3D X-Ray CAD Inspector</a>
+      <a class="btn primary" href="#film">▶ Watch 45s Launch Film</a>
+      <a class="btn" href="./xray-inspector.html">🔍 Open 3D X-Ray CAD Inspector</a>
       <a class="btn" href="./assembly-guide.html">📘 Interactive Assembly Guide (CN)</a>
       <a class="btn" href="https://github.com/thetrybe-bit/mk6-robot-arm">💻 GitHub Repository</a>
       <a class="btn" href="https://github.com/thetrybe-bit/mk6-robot-arm/releases">📦 Download STL Pack</a>
+    </div>
+  </section>
+
+  <section class="film-card" id="film">
+    <video controls playsinline preload="metadata" poster="./media/film-poster.jpg">
+      <source src="./media/MK6_Small.mp4" type="video/mp4">
+    </video>
+    <div class="film-meta">
+      <div><strong>Project MK-VI (V3.3) — Official Launch Film</strong> &nbsp;·&nbsp; 0:45 &nbsp;·&nbsp; Stereo Audio</div>
+      <a href="https://github.com/thetrybe-bit/mk6-robot-arm/releases/download/v3.3.0/MK6_Film.mp4">⬇ Download 1080p Master (36 MB)</a>
     </div>
   </section>
 

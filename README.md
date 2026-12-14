@@ -15,6 +15,13 @@
 </p>
 
 <p align="center">
+  <a href="https://thetrybe-bit.github.io/mk6-robot-arm/#film">
+    <img src="assets/film-poster.png" alt="Project MK-VI V3.3 — 45s Launch Film (Click to Watch with Audio)" width="100%">
+  </a>
+  <br><sub><em>▶ <a href="https://thetrybe-bit.github.io/mk6-robot-arm/#film">Watch the 45s Launch Film in Browser (with Audio)</a> &nbsp;·&nbsp; <a href="https://github.com/thetrybe-bit/mk6-robot-arm/releases/download/v3.3.0/MK6_Film.mp4">Download 1080p Master (36 MB)</a></em></sub>
+</p>
+
+<p align="center">
   <img src="assets/grasp-demo.gif" alt="MK-VI V3.3 Digital Twin Grasp, Stack, and Target Delivery Demo" width="100%">
   <br><sub><em>Live WebGL2 Digital Twin + Rigid-Body Physics Sandbox: grasping, stacking (85g aluminum on 35g wood), and delivering (180g steel) into the target zone.</em></sub>
 </p>

@@ -15,6 +15,13 @@
 </p>
 
 <p align="center">
+  <a href="https://thetrybe-bit.github.io/mk6-robot-arm/#film">
+    <img src="assets/film-poster.png" alt="Project MK-VI V3.3 — 45 秒宣传动画（点击在线观看完整有声版）" width="100%">
+  </a>
+  <br><sub><em>▶ <a href="https://thetrybe-bit.github.io/mk6-robot-arm/#film">点击在浏览器直接观看 45 秒高清有声宣传片</a> &nbsp;·&nbsp; <a href="https://github.com/thetrybe-bit/mk6-robot-arm/releases/download/v3.3.0/MK6_Film.mp4">下载 1080p 原片 (36 MB)</a></em></sub>
+</p>
+
+<p align="center">
   <img src="assets/grasp-demo.gif" alt="MK-VI V3.3 数字孪生抓取堆叠与目标投递演示" width="100%">
   <br><sub><em>WebGL2 数字孪生 + 刚体物理沙盒实录：真实 STL 机械臂抓取铝块 (85g) 叠放至木块 (35g) 上方，并抓取铁块 (180g) 精准投递至目标圆环。</em></sub>
 </p>
