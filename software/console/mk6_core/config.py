@@ -65,6 +65,9 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "pen_protrusion_mm": 28.0,
     "paper_z_mm": 2.0,
     "pen_lift_mm": 14.0,
+    "control_facing_deg": 0.0,
+    "wasd_layout": "planar",
+    "follow_cam_dir": False,
     "servos": [
         {"index": i, "id": i + 1, "name": JOINT_NAMES[i], "sign": 1, "offset_deg": 0.0,
          "min_deg": JOINT_LIMITS[i][0], "max_deg": JOINT_LIMITS[i][1]}
@@ -80,7 +83,8 @@ def load_servo_config(path: str = DEFAULT_CONFIG_PATH) -> Dict[str, Any]:
             with open(path, "r", encoding="utf-8") as f:
                 loaded = json.load(f)
             for k in ("baudrate", "default_speed", "default_accel", "max_torque", "hw_safe_speed",
-                      "pen_protrusion_mm", "paper_z_mm", "pen_lift_mm"):
+                      "pen_protrusion_mm", "paper_z_mm", "pen_lift_mm",
+                      "control_facing_deg", "wasd_layout", "follow_cam_dir"):
                 if k in loaded:
                     cfg[k] = loaded[k]
             if isinstance(loaded.get("servos"), list) and len(loaded["servos"]) == 7:

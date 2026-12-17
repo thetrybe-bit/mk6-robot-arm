@@ -8,6 +8,9 @@
   "pen_protrusion_mm": 28.0,
   "paper_z_mm": 2.0,
   "pen_lift_mm": 14.0,
+  "control_facing_deg": 0.0,
+  "wasd_layout": "planar",
+  "follow_cam_dir": false,
   "servos": [
     {"index": 0, "id": 1, "name": "J1 底座旋转", "sign": 1, "offset_deg": 0.0, "min_deg": -140.0, "max_deg": 140.0},
     {"index": 1, "id": 2, "name": "J2 大臂俯仰", "sign": 1, "offset_deg": 0.0, "min_deg": -75.0, "max_deg": 80.0},

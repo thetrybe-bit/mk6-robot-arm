@@ -78,6 +78,13 @@ class SimulatedCalibrationBus:
         self.servos[new_id] = data
         return True
 
+    def calibrate_middle(self, sid: int) -> bool:
+        if sid not in self.servos:
+            return False
+        self.servos[sid]["ticks"] = 2048
+        self.servos[sid]["torque"] = 0
+        return True
+
     def move_servo(self, sid: int, ticks: int, speed: int = 500, accel: int = 25) -> bool:
         if sid not in self.servos:
             return False
@@ -195,6 +202,9 @@ def run_self_test() -> int:
         assert full_bus.servos[sid]["ticks"] == 2048
     full_bus.emergency_stop_all()
     assert all(full_bus.servos[sid]["torque"] == 0 for sid in range(1, 8))
+    full_bus.servos[1]["ticks"] = 2350
+    assert full_bus.calibrate_middle(1) is True
+    assert full_bus.servos[1]["ticks"] == 2048
     print("[Self-Test] All calibration checks PASSED!")
     return 0
 
@@ -234,6 +244,7 @@ def interactive_wizard(bus, cfg: Dict, sim_mode: bool) -> None:
             print("  [4] 全部在线舵机平滑归零 (2048 / 0°)")
             print("  [5] 全机一键卸力 (断保持力矩，方便手掰测试)")
             print("  [6] 单轴点动测试 (±15°) & 反向/零偏保存到配置")
+            print("  [7] 硬件零位标定：把某颗舵机「当前手摆的笔直位置」永久设为 2048 (0°)")
             print("  [0] 退出")
             cmd = input("\n请输入操作编号: ").strip()
 
@@ -284,16 +295,39 @@ def interactive_wizard(bus, cfg: Dict, sim_mode: bool) -> None:
                     continue
                 sign = int(scfg.get("sign", 1))
                 off = float(scfg.get("offset_deg", 0.0))
-                bus.move_servo(sid, deg_to_ticks(15.0, sign, off), speed=320, accel=20)
-                time.sleep(0.6)
-                bus.move_servo(sid, deg_to_ticks(-15.0, sign, off), speed=320, accel=20)
+                bus.move_servo(sid, deg_to_ticks(15.0, sign, off), speed=260, accel=20)
                 time.sleep(0.8)
-                bus.move_servo(sid, deg_to_ticks(0.0, sign, off), speed=320, accel=20)
+                bus.move_servo(sid, deg_to_ticks(-15.0, sign, off), speed=260, accel=20)
+                time.sleep(1.1)
+                bus.move_servo(sid, deg_to_ticks(0.0, sign, off), speed=260, accel=20)
                 flip = input("方向是否反了？输入 f 反转方向并保存，或直接回车返回: ").strip().lower()
                 if flip == "f":
                     scfg["sign"] = -sign
                     save_servo_config(cfg)
                     print(f"💾 已反转 ID {sid} 方向为 {scfg['sign']} 并保存到 servo_config.json")
+
+            elif cmd == "7":
+                sid_str = input("请输入要重新标定硬件零位的舵机 ID (1~7): ").strip()
+                if not (sid_str.isdigit() and 1 <= int(sid_str) <= 7):
+                    continue
+                sid = int(sid_str)
+                if not bus.ping(sid):
+                    print(f"❌ ID {sid} 不在线。")
+                    continue
+                scfg = cfg["servos"][sid - 1]
+                sign = int(scfg.get("sign", 1))
+                off = float(scfg.get("offset_deg", 0.0))
+                tel_before = bus.read_telemetry(sid, sign=sign, offset_deg=off)
+                print(f"  当前 ID {sid} 位置：刻度 {tel_before['pos_ticks']} ({tel_before['deg']}°)")
+                confirm = input("⚠️ 请确认现在已把该舵机（或上面的零件）用手摆到完全笔直正位！是否将其永久设为 2048 (0°)？[y/N]: ").strip().lower()
+                if confirm == "y":
+                    if bus.calibrate_middle(sid):
+                        scfg["offset_deg"] = 0.0
+                        save_servo_config(cfg)
+                        tel_after = bus.read_telemetry(sid, sign=sign, offset_deg=0.0)
+                        print(f"✅ 标定成功！ID {sid} 新刻度 = {tel_after['pos_ticks']} ({tel_after['deg']}°)，已同步清零 offset_deg")
+                    else:
+                        print("❌ 硬件零位写入失败，请检查供电和连线。")
 
             elif cmd == "0":
                 break

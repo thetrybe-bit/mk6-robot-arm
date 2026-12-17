@@ -1,7 +1,7 @@
 """Exact V3.3 6-DOF Forward/Inverse Kinematics & Shoulder Static Torque Estimator."""
 
 import math
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 from .config import GEOM, JOINT_LIMITS
@@ -334,3 +334,316 @@ def estimate_j2_torque_kgcm(angles_deg: List[float], payload_g: float = 0.0) -> 
         + (0.105 + payload_g / 1000.0) * abs(r_tool)
     )
     return round(abs(torque), 2)
+
+
+def detect_active_chain(online_mask: Optional[Sequence[bool]] = None) -> Dict[str, Any]:
+    """Select the effective controlled tip and active joints based on which servos are online."""
+    if online_mask is None:
+        mask = [True] * 6
+    else:
+        mask = [bool(online_mask[i]) if i < len(online_mask) else False for i in range(6)]
+
+    if mask[4] or mask[5]:
+        tip_key = "tip"
+        max_idx = 5
+        tip_label = "末端夹爪/笔尖"
+        safety_keys: Tuple[str, ...] = ("j3", "j4", "j5", "j6", "tool", "tip")
+    elif mask[2] or mask[3]:
+        tip_key = "j5"
+        max_idx = 3
+        tip_label = "小臂前端"
+        safety_keys = ("j3", "j4", "j5")
+    elif mask[1]:
+        tip_key = "j3"
+        max_idx = 1
+        tip_label = "大臂肘端"
+        safety_keys = ("j3",)
+    else:
+        tip_key = "j2"
+        max_idx = 0
+        tip_label = "底座转盘"
+        safety_keys = ()
+
+    active_indices = [i for i in range(max_idx + 1) if mask[i]]
+    return {
+        "mask": mask,
+        "tip_key": tip_key,
+        "max_idx": max_idx,
+        "tip_label": tip_label,
+        "active_indices": active_indices,
+        "active_ids": [i + 1 for i in active_indices],
+        "safety_keys": safety_keys,
+    }
+
+
+def _check_partial_safety(
+    fk: Dict[str, Any],
+    tip_key: str,
+    safety_keys: Sequence[str],
+    min_z_mm: float = 0.0,
+) -> Tuple[bool, str, float, float]:
+    """Check desk and base collision strictly on active links; returns (ok, reason, min_z_margin, min_base_r)."""
+    pts = fk["joints_xyz"]
+    worst_z_margin = 999.0
+    worst_base_r = 999.0
+    for name in safety_keys:
+        if name not in pts:
+            continue
+        px, py, pz = pts[name]
+        lim_z = float(min_z_mm) if name == tip_key else max(4.0, float(min_z_mm))
+        worst_z_margin = min(worst_z_margin, pz - lim_z)
+        if pz < lim_z - 0.15:
+            return False, f"部位 {name} 低于桌面安全高度 (Z={pz:.1f}mm)", worst_z_margin, worst_base_r
+        if pz < 56.0 and name not in ("base", "j1", "j2"):
+            r_xy = math.hypot(px, py)
+            worst_base_r = min(worst_base_r, r_xy)
+            if r_xy < 84.0:
+                return False, f"部位 {name} 可能碰撞底座 (R={r_xy:.1f}mm, Z={pz:.1f}mm)", worst_z_margin, worst_base_r
+    return True, "OK", worst_z_margin, worst_base_r
+
+
+def solve_dynamic_velocity_step(
+    current_angles: Sequence[float],
+    dx: float = 0.0,
+    dy: float = 0.0,
+    dz: float = 0.0,
+    d_pitch: float = 0.0,
+    d_roll: float = 0.0,
+    online_mask: Optional[Sequence[bool]] = None,
+    tool: str = "gripper",
+    pen_protrusion_mm: float = 28.0,
+    joint_limits: Optional[Sequence[Tuple[float, float]]] = None,
+    min_z_mm: float = 0.0,
+    max_step_deg: float = 6.0,
+    facing_deg: float = 0.0,
+) -> Dict[str, Any]:
+    """
+    Dynamically route Cartesian motion across currently online servos using
+    weighted damped least squares (DLS) with singularity crouch/yaw escape and limit redistribution.
+    Offline joints are never modified.
+    """
+    chain = detect_active_chain(online_mask)
+    active_idx: List[int] = chain["active_indices"]
+    tip_key: str = chain["tip_key"]
+    tip_label: str = chain["tip_label"]
+    safety_keys: Tuple[str, ...] = chain["safety_keys"]
+
+    q = [float(a) for a in current_angles[:7]]
+    while len(q) < 7:
+        q.append(0.0)
+    limits = list(joint_limits) if joint_limits is not None else list(JOINT_LIMITS)
+
+    if not active_idx:
+        return {
+            "ok": False,
+            "angles_deg": q,
+            "tip_xyz": forward_kinematics(q, tool, pen_protrusion_mm)["joints_xyz"][tip_key],
+            "tip_key": tip_key,
+            "tip_label": tip_label,
+            "active_ids": [],
+            "driven_joints": [],
+            "singularity_mode": "none",
+            "note": "无在线运动关节",
+            "reason": "无在线运动关节",
+        }
+
+    fk0 = forward_kinematics(q, tool, pen_protrusion_mm)
+    p0 = np.array(fk0["joints_xyz"][tip_key], dtype=np.float64)
+    pitch0 = float(fk0["pitch_deg"])
+
+    k = len(active_idx)
+    eps = 0.05
+    J_pos = np.zeros((3, k), dtype=np.float64)
+    J_pitch = np.zeros((1, k), dtype=np.float64)
+    for col, j_i in enumerate(active_idx):
+        qp = list(q)
+        qp[j_i] += eps
+        fkp = forward_kinematics(qp, tool, pen_protrusion_mm)
+        pp = np.array(fkp["joints_xyz"][tip_key], dtype=np.float64)
+        J_pos[:, col] = (pp - p0) / eps
+        J_pitch[0, col] = (float(fkp["pitch_deg"]) - pitch0) / eps
+
+    dq_full = [0.0] * 7
+    singularity_mode = "dls"
+    note = ""
+
+    r_xy = math.hypot(float(p0[0]), float(p0[1]))
+    upright = (abs(q[1]) + abs(q[2]) < 14.0)
+    horiz_mag = math.hypot(dx, dy)
+    z_sens = float(np.linalg.norm(J_pos[2, :]))
+
+    # 1. Straight-up singularity escape for Downward (S) or Horizontal (A/D/E/Q) commands
+    if upright and horiz_mag > 1e-4 and r_xy < 22.0 and (1 in active_idx or 2 in active_idx):
+        singularity_mode = "yaw_align"
+        target_yaw = math.degrees(math.atan2(dy, dx))
+        err_fwd = _wrap_deg(target_yaw - q[0])
+        err_back = _wrap_deg(target_yaw + 180.0 - q[0])
+
+        j1_lo, j1_hi = limits[0]
+        fwd_ok = (j1_lo <= q[0] + err_fwd <= j1_hi)
+        back_ok = (j1_lo <= q[0] + err_back <= j1_hi)
+        if fwd_ok and (not back_ok or abs(err_fwd) <= abs(err_back) + 1e-3):
+            err_yaw, s_tilt = err_fwd, 1.0
+        elif back_ok:
+            err_yaw, s_tilt = err_back, -1.0
+        else:
+            err_yaw, s_tilt = err_fwd, 1.0
+
+        if 0 in active_idx and abs(err_yaw) > 0.5:
+            dq_full[0] = max(-max_step_deg * 1.4, min(max_step_deg * 1.4, err_yaw))
+
+        if abs(err_yaw) <= 45.0:
+            lean = min(max_step_deg * 0.85, max(1.0, horiz_mag * 0.45)) * s_tilt
+            if 1 in active_idx:
+                dq_full[1] += lean * 0.75
+            if 2 in active_idx:
+                dq_full[2] += lean * 0.45
+            if dz < -1e-4 and 2 in active_idx:
+                dq_full[2] += min(max_step_deg * 0.5, abs(dz) * 0.25) * s_tilt
+            note = f"直立转向并舒展向目标 ({target_yaw:.0f}°)"
+        else:
+            note = f"直立对准中：底座先转向目标 ({abs(err_yaw):.0f}°)"
+
+    elif upright and dz < -1e-4 and z_sens < 0.55 and (1 in active_idx or 2 in active_idx):
+        singularity_mode = "crouch_escape"
+        bend = min(max_step_deg * 0.85, max(1.1, abs(dz) * 0.45))
+        if 1 in active_idx:
+            dq_full[1] += bend * 0.70
+        if 2 in active_idx:
+            dq_full[2] += bend * 0.90
+        if 0 in active_idx and abs(_wrap_deg(facing_deg - q[0])) > 1.0 and r_xy < 8.0:
+            dq_full[0] += max(-max_step_deg, min(max_step_deg, _wrap_deg(facing_deg - q[0]) * 0.5))
+        note = "直立下蹲脱离奇异点"
+
+    else:
+        # 2. Weighted Damped Least Squares with two-pass joint-limit redistribution
+        base_weights = []
+        for col, j_i in enumerate(active_idx):
+            col_norm = float(np.linalg.norm(J_pos[:, col]))
+            if col_norm < 1e-3:
+                base_weights.append(0.0)
+            else:
+                w = 1.0 if j_i < 4 else 0.55
+                base_weights.append(w)
+
+        def _solve_weighted_dls(weights: List[float]) -> np.ndarray:
+            use_pitch_row = (tip_key == "tip" and 4 in active_idx and abs(q[1]) + abs(q[2]) >= 8.0)
+            if use_pitch_row:
+                w_ori = 0.14 if abs(d_pitch) < 1e-4 else 0.65
+                J_aug = np.vstack([J_pos, J_pitch * w_ori])
+                dp_aug = np.array([dx, dy, dz, d_pitch * w_ori], dtype=np.float64)
+            else:
+                J_aug = J_pos
+                dp_aug = np.array([dx, dy, dz], dtype=np.float64)
+
+            W = np.diag(np.array(weights, dtype=np.float64))
+            JW = J_aug @ W
+            m = J_aug.shape[0]
+            try:
+                svals = np.linalg.svd(JW[:3, :], compute_uv=False)
+                min_s = float(svals[-1]) if len(svals) else 0.0
+            except Exception:
+                min_s = 1.0
+            lam = 0.55 if min_s >= 0.35 else 1.8
+            mat = JW @ J_aug.T + (lam ** 2) * np.eye(m, dtype=np.float64)
+            try:
+                dq_vec = W @ J_aug.T @ np.linalg.solve(mat, dp_aug)
+            except np.linalg.LinAlgError:
+                dq_vec = np.zeros(k, dtype=np.float64)
+            return dq_vec
+
+        dq_sol = _solve_weighted_dls(base_weights)
+
+        # Pass 2: smoothly shift motion away from joints pressing their soft limits
+        adj_weights = list(base_weights)
+        shifted = False
+        for col, j_i in enumerate(active_idx):
+            lo, hi = limits[j_i]
+            dq_v = float(dq_sol[col])
+            if q[j_i] <= lo + 6.0 and dq_v < -1e-4:
+                margin = max(0.0, q[j_i] - lo) / 6.0
+                adj_weights[col] *= margin * margin * 0.25
+                shifted = True
+            elif q[j_i] >= hi - 6.0 and dq_v > 1e-4:
+                margin = max(0.0, hi - q[j_i]) / 6.0
+                adj_weights[col] *= margin * margin * 0.25
+                shifted = True
+        if shifted:
+            dq_sol = _solve_weighted_dls(adj_weights)
+            note = "接近限位：已自动切换其余关节代偿"
+
+        for col, j_i in enumerate(active_idx):
+            dq_full[j_i] = float(dq_sol[col])
+        if abs(d_roll) > 1e-4:
+            if 5 in active_idx:
+                dq_full[5] += float(d_roll)
+            elif 3 in active_idx:
+                dq_full[3] += float(d_roll)
+        if abs(d_pitch) > 1e-4 and tip_key == "tip" and 4 in active_idx and abs(dq_full[4]) < 0.05:
+            dq_full[4] += float(d_pitch)
+
+        max_abs = max((abs(dq_full[j]) for j in active_idx), default=0.0)
+        if max_abs > max_step_deg:
+            scale = max_step_deg / max_abs
+            for j in active_idx:
+                dq_full[j] *= scale
+
+    q_new = list(q)
+    for j in active_idx:
+        lo, hi = limits[j]
+        q_new[j] = round(max(lo, min(hi, q[j] + dq_full[j])), 3)
+
+    fk_new = forward_kinematics(q_new, tool, pen_protrusion_mm)
+    p_new = np.array(fk_new["joints_xyz"][tip_key], dtype=np.float64)
+
+    _, _, prev_z_m, prev_r = _check_partial_safety(fk0, tip_key, safety_keys, min_z_mm=min_z_mm)
+    safe_new, why_new, new_z_m, new_r = _check_partial_safety(fk_new, tip_key, safety_keys, min_z_mm=min_z_mm)
+
+    if not safe_new:
+        improving_z = (new_z_m > prev_z_m + 1e-3) if prev_z_m < 0 else True
+        improving_r = (new_r > prev_r + 1e-3) if prev_r < 84.0 else True
+        if not (improving_z and improving_r):
+            return {
+                "ok": False,
+                "angles_deg": q,
+                "tip_xyz": [round(float(v), 3) for v in p0],
+                "tip_key": tip_key,
+                "tip_label": tip_label,
+                "active_ids": chain["active_ids"],
+                "driven_joints": [],
+                "singularity_mode": singularity_mode,
+                "note": why_new,
+                "reason": why_new,
+            }
+
+    driven = [
+        {"id": j + 1, "index": j, "dq": round(q_new[j] - q[j], 2)}
+        for j in active_idx
+        if abs(q_new[j] - q[j]) >= 0.04
+    ]
+    if not driven and (abs(dx) + abs(dy) + abs(dz) + abs(d_pitch) + abs(d_roll) > 1e-4):
+        return {
+            "ok": False,
+            "angles_deg": q,
+            "tip_xyz": [round(float(v), 3) for v in p0],
+            "tip_key": tip_key,
+            "tip_label": tip_label,
+            "active_ids": chain["active_ids"],
+            "driven_joints": [],
+            "singularity_mode": singularity_mode,
+            "note": "已到达活动关节行程极限",
+            "reason": "已到达活动关节行程极限",
+        }
+
+    return {
+        "ok": True,
+        "angles_deg": q_new,
+        "tip_xyz": [round(float(v), 3) for v in p_new],
+        "tip_key": tip_key,
+        "tip_label": tip_label,
+        "active_ids": chain["active_ids"],
+        "driven_joints": driven,
+        "singularity_mode": singularity_mode,
+        "note": note,
+        "reason": "OK",
+    }

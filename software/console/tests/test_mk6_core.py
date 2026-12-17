@@ -1,9 +1,11 @@
 """Comprehensive unit tests for MK-VI V3.3 core kinematics, STS3215 protocol, and pen plotter."""
 
+import copy
 import json
 import math
 import os
 import sys
+from unittest import mock as umock
 import unittest
 import numpy as np
 
@@ -16,18 +18,32 @@ from mk6_core import (
     PRESETS,
     PhysicsWorld,
     STS3215Bus,
+    detect_active_chain,
     forward_kinematics,
     generate_writing_plan,
+    solve_dynamic_velocity_step,
     solve_ik,
 )
+from mk6_core.sts3215 import deg_to_ticks, ticks_to_deg
+from mk6_core.config import DEFAULT_CONFIG
 from mk6_core.kinematics import _check_desk_and_base_safety, estimate_j2_torque_kgcm
 from mk6_core.sts3215 import (
     INST_SYNC_WRITE,
+    REG_ACCEL,
+    REG_GOAL_POS,
     REG_ID,
     REG_LOCK,
+    REG_MAX_ANGLE,
+    REG_MAX_TORQUE,
+    REG_MIN_ANGLE,
+    REG_MODE,
+    REG_OFS,
     REG_PRESENT_POS,
+    REG_TORQUE_ENABLE,
+    REG_TORQUE_LIMIT,
     build_packet,
     deg_to_ticks,
+    list_serial_ports,
     parse_status_packet,
     ticks_to_deg,
 )
@@ -544,6 +560,415 @@ class TestMK6Core(unittest.TestCase):
         self.assertFalse(c.torque_enabled)
         self.assertEqual(mock.mem[2][REG_TORQUE_ENABLE], 0)
         self.assertTrue(any("75°C" in a for a in c.alerts))
+
+    def test_list_serial_ports_filters_macos_system_ports(self) -> None:
+        fake_ports = [
+            umock.Mock(device="/dev/cu.debug-console", description="n/a", hwid="n/a"),
+            umock.Mock(device="/dev/cu.Bluetooth-Incoming-Port", description="BT", hwid="BT"),
+            umock.Mock(device="/dev/cu.usbmodem5C931312831", description="USB Single Serial", hwid="USB"),
+        ]
+        with umock.patch("serial.tools.list_ports.comports", return_value=fake_ports):
+            filtered = list_serial_ports()
+            self.assertEqual([p["device"] for p in filtered], ["/dev/cu.usbmodem5C931312831"])
+            self.assertTrue(filtered[0]["recommended"])
+
+            all_ports = list_serial_ports(include_system=True)
+            self.assertEqual(len(all_ports), 3)
+            self.assertEqual(all_ports[0]["device"], "/dev/cu.usbmodem5C931312831")
+
+    def test_calibrate_middle_handles_slow_eeprom_reply_and_relocks(self) -> None:
+        class SlowCalMockSerial(MockSerialPort):
+            def write(self, data: bytes) -> int:
+                sid = data[2]
+                inst = data[4]
+                params = data[5:-1]
+                if inst == 0x03 and len(params) >= 2 and params[0] == REG_TORQUE_ENABLE and params[1] == 128:
+                    # Simulate EEPROM burn moving center to 2048 while status reply times out
+                    self.written_packets.append(bytes(data))
+                    self.mem[sid][REG_PRESENT_POS] = 2048 & 0xFF
+                    self.mem[sid][REG_PRESENT_POS + 1] = (2048 >> 8) & 0xFF
+                    self.mem[sid][REG_OFS] = 174
+                    return len(data)
+                return super().write(data)
+
+        mock_port = SlowCalMockSerial()
+        mock_port.mem[1][REG_PRESENT_POS] = 4093 & 0xFF
+        mock_port.mem[1][REG_PRESENT_POS + 1] = (4093 >> 8) & 0xFF
+        bus = STS3215Bus(serial_obj=mock_port)
+
+        self.assertTrue(bus.calibrate_middle(1))
+        self.assertEqual(mock_port.mem[1][REG_LOCK], 1)
+        self.assertEqual(mock_port.mem[1][REG_PRESENT_POS] | (mock_port.mem[1][REG_PRESENT_POS + 1] << 8), 2048)
+
+    def test_connect_auto_repairs_corrupted_eeprom_without_jumping_out_of_limit_servo(self) -> None:
+        import server as srv
+
+        mock_port = MockSerialPort()
+        for sid in (1, 2):
+            mock_port.mem[sid] = bytearray(80)
+            mock_port.mem[sid][REG_ID] = sid
+            mock_port.mem[sid][REG_PRESENT_POS] = 2048 & 0xFF
+            mock_port.mem[sid][REG_PRESENT_POS + 1] = (2048 >> 8) & 0xFF
+            mock_port.mem[sid][62] = 125
+            mock_port.mem[sid][63] = 28
+
+        # Healthy ID 1
+        mock_port.mem[1][REG_MAX_ANGLE] = 4095 & 0xFF
+        mock_port.mem[1][REG_MAX_ANGLE + 1] = (4095 >> 8) & 0xFF
+        mock_port.mem[1][REG_MAX_TORQUE] = 800 & 0xFF
+        mock_port.mem[1][REG_MAX_TORQUE + 1] = (800 >> 8) & 0xFF
+        mock_port.mem[1][REG_LOCK] = 1
+
+        # Corrupted + out-of-limit ID 2 (mode=1, min=max=0, max_torque=0, lock=0, ticks=4093)
+        mock_port.mem[2][REG_MODE] = 1
+        mock_port.mem[2][REG_MIN_ANGLE] = 0
+        mock_port.mem[2][REG_MAX_ANGLE] = 0
+        mock_port.mem[2][REG_MAX_TORQUE] = 0
+        mock_port.mem[2][REG_LOCK] = 0
+        mock_port.mem[2][REG_PRESENT_POS] = 4093 & 0xFF
+        mock_port.mem[2][REG_PRESENT_POS + 1] = (4093 >> 8) & 0xFF
+
+        c = srv.ArmController()
+        def fake_open(port=None, baudrate=None):
+            c.bus._ser = mock_port
+            c.bus.port_name = port
+
+        with umock.patch.object(c.bus, "open", side_effect=fake_open):
+            res = c.connect("/dev/cu.usbmodemTEST")
+
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["online_ids"], [1, 2])
+        self.assertTrue(c.torque_enabled)
+        self.assertEqual(mock_port.mem[2][REG_MODE], 0)
+        self.assertEqual(mock_port.mem[2][REG_MAX_ANGLE] | (mock_port.mem[2][REG_MAX_ANGLE + 1] << 8), 4095)
+        self.assertEqual(mock_port.mem[2][REG_MAX_TORQUE] | (mock_port.mem[2][REG_MAX_TORQUE + 1] << 8), 800)
+        self.assertEqual(mock_port.mem[2][REG_LOCK], 1)
+        self.assertEqual(mock_port.mem[2][REG_TORQUE_ENABLE], 1)
+        # Out-of-limit angle preserved (~179.74 deg) rather than clamp-jumping to 80 deg
+        self.assertGreater(c.goal_angles[1], 175.0)
+        self.assertTrue(any("超出安全限位" in a for a in c.alerts))
+
+    def test_single_joint_isolation_and_limp_or_offline_rejection(self) -> None:
+        import server as srv
+
+        c = srv.ArmController()
+        c.mode = "hardware"
+        c.port = "mock"
+        for i in range(7):
+            c.telemetry[i]["online"] = (i in (0, 1))
+        c.goal_angles = [0.0, 179.74, 0.0, 0.0, 0.0, 0.0, -18.0]
+
+        c.torque_enabled = False
+        r_limp = c.set_single_joint(0, 12.0)
+        self.assertFalse(r_limp["ok"])
+        self.assertIn("上力", r_limp["message"])
+
+        r_vel_limp = c.set_vel_joint({"index": 1, "dps": 20.0})
+        self.assertFalse(r_vel_limp["ok"])
+
+        c.torque_enabled = True
+        r_off = c.set_single_joint(2, 10.0)
+        self.assertFalse(r_off["ok"])
+        self.assertIn("离线", r_off["message"])
+
+        r_ok = c.set_single_joint(0, 18.5, speed=450)
+        self.assertTrue(r_ok["ok"])
+        self.assertEqual(c.goal_angles[0], 18.5)
+        # Moving J1 must NOT alter J2's goal angle
+        self.assertAlmostEqual(c.goal_angles[1], 179.74, places=2)
+
+    def test_online_only_polling_and_three_miss_debounce(self) -> None:
+        import server as srv
+
+        class ReadTrackingMockSerial(MockSerialPort):
+            def __init__(self) -> None:
+                super().__init__()
+                self.read_ids = []
+                self.drop_id2 = False
+                self.mem[2] = bytearray(self.mem[1])
+                self.mem[2][REG_ID] = 2
+
+            def write(self, data: bytes) -> int:
+                sid = data[2]
+                inst = data[4]
+                if inst == 0x02:
+                    self.read_ids.append(sid)
+                    if sid == 2 and self.drop_id2:
+                        self.written_packets.append(bytes(data))
+                        return len(data)
+                return super().write(data)
+
+        mock_port = ReadTrackingMockSerial()
+        c = srv.ArmController()
+        c.cfg = copy.deepcopy(DEFAULT_CONFIG)
+        c.bus = STS3215Bus(serial_obj=mock_port)
+        c.mode = "hardware"
+        c.port = "mock"
+        c.torque_enabled = True
+        for i in range(7):
+            c.telemetry[i] = {"id": i + 1, "online": (i < 2), "pos_ticks": 2048, "deg": 0.0, "load_pct": 0.0, "voltage_v": 12.2, "temp_c": 30, "current_ma": 0}
+
+        for _ in range(10):
+            c.step_50hz(0.02)
+        # Offline IDs 3..7 must never be polled inside 50Hz fast loop (<50 ticks)
+        self.assertEqual(set(mock_port.read_ids), {1, 2})
+
+        # 2 missed reads on ID 2 should be debounced (still online)
+        mock_port.drop_id2 = True
+        for _ in range(2):
+            c.step_50hz(0.02)
+        self.assertTrue(c.telemetry[1]["online"])
+
+        # 3rd missed read marks ID 2 offline
+        c.step_50hz(0.02)
+        self.assertFalse(c.telemetry[1]["online"])
+
+    def test_stall_watchdog_detects_unmoving_servo_and_reports_register_cause(self) -> None:
+        import server as srv
+
+        mock_port = MockSerialPort()
+        mock_port.mem[2] = bytearray(mock_port.mem[1])
+        mock_port.mem[2][REG_ID] = 2
+        mock_port.mem[2][REG_MODE] = 2  # Broken non-position mode
+        mock_port.mem[2][REG_MAX_ANGLE] = 4095 & 0xFF
+        mock_port.mem[2][REG_MAX_ANGLE + 1] = (4095 >> 8) & 0xFF
+        mock_port.mem[2][REG_MAX_TORQUE] = 800 & 0xFF
+        mock_port.mem[2][REG_MAX_TORQUE + 1] = (800 >> 8) & 0xFF
+        mock_port.mem[2][REG_TORQUE_ENABLE] = 0
+
+        c = srv.ArmController()
+        c.cfg = copy.deepcopy(DEFAULT_CONFIG)
+        c.bus = STS3215Bus(serial_obj=mock_port)
+        c.mode = "hardware"
+        c.port = "mock"
+        c.torque_enabled = True
+        for i in range(7):
+            c.telemetry[i] = {"id": i + 1, "online": (i < 2), "pos_ticks": 2048, "deg": 0.0, "load_pct": 0.0, "voltage_v": 12.2, "temp_c": 30, "current_ma": 0}
+        c.angles = [0.0] * 7
+        c.goal_angles = [0.0] * 7
+        c.cmd_angles = [0.0] * 7
+
+        c.set_single_joint(1, 25.0)
+        for _ in range(8):
+            c.step_50hz(0.25)
+
+        self.assertTrue(any("未按指令转动" in a and "ID 2" in a for a in c.alerts), c.alerts)
+
+    def test_hardware_diagnose_repair_calibrate_middle_and_test_jog(self) -> None:
+        import server as srv
+
+        class PhysicsMockSerial(MockSerialPort):
+            def write(self, data: bytes) -> int:
+                sid = data[2]
+                inst = data[4]
+                params = data[5:-1]
+                res = super().write(data)
+                if inst == 0x03 and sid in self.mem:
+                    addr = params[0]
+                    vals = params[1:]
+                    if addr == REG_ACCEL and len(vals) >= 3 and self.mem[sid][REG_TORQUE_ENABLE] == 1 and self.mem[sid][REG_MODE] == 0:
+                        self.mem[sid][REG_PRESENT_POS] = vals[1]
+                        self.mem[sid][REG_PRESENT_POS + 1] = vals[2]
+                    elif addr == REG_TORQUE_ENABLE and vals[0] == 128:
+                        self.mem[sid][REG_PRESENT_POS] = 2048 & 0xFF
+                        self.mem[sid][REG_PRESENT_POS + 1] = (2048 >> 8) & 0xFF
+                return res
+
+        mock_port = PhysicsMockSerial()
+        mock_port.mem[2] = bytearray(mock_port.mem[1])
+        mock_port.mem[2][REG_ID] = 2
+        mock_port.mem[2][REG_MODE] = 1
+        mock_port.mem[2][REG_PRESENT_POS] = 4093 & 0xFF
+        mock_port.mem[2][REG_PRESENT_POS + 1] = (4093 >> 8) & 0xFF
+
+        c = srv.ArmController()
+        c.cfg = copy.deepcopy(DEFAULT_CONFIG)
+        c.bus = STS3215Bus(serial_obj=mock_port)
+        c.mode = "hardware"
+        c.port = "mock"
+        c.torque_enabled = True
+        for i in range(7):
+            c.telemetry[i] = {"id": i + 1, "online": (i < 2), "pos_ticks": 2048, "deg": 0.0, "load_pct": 0.0, "voltage_v": 12.4, "temp_c": 29, "current_ma": 0}
+
+        diag_res = c.diagnose_servos(2)
+        self.assertTrue(diag_res["ok"])
+        self.assertFalse(diag_res["servos"][0]["healthy"])
+
+        rep_res = c.repair_servos(2)
+        self.assertTrue(rep_res["ok"])
+        self.assertEqual(mock_port.mem[2][REG_MODE], 0)
+        self.assertEqual(mock_port.mem[2][REG_LOCK], 1)
+
+        cal_res = c.calibrate_middle_servo(2)
+        self.assertTrue(cal_res["ok"])
+        self.assertEqual(cal_res["after_ticks"], 2048)
+        self.assertAlmostEqual(c.angles[1], 0.0, places=1)
+
+        jog_res = c.test_jog_servo(2, delta_deg=5.0)
+        self.assertTrue(jog_res["ok"])
+        self.assertTrue(jog_res["moved"])
+        self.assertGreater(abs(jog_res["delta_ticks"]), 30)
+
+    def test_dynamic_partial_chain_j1_to_j4_moves_pure_up_down_left_right_without_spinning_j4(self) -> None:
+        # Only J1..J4 online (like user's partial hardware build)
+        mask = [True, True, True, True, False, False]
+        chain = detect_active_chain(mask)
+        self.assertEqual(chain["tip_key"], "j5")
+        self.assertEqual(chain["active_ids"], [1, 2, 3, 4])
+
+        # From a bent forearm pose, verify pure Down / Up / Left / Right on forearm tip j5 & zero coaxial J4 spin
+        q = [0.0, 22.0, 48.0, 0.0, 62.0, 0.0, -18.0]
+        for dz in (-4.0, 4.0):
+            res = solve_dynamic_velocity_step(q, dz=dz, online_mask=mask)
+            self.assertTrue(res["ok"], res.get("reason"))
+            q_new = res["angles_deg"]
+            self.assertAlmostEqual(q_new[3], q[3], places=4)  # J4 coaxial stays still
+            self.assertAlmostEqual(q_new[4], q[4], places=4)  # Offline J5 untouched
+            self.assertAlmostEqual(q_new[5], q[5], places=4)  # Offline J6 untouched
+            p0 = forward_kinematics(q)["joints_xyz"]["j5"]
+            p1 = res["tip_xyz"]
+            if dz < 0:
+                self.assertLess(p1[2], p0[2] - 1.5)
+            else:
+                self.assertGreater(p1[2], p0[2] + 1.5)
+            self.assertLess(abs(p1[1] - p0[1]), 0.5)
+
+        for dy in (4.0, -4.0):
+            res = solve_dynamic_velocity_step(q, dy=dy, online_mask=mask)
+            self.assertTrue(res["ok"], res.get("reason"))
+            p0 = forward_kinematics(q)["joints_xyz"]["j5"]
+            p1 = res["tip_xyz"]
+            if dy > 0:
+                self.assertGreater(p1[1], p0[1] + 1.5)
+            else:
+                self.assertLess(p1[1], p0[1] - 1.5)
+            self.assertAlmostEqual(res["angles_deg"][3], q[3], places=4)
+
+    def test_dynamic_straight_up_singularity_down_and_left_right_escape(self) -> None:
+        mask = [True, True, True, True, False, False]
+        q_up = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+        # Pressing Down (S) from dead-straight upright crouches down immediately without freezing
+        res_dn = solve_dynamic_velocity_step(q_up, dz=-4.0, online_mask=mask)
+        self.assertTrue(res_dn["ok"], res_dn.get("reason"))
+        self.assertEqual(res_dn["singularity_mode"], "crouch_escape")
+        p0 = forward_kinematics(q_up)["joints_xyz"]["j5"]
+        self.assertLess(res_dn["tip_xyz"][2], p0[2] - 0.1)
+
+        # Holding Left (A, dy > 0) turns J1 toward +90 deg and then tilts forearm cleanly left (+Y)
+        q_left = list(q_up)
+        for _ in range(25):
+            r = solve_dynamic_velocity_step(q_left, dy=4.0, online_mask=mask)
+            self.assertTrue(r["ok"], r.get("reason"))
+            q_left = r["angles_deg"]
+        tip_left = forward_kinematics(q_left)["joints_xyz"]["j5"]
+        self.assertGreater(tip_left[1], 12.0)
+
+        # Holding Right (D, dy < 0) from upright goes cleanly right (-Y)
+        q_right = list(q_up)
+        for _ in range(25):
+            r = solve_dynamic_velocity_step(q_right, dy=-4.0, online_mask=mask)
+            self.assertTrue(r["ok"], r.get("reason"))
+            q_right = r["angles_deg"]
+        tip_right = forward_kinematics(q_right)["joints_xyz"]["j5"]
+        self.assertLess(tip_right[1], -12.0)
+
+    def test_dynamic_joint_limit_transfers_load_to_other_servos(self) -> None:
+        # Place J2 right at its upper limit (+80°) and command forward/down -> J3 must still drive motion
+        q_lim = [0.0, 79.8, 10.0, 0.0, 40.0, 0.0, 0.0]
+        res = solve_dynamic_velocity_step(q_lim, dx=3.0, dz=-3.0, online_mask=[True, True, True, True, True, True])
+        self.assertTrue(res["ok"], res.get("reason"))
+        q_new = res["angles_deg"]
+        self.assertLessEqual(q_new[1], 80.0 + 1e-6)
+        self.assertGreater(abs(q_new[2] - q_lim[2]), 0.1)
+
+    def test_flip_sign_is_zero_jump_and_persists(self) -> None:
+        import server as srv
+
+        c = srv.ArmController()
+        c.cfg = copy.deepcopy(DEFAULT_CONFIG)
+        mock_port = MockSerialPort()
+        mock_port.mem[2] = bytearray(mock_port.mem[1])
+        mock_port.mem[2][REG_ID] = 2
+        # Simulate J2 currently sitting at physical tick 2015 (-2.9 deg)
+        mock_port.mem[2][REG_PRESENT_POS] = 2015 & 0xFF
+        mock_port.mem[2][REG_PRESENT_POS + 1] = (2015 >> 8) & 0xFF
+        c.bus = STS3215Bus(serial_obj=mock_port)
+        c.mode = "hardware"
+        c.port = "mock"
+        c.torque_enabled = True
+        for i in range(7):
+            c.telemetry[i] = {"id": i + 1, "online": (i < 4), "pos_ticks": 2015 if i == 1 else 2048, "deg": -2.9 if i == 1 else 0.0}
+        c.angles[1] = -2.9
+        c.goal_angles[1] = -2.9
+        c.cmd_angles[1] = -2.9
+
+        with umock.patch.object(srv, "save_servo_config") as m_save:
+            res = c.flip_servo_sign(2)
+            self.assertTrue(res["ok"])
+            self.assertTrue(m_save.called)
+
+        s2 = c.cfg["servos"][1]
+        self.assertEqual(s2["sign"], -1)
+        # Verify deg_to_ticks at current angle reproduces physical tick 2015 with ZERO jump!
+        recomputed_ticks = deg_to_ticks(c.angles[1], sign=s2["sign"], offset_deg=s2["offset_deg"])
+        self.assertLessEqual(abs(recomputed_ticks - 2015), 1)
+        self.assertAlmostEqual(c.angles[1], -2.9, delta=0.1)
+
+    def test_straighten_reset_wizard_repairs_zeros_and_locks_without_jump(self) -> None:
+        import server as srv
+        from mk6_core.sts3215 import REG_MAX_TORQUE, REG_MODE, REG_TORQUE_ENABLE, REG_TORQUE_LIMIT
+
+        c = srv.ArmController()
+        c.cfg = copy.deepcopy(DEFAULT_CONFIG)
+        mock_port = MockSerialPort()
+        for sid in (1, 2, 3):
+            mock_port.mem[sid] = bytearray(mock_port.mem[1])
+            mock_port.mem[sid][REG_ID] = sid
+            mock_port.mem[sid][REG_MODE] = 0
+            mock_port.mem[sid][REG_MIN_ANGLE:REG_MIN_ANGLE + 4] = bytes([0, 0, 0xFF, 0x0F])
+            mock_port.mem[sid][REG_MAX_TORQUE:REG_MAX_TORQUE + 2] = bytes([800 & 0xFF, 800 >> 8])
+            mock_port.mem[sid][REG_TORQUE_LIMIT:REG_TORQUE_LIMIT + 2] = bytes([800 & 0xFF, 800 >> 8])
+            mock_port.mem[sid][REG_TORQUE_ENABLE] = 1
+
+        # Mess up ID 2 registers before reset wizard runs (mode=1 wheel, max_torque=0)
+        mock_port.mem[2][REG_MODE] = 1
+        mock_port.mem[2][REG_MAX_TORQUE] = 0
+        mock_port.mem[2][REG_MAX_TORQUE + 1] = 0
+
+        # Physical straight ticks held by user after relaxing torque
+        straight_ticks = {1: 2047, 2: 2015, 3: 2058}
+        for sid, tk in straight_ticks.items():
+            mock_port.mem[sid][REG_PRESENT_POS] = tk & 0xFF
+            mock_port.mem[sid][REG_PRESENT_POS + 1] = (tk >> 8) & 0xFF
+
+        c.bus = STS3215Bus(serial_obj=mock_port)
+        c.mode = "hardware"
+        c.port = "mock"
+        c.torque_enabled = True
+        c.goal_angles = [25.0, -40.0, 60.0, 0.0, 0.0, 0.0, 0.0]
+
+        beg = c.begin_straighten_reset()
+        self.assertTrue(beg["ok"])
+        self.assertTrue(c.reset_wizard_active)
+        self.assertFalse(c.torque_enabled)
+
+        with umock.patch.object(srv, "save_servo_config") as m_save:
+            conf = c.confirm_straighten_reset(burn_eeprom=False)
+            self.assertTrue(conf["ok"], conf.get("message"))
+            self.assertTrue(m_save.called)
+
+        self.assertFalse(c.reset_wizard_active)
+        self.assertTrue(c.torque_enabled)
+        self.assertEqual(conf["online_ids"], [1, 2, 3])
+        self.assertEqual(mock_port.mem[2][REG_MODE], 0)
+        for i in range(3):
+            self.assertAlmostEqual(c.angles[i], 0.0, delta=0.1)
+            self.assertAlmostEqual(c.goal_angles[i], 0.0, delta=0.1)
+            self.assertAlmostEqual(c.cmd_angles[i], 0.0, delta=0.1)
+            # Goal ticks written must match exact held physical ticks (zero jump!)
+            goal_written = mock_port.mem[i + 1][REG_GOAL_POS] | (mock_port.mem[i + 1][REG_GOAL_POS + 1] << 8)
+            self.assertEqual(goal_written, straight_ticks[i + 1])
 
 
 if __name__ == "__main__":

@@ -136,6 +136,25 @@
     font-size: 12px;
     font-weight: 600;
   }
+  .reset-wizard-strip {
+    display: none;
+    background: #eff6ff;
+    border-bottom: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .reset-wizard-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
 
   /* Workspace */
   .workspace {
@@ -449,6 +468,27 @@
   .dir-mode-btn.active {
     background: var(--ink); color: #fff; border-color: var(--ink);
   }
+  .ctrl-head-tools { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+  .dyn-router {
+    background: var(--surface-sub); border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px 8px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .dyn-sum { font-size: 11px; color: var(--ink); font-weight: 600; display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .dyn-badges { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .dyn-badge {
+    text-align: center; font-size: 10.5px; font-family: "SF Mono", Menlo, monospace; font-weight: 700;
+    padding: 3px 2px; border-radius: 5px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--ink-muted); transition: all 0.1s;
+  }
+  .dyn-badge.off { opacity: 0.38; text-decoration: line-through; }
+  .dyn-badge.on { color: var(--ink); border-color: var(--border-strong); }
+  .dyn-badge.pos { background: #ecfdf5; border-color: #16a34a; color: #15803d; }
+  .dyn-badge.neg { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+  .dyn-note { font-size: 10.5px; color: #b45309; min-height: 0; }
+  .dircheck-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 4px 6px; border-radius: 5px; background: var(--surface-sub); font-size: 11px;
+  }
   .plan2d-grid {
     display: grid;
     grid-template-columns: 1fr 62px;
@@ -529,11 +569,15 @@
 
   .joint-row {
     display: grid;
-    grid-template-columns: 62px 24px 1fr 24px 44px;
+    grid-template-columns: 58px 24px 1fr 24px 52px;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     font-size: 12px;
   }
+  .joint-row.hw {
+    grid-template-columns: 52px 22px 1fr 22px 54px auto;
+  }
+  .joint-row.offline { opacity: 0.42; }
   .joint-row label { color: var(--ink-muted); font-size: 11.5px; white-space: nowrap; }
   .joint-row span {
     font-family: "SF Mono", Menlo, monospace;
@@ -542,6 +586,62 @@
     text-align: right;
     color: var(--ink);
   }
+  .zero-btn {
+    display: none;
+    padding: 2px 5px;
+    font-size: 10px;
+    border-radius: 4px;
+  }
+  .joint-row.hw .zero-btn { display: inline-flex; align-items: center; }
+  .hw-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 11px;
+    color: #1e40af;
+  }
+  .vp-toast {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    z-index: 20;
+    max-width: 340px;
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--border-strong);
+    background: rgba(17, 19, 21, 0.92);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.14);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+  .vp-toast.show { opacity: 1; transform: translateY(0); }
+  .vp-toast.ok { background: rgba(22, 163, 74, 0.94); border-color: #15803d; }
+  .vp-toast.warn { background: rgba(217, 119, 6, 0.95); border-color: #b45309; }
+  .vp-toast.err { background: rgba(220, 38, 38, 0.95); border-color: #b91c1c; }
+  .diag-box {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 10.5px;
+    line-height: 1.45;
+    color: var(--ink);
+    white-space: pre-wrap;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+  .mini-act-btn { padding: 2px 5px; font-size: 10px; border-radius: 4px; }
   input[type="range"] { width: 100%; accent-color: var(--ink); cursor: pointer; height: 4px; }
 
   details.ik-fold summary {
@@ -599,7 +699,7 @@
         <option value="sim">虚拟仿真（免硬件）</option>
       </select>
       <button class="btn" data-i18n="refresh" onclick="refreshPorts()">刷新</button>
-      <button class="btn" data-i18n="connect" onclick="connectPort()">连接</button>
+      <button class="btn" id="btnConnect" data-i18n="connect" onclick="connectPort()">连接</button>
 
       <div class="sep"></div>
 
@@ -609,12 +709,24 @@
       </div>
 
       <button class="btn" id="btnTorque" onclick="toggleTorque()">已上力</button>
+      <button class="btn" id="btnStraightenReset" data-i18n="resetStraightBtn" onclick="startStraightenReset()" title="两步安全重设：先松劲 → 手动掰直 → 锁定为默认 0°">扳直重设</button>
       <button class="btn" id="btnLang" onclick="toggleLanguage()" style="min-width:44px;font-weight:700;">EN</button>
       <button class="btn estop" data-i18n="estop" onclick="triggerEstop()">急停 Space</button>
     </div>
   </header>
 
   <div class="alert-strip" id="alertBanner"></div>
+  <div class="reset-wizard-strip" id="resetWizardBar">
+    <span id="resetWizardMsg">🛠️ 重设中（已松劲）：请先用手把机械臂完全掰直，扶稳后再点右侧锁定</span>
+    <div class="reset-wizard-actions">
+      <label style="display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:500;cursor:pointer;">
+        <input type="checkbox" id="chkBurnEeprom">
+        <span data-i18n="resetBurnChk">同时写入舵机硬件 2048</span>
+      </label>
+      <button class="btn primary" id="btnResetConfirm" data-i18n="resetConfirmBtn" onclick="confirmStraightenReset()">✅ 掰直了，设为默认 0° 并上力</button>
+      <button class="btn" id="btnResetCancel" data-i18n="resetCancelBtn" onclick="cancelStraightenReset()">取消</button>
+    </div>
+  </div>
 
   <!-- WORKSPACE -->
   <div class="workspace">
@@ -623,6 +735,7 @@
     <main class="viewport">
       <div class="vp-stage">
         <canvas id="armCanvas"></canvas>
+        <div class="vp-toast" id="toastBox"></div>
 
         <div class="vp-readout">
           <div id="tipLine">X 245.3 · Y 0.0 · Z 126.7 mm &nbsp;|&nbsp; 倾角 135.0° · 旋转 0.0°</div>
@@ -702,27 +815,55 @@
           <!-- PANE A: CARTESIAN PENDANT & 2D PLANAR PAD -->
           <div id="ctrlCartPane" style="display:flex; flex-direction:column; gap:11px;">
             <div class="sec" id="cartCrossSec">
-              <div class="sec-head">
-                <span id="dirModeTitle">方向移动（跟随当前视角）</span>
-                <button class="dir-mode-btn active" id="btnCamDir" onclick="toggleCamDirMode()">视角方向</button>
+              <div class="sec-head" style="flex-wrap:wrap; gap:6px;">
+                <span id="dirModeTitle">桌面前后模式（固定 0°）</span>
+                <div class="ctrl-head-tools">
+                  <button class="dir-mode-btn" id="btnWasdLayout" onclick="toggleWasdLayout()">WASD 前后左右</button>
+                  <select class="dir-mode-btn" id="facingSel" onchange="onFacingChange()" title="切换机器默认朝向或跟随 3D 视角">
+                    <option value="0">正前 0°</option>
+                    <option value="180">面向我 180°</option>
+                    <option value="90">朝左 90°</option>
+                    <option value="-90">朝右 -90°</option>
+                    <option value="cam">跟随视角</option>
+                  </select>
+                </div>
               </div>
               <div class="jog-pad">
                 <div class="xy-cross">
                   <div></div>
-                  <button class="jog-btn" data-key="KeyW" data-cart="vx:1"><span class="ax-dot ax-x"></span><span data-i18n="jogFwd">前</span></button>
+                  <button class="jog-btn" id="padBtnW" data-key="KeyW" data-pad="W"><span class="ax-dot ax-x" id="padDotW"></span><span id="padLblW">W 前</span></button>
                   <div></div>
-                  <button class="jog-btn" data-key="KeyA" data-cart="vy:1"><span class="ax-dot ax-y"></span><span data-i18n="jogLeft">左</span></button>
+                  <button class="jog-btn" id="padBtnA" data-key="KeyA" data-pad="A"><span class="ax-dot ax-y" id="padDotA"></span><span id="padLblA">A 左</span></button>
                   <button class="spd-center" id="spdToggleBtn" onclick="cycleContSpeed()">速度 中</button>
-                  <button class="jog-btn" data-key="KeyD" data-cart="vy:-1"><span class="ax-dot ax-y"></span><span data-i18n="jogRight">右</span></button>
+                  <button class="jog-btn" id="padBtnD" data-key="KeyD" data-pad="D"><span class="ax-dot ax-y" id="padDotD"></span><span id="padLblD">D 右</span></button>
                   <div></div>
-                  <button class="jog-btn" data-key="KeyS" data-cart="vx:-1"><span class="ax-dot ax-x"></span><span data-i18n="jogBack">后</span></button>
+                  <button class="jog-btn" id="padBtnS" data-key="KeyS" data-pad="S"><span class="ax-dot ax-x" id="padDotS"></span><span id="padLblS">S 后</span></button>
                   <div></div>
                 </div>
                 <div class="z-col">
-                  <button class="jog-btn" data-key="KeyE" data-cart="vz:1"><span class="ax-dot ax-z"></span><span data-i18n="jogUp">上升</span></button>
-                  <button class="jog-btn" data-key="KeyQ" data-cart="vz:-1"><span class="ax-dot ax-z"></span><span data-i18n="jogDown">下降</span></button>
+                  <button class="jog-btn" id="padBtnE" data-key="KeyE" data-pad="E"><span class="ax-dot ax-z" id="padDotE"></span><span id="padLblE">E 上</span></button>
+                  <button class="jog-btn" id="padBtnQ" data-key="KeyQ" data-pad="Q"><span class="ax-dot ax-z" id="padDotQ"></span><span id="padLblQ">Q 下</span></button>
                 </div>
               </div>
+              <div class="dyn-router" id="dynRouterBox">
+                <div class="dyn-sum">
+                  <span id="dynSummary">自动检测在线: J1–J6 · 控制【末端夹爪】</span>
+                </div>
+                <div class="dyn-badges">
+                  <span class="dyn-badge on" id="dynB0">J1</span>
+                  <span class="dyn-badge on" id="dynB1">J2</span>
+                  <span class="dyn-badge on" id="dynB2">J3</span>
+                  <span class="dyn-badge on" id="dynB3">J4</span>
+                  <span class="dyn-badge on" id="dynB4">J5</span>
+                  <span class="dyn-badge on" id="dynB5">J6</span>
+                </div>
+                <div class="dyn-note" id="dynNote" style="display:none;"></div>
+              </div>
+              <details id="dirCheckDetails" style="font-size:11.5px;">
+                <summary style="cursor:pointer; color:var(--ink-muted); font-weight:600; user-select:none;" id="dirCheckSummary">方向不对？一键真机自检与反转</summary>
+                <div id="dirCheckList" style="display:grid; gap:4px; margin-top:6px;"></div>
+                <div id="dirCheckMsg" style="font-size:11px; color:var(--accent); margin-top:4px; display:none;"></div>
+              </details>
             </div>
 
             <div class="sec" id="plan2DSec" style="display:none;">
@@ -780,15 +921,22 @@
 
           <!-- PANE B: JOINT PENDANT -->
           <div id="ctrlJointPane" style="display:none; flex-direction:column; gap:10px;">
+            <div class="hw-bar" id="jointHwBar">
+              <span data-i18n="hwQuickBar">真机校准 · 先调正再点设为 0°</span>
+              <div style="display:flex;gap:4px;">
+                <button class="btn mini-act-btn" data-i18n="btnDiag" onclick="runServoDiagnose()">诊断</button>
+                <button class="btn mini-act-btn" data-i18n="btnRepairAll" onclick="runServoRepair(null)">修复</button>
+              </div>
+            </div>
             <div class="sec">
               <div class="sec-head"><span data-i18n="jointCtrlTitle">单轴关节控制</span><span class="mono" style="font-weight:500;" data-i18n="jointSafeTag">V3.3 安全限位</span></div>
-              <div class="joint-row"><label data-i18n="j0">J1 底座</label><button class="step-sm" data-joint="0:-1">-</button><input type="range" id="s0" min="-140" max="140" step="0.5"><button class="step-sm" data-joint="0:1">+</button><span id="v0">0.0°</span></div>
-              <div class="joint-row"><label data-i18n="j1">J2 大臂</label><button class="step-sm" data-joint="1:-1">-</button><input type="range" id="s1" min="-75" max="80" step="0.5"><button class="step-sm" data-joint="1:1">+</button><span id="v1">0.0°</span></div>
-              <div class="joint-row"><label data-i18n="j2">J3 肘部</label><button class="step-sm" data-joint="2:-1">-</button><input type="range" id="s2" min="-92" max="100" step="0.5"><button class="step-sm" data-joint="2:1">+</button><span id="v2">0.0°</span></div>
-              <div class="joint-row"><label data-i18n="j3">J4 小臂</label><button class="step-sm" data-joint="3:-1">-</button><input type="range" id="s3" min="-150" max="150" step="0.5"><button class="step-sm" data-joint="3:1">+</button><span id="v3">0.0°</span></div>
-              <div class="joint-row"><label data-i18n="j4">J5 手腕</label><button class="step-sm" data-joint="4:-1">-</button><input type="range" id="s4" min="-92" max="100" step="0.5"><button class="step-sm" data-joint="4:1">+</button><span id="v4">0.0°</span></div>
-              <div class="joint-row"><label data-i18n="j5">J6 旋腕</label><button class="step-sm" data-joint="5:-1">-</button><input type="range" id="s5" min="-150" max="150" step="0.5"><button class="step-sm" data-joint="5:1">+</button><span id="v5">0.0°</span></div>
-              <div class="joint-row"><label data-i18n="j6">J7 夹爪</label><button class="step-sm" data-joint="6:-1">-</button><input type="range" id="s6" min="-42" max="5" step="0.5"><button class="step-sm" data-joint="6:1">+</button><span id="v6">0.0°</span></div>
+              <div class="joint-row" id="jrow0"><label data-i18n="j0">J1 底座</label><button class="step-sm" data-joint="0:-1">-</button><input type="range" id="s0" min="-140" max="140" step="0.5"><button class="step-sm" data-joint="0:1">+</button><span id="v0">0.0°</span><button class="btn zero-btn" id="zbtn0" data-i18n="setZeroBtn" onclick="calibrateMiddleServo(1)">设0°</button></div>
+              <div class="joint-row" id="jrow1"><label data-i18n="j1">J2 大臂</label><button class="step-sm" data-joint="1:-1">-</button><input type="range" id="s1" min="-75" max="80" step="0.5"><button class="step-sm" data-joint="1:1">+</button><span id="v1">0.0°</span><button class="btn zero-btn" id="zbtn1" data-i18n="setZeroBtn" onclick="calibrateMiddleServo(2)">设0°</button></div>
+              <div class="joint-row" id="jrow2"><label data-i18n="j2">J3 肘部</label><button class="step-sm" data-joint="2:-1">-</button><input type="range" id="s2" min="-92" max="100" step="0.5"><button class="step-sm" data-joint="2:1">+</button><span id="v2">0.0°</span><button class="btn zero-btn" id="zbtn2" data-i18n="setZeroBtn" onclick="calibrateMiddleServo(3)">设0°</button></div>
+              <div class="joint-row" id="jrow3"><label data-i18n="j3">J4 小臂</label><button class="step-sm" data-joint="3:-1">-</button><input type="range" id="s3" min="-150" max="150" step="0.5"><button class="step-sm" data-joint="3:1">+</button><span id="v3">0.0°</span><button class="btn zero-btn" id="zbtn3" data-i18n="setZeroBtn" onclick="calibrateMiddleServo(4)">设0°</button></div>
+              <div class="joint-row" id="jrow4"><label data-i18n="j4">J5 手腕</label><button class="step-sm" data-joint="4:-1">-</button><input type="range" id="s4" min="-92" max="100" step="0.5"><button class="step-sm" data-joint="4:1">+</button><span id="v4">0.0°</span><button class="btn zero-btn" id="zbtn4" data-i18n="setZeroBtn" onclick="calibrateMiddleServo(5)">设0°</button></div>
+              <div class="joint-row" id="jrow5"><label data-i18n="j5">J6 旋腕</label><button class="step-sm" data-joint="5:-1">-</button><input type="range" id="s5" min="-150" max="150" step="0.5"><button class="step-sm" data-joint="5:1">+</button><span id="v5">0.0°</span><button class="btn zero-btn" id="zbtn5" data-i18n="setZeroBtn" onclick="calibrateMiddleServo(6)">设0°</button></div>
+              <div class="joint-row" id="jrow6"><label data-i18n="j6">J7 夹爪</label><button class="step-sm" data-joint="6:-1">-</button><input type="range" id="s6" min="-42" max="5" step="0.5"><button class="step-sm" data-joint="6:1">+</button><span id="v6">0.0°</span><button class="btn zero-btn" id="zbtn6" data-i18n="setZeroBtn" onclick="calibrateMiddleServo(7)">设0°</button></div>
             </div>
 
             <div class="sec">
@@ -899,13 +1047,20 @@
         <!-- TAB 3: TELEMETRY & CALIBRATION -->
         <div class="pane" id="tab3">
           <div class="sec">
-            <div class="sec-head"><span data-i18n="telTitle">舵机实时状态</span></div>
+            <div class="sec-head">
+              <span data-i18n="telTitle">舵机实时状态</span>
+              <div style="display:flex;gap:4px;">
+                <button class="btn mini-act-btn" data-i18n="btnDiagReg" onclick="runServoDiagnose()">诊断寄存器</button>
+                <button class="btn mini-act-btn" data-i18n="btnRepairAll" onclick="runServoRepair(null)">一键修复全部</button>
+              </div>
+            </div>
             <table class="tel-table">
               <thead>
-                <tr><th>ID</th><th data-i18n="thState">状态</th><th data-i18n="thAng">角度</th><th data-i18n="thTemp">温度</th><th data-i18n="thLoad">负载</th><th data-i18n="thVolt">供电</th></tr>
+                <tr><th>ID</th><th data-i18n="thState">状态</th><th data-i18n="thAng">角度</th><th data-i18n="thTemp">温度</th><th data-i18n="thLoad">负载</th><th data-i18n="thVolt">供电</th><th data-i18n="thAct">操作</th></tr>
               </thead>
               <tbody id="telBody"></tbody>
             </table>
+            <div class="diag-box" id="diagBox" style="display:none;"></div>
           </div>
           <div class="sec">
             <div class="sec-head"><span data-i18n="calTitle">参数与标定</span></div>
@@ -947,8 +1102,21 @@ const I18N = {
   zh: {
     pageTitle: 'MK-VI V3.3 · 机械臂控制台',
     simOpt: '虚拟仿真（免硬件）',
-    refresh: '刷新', connect: '连接', toolGrip: '双指爪', toolPen: '写字头',
+    refresh: '刷新', connect: '连接', reconnect: '重连', switchSim: '切回仿真', connecting: '连接中...',
+    confirmDisconnectHw: '当前正在连接真机，确认切回虚拟仿真（并关闭真机串口）吗？',
+    wsReconnecting: '⚠️ 与控制台后台断线，正在自动重连...',
+    wsDisconnectedToast: '后台尚未连接，请稍候重连',
+    hwQuickBar: '真机校准 · 先调正再点设为 0°',
+    btnDiag: '诊断', btnDiagReg: '诊断寄存器', btnRepairAll: '一键修复',
+    setZeroBtn: '设0°', thAct: '操作', testJogBtn: '测转',
+    confirmZero: '确认将 ID {id} 当前物理位置永久设为新的 0° (#2048) 吗？（请确保舵盘已调到正十字/竖直位置）',
+    toolGrip: '双指爪', toolPen: '写字头',
     estop: '急停 Space', torqueOn: '已上力', torqueOff: '已卸力 (手掰)',
+    resetStraightBtn: '扳直重设', resetStraightBtnActive: '重设中...',
+    resetWizardText: '🛠️ 重设中（已松劲）：请先用手把机械臂完全掰直，扶稳后再点右侧锁定',
+    resetBurnChk: '同时写入舵机硬件 2048',
+    resetConfirmBtn: '✅ 掰直了，设为默认 0° 并上力',
+    resetCancelBtn: '取消',
     camHint: '直接拖末梢红绿蓝箭头移动 · 左键旋转视角 · 右键平移 · 滚轮缩放',
     camGizmo: '拖拽柄', camPersp: '透视', camTop: '俯视', camSide: '侧视', camLow: '仰视', camReset: '复位',
     dockTitle: '7 轴舵机实时状态', dockLegend: '角度 / 刻度(2048=0°) · 限位 · 负载 · 温度',
@@ -965,7 +1133,7 @@ const I18N = {
     plan2DHint: '拖左图移 XY · 双击方块悬停 · 拖右条调高度',
     oriTitle: '爪子朝向', ori180: '垂直下抓', ori135: '斜抓 45°', ori90: '水平前伸',
     gripTitle: '夹爪开合（Z / X）', gripOpen: '张开', gripClose: '闭合', gripPenMounted: '写字头已装',
-    kbHint: '快捷键: WASD/QE 移动 · Z/X 夹爪 · 按住 Shift 精调',
+    kbHint: '快捷键: W/S 上下 · A/D 左右 · E/Q 前后 · 方向键通用 · Shift 精调',
     jointCtrlTitle: '单轴关节控制', jointSafeTag: 'V3.3 安全限位',
     j0: 'J1 底座', j1: 'J2 大臂', j2: 'J3 肘部', j3: 'J4 小臂', j4: 'J5 手腕', j5: 'J6 旋腕', j6: 'J7 夹爪',
     ikFold: '输入精确坐标前往 (IK)', ikX: 'X 前伸', ikY: 'Y 左右', ikZ: 'Z 高度', ikP: '倾角 °', ikR: '旋转 °', ikGo: '前往',
@@ -990,8 +1158,21 @@ const I18N = {
   en: {
     pageTitle: 'MK-VI V3.3 · 3D Robot Arm Digital Twin Console',
     simOpt: 'Virtual Sim (No HW)',
-    refresh: 'Refresh', connect: 'Connect', toolGrip: 'Gripper', toolPen: 'Pen',
+    refresh: 'Refresh', connect: 'Connect', reconnect: 'Reconnect', switchSim: 'Switch Sim', connecting: 'Connecting...',
+    confirmDisconnectHw: 'Hardware is currently connected. Disconnect and switch back to Virtual Sim?',
+    wsReconnecting: '⚠️ Disconnected from backend, reconnecting...',
+    wsDisconnectedToast: 'Backend disconnected, please wait...',
+    hwQuickBar: 'HW Calibration · Align then Set 0°',
+    btnDiag: 'Diag', btnDiagReg: 'Diagnose', btnRepairAll: 'Repair All',
+    setZeroBtn: '0°', thAct: 'Action', testJogBtn: 'Test',
+    confirmZero: 'Permanently set ID {id} current physical angle as center 0° (#2048)?',
+    toolGrip: 'Gripper', toolPen: 'Pen',
     estop: 'E-STOP Space', torqueOn: 'Torque ON', torqueOff: 'Limp (Drag)',
+    resetStraightBtn: 'Reset 0°', resetStraightBtnActive: 'Resetting...',
+    resetWizardText: '🛠️ Reset Mode (Torque OFF): Hold & straighten the arm by hand, then lock as 0°',
+    resetBurnChk: 'Also burn servo EEPROM 2048',
+    resetConfirmBtn: '✅ Straight! Set 0° & Lock',
+    resetCancelBtn: 'Cancel',
     camHint: 'Drag RGB tip arrows · Left-drag orbit · Right-drag pan · Scroll zoom',
     camGizmo: 'Gizmo', camPersp: 'Persp', camTop: 'Top', camSide: 'Side', camLow: 'Low', camReset: 'Reset',
     dockTitle: '7-Axis Live Servo Telemetry', dockLegend: 'Angle / Ticks (2048=0°) · Limits · Load · Temp',
@@ -1008,7 +1189,7 @@ const I18N = {
     plan2DHint: 'Drag XY · Dbl-click block · Drag Z',
     oriTitle: 'Tool Orientation', ori180: 'Top-Down', ori135: '45° Tilt', ori90: 'Horiz',
     gripTitle: 'Gripper (Z / X)', gripOpen: 'Open', gripClose: 'Close', gripPenMounted: 'Pen Mounted',
-    kbHint: 'Keys: WASD/QE move · Z/X grip · Shift fine',
+    kbHint: 'Keys: W/S Up/Dn · A/D L/R · E/Q Fwd/Bk · Arrows · Shift fine',
     jointCtrlTitle: 'Single-Joint Control', jointSafeTag: 'V3.3 Safe Limits',
     j0: 'J1 Base', j1: 'J2 Shldr', j2: 'J3 Elbow', j3: 'J4 Forearm', j4: 'J5 Wrist', j5: 'J6 Roll', j6: 'J7 Grip',
     ikFold: 'Go to Exact Pose (IK)', ikX: 'X Reach', ikY: 'Y Lat', ikZ: 'Z Height', ikP: 'Pitch °', ikR: 'Roll °', ikGo: 'Go',
@@ -1064,7 +1245,11 @@ function trStatusMsg(msg) {
 
 // UI Control State
 let ctrlMode = 'cart'; // 'cart' | 'plan2d' | 'joint'
-let followCamDir = true;
+let followCamDir = false;
+let controlFacingDeg = 0;
+let wasdLayout = 'planar'; // 'planar' (W=Fwd,S=Back,A=Left,D=Right,E=Up,Q=Down) | 'vertical'
+let lastDynSig = '';
+let lastDirCheckSig = '';
 let plan2DDragging = false;
 let zRailDragging = false;
 let zRailTargetZ = null;
@@ -1131,13 +1316,18 @@ function ensureTelRows() {
   const tbody = document.getElementById('telBody');
   let html = '';
   for (let i = 0; i < 7; i++) {
+    const sid = i + 1;
     html += `<tr id="telTr${i}">
-      <td>ID ${i + 1}</td>
+      <td>ID ${sid}</td>
       <td id="telStat${i}">-</td>
       <td class="mono" id="telDeg${i}">0.0°</td>
       <td class="mono" id="telTemp${i}">0°C</td>
       <td class="mono" id="telLoad${i}">0%</td>
       <td class="mono" id="telVolt${i}">0V</td>
+      <td style="white-space:nowrap;">
+        <button class="btn mini-act-btn" id="telJogBtn${i}" onclick="testJogServo(${sid})">${tr('testJogBtn')}</button>
+        <button class="btn mini-act-btn" id="telZeroBtn${i}" onclick="calibrateMiddleServo(${sid})">${tr('setZeroBtn')}</button>
+      </td>
     </tr>`;
   }
   tbody.innerHTML = html;
@@ -1303,8 +1493,60 @@ function updateServoDock(st) {
 
 // ==================== API & WS ====================
 
+let wsConnected = false;
+let wsBannerActive = false;
+let lastSyncedPort = null;
+let toastTimer = null;
+let lastWsErrToast = 0;
+const sliderHoldUntil = [0, 0, 0, 0, 0, 0, 0];
+
+function showToast(message, level = 'info', durationMs = 3400) {
+  const box = document.getElementById('toastBox');
+  if (!box || !message) return;
+  box.textContent = message;
+  box.className = `vp-toast ${level} show`;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    box.classList.remove('show');
+  }, durationMs);
+}
+
+function handleApiResult(r, errLevel = 'warn') {
+  if (r && r.ok === false && r.message) {
+    showToast(r.message, errLevel);
+    document.getElementById('statusMsg').textContent = trStatusMsg(r.message);
+  }
+  return r;
+}
+
 function wsSend(obj) {
-  if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify(obj));
+    return true;
+  }
+  const t = obj && obj.type;
+  if (t === 'joint') {
+    postJSON('/api/joint', { index: obj.index, angle: obj.angle, speed: obj.speed }).then(r => handleApiResult(r)).catch(() => {});
+    return false;
+  }
+  if (t === 'joints') {
+    postJSON('/api/joints', { angles: obj.angles, speed: obj.speed }).then(r => handleApiResult(r)).catch(() => {});
+    return false;
+  }
+  if (t === 'estop') {
+    postJSON('/api/estop', {}).catch(() => {});
+    return false;
+  }
+  if (t === 'preset') {
+    postJSON(`/api/preset/${encodeURIComponent(obj.name || 'ready')}`, {}).then(r => handleApiResult(r)).catch(() => {});
+    return false;
+  }
+  const now = performance.now();
+  if (now - lastWsErrToast > 1500) {
+    lastWsErrToast = now;
+    showToast(tr('wsDisconnectedToast'), 'warn');
+  }
+  return false;
 }
 
 async function postJSON(url, body) {
@@ -1316,30 +1558,293 @@ async function postJSON(url, body) {
   return res.json();
 }
 
+function updateConnectBtnLabel() {
+  const btn = document.getElementById('btnConnect');
+  const sel = document.getElementById('portSelect');
+  if (!btn || !sel) return;
+  const val = sel.value;
+  if (latestState && latestState.mode === 'hardware') {
+    if (val === latestState.port) btn.textContent = tr('reconnect');
+    else if (val === 'sim') btn.textContent = tr('switchSim');
+    else btn.textContent = tr('connect');
+  } else {
+    btn.textContent = tr('connect');
+  }
+}
+
+document.getElementById('portSelect').addEventListener('change', updateConnectBtnLabel);
+
 async function refreshPorts() {
   const res = await fetch('/api/ports');
   const data = await res.json();
   const sel = document.getElementById('portSelect');
   const prev = sel.value;
+  const ports = data.ports || [];
   sel.innerHTML = `<option value="sim">${tr('simOpt')}</option>`;
-  (data.ports || []).forEach(p => {
+  ports.forEach(p => {
     const opt = document.createElement('option');
     opt.value = p.device;
-    opt.textContent = `${p.device} (${p.description || 'USB'})`;
+    opt.textContent = `${p.recommended ? '★ ' : ''}${p.device} (${p.description || 'USB'})`;
     sel.appendChild(opt);
   });
-  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  const isSimNow = !latestState || latestState.mode === 'sim';
+  const recPort = ports.find(p => p.recommended);
+  if (isSimNow && (!prev || prev === 'sim') && recPort) {
+    sel.value = recPort.device;
+  } else if ([...sel.options].some(o => o.value === prev)) {
+    sel.value = prev;
+  } else if (isSimNow && recPort) {
+    sel.value = recPort.device;
+  }
+  updateConnectBtnLabel();
 }
 
 async function connectPort() {
-  const port = document.getElementById('portSelect').value;
-  const r = await postJSON('/api/connect', { port });
-  if (!r.ok) alert(r.message || '连接失败');
+  const sel = document.getElementById('portSelect');
+  const btn = document.getElementById('btnConnect');
+  const port = sel.value;
+  if (latestState && latestState.mode === 'hardware' && port === 'sim') {
+    if (!confirm(tr('confirmDisconnectHw'))) return;
+  }
+  btn.disabled = true;
+  btn.textContent = tr('connecting');
+  try {
+    const r = await postJSON('/api/connect', { port });
+    if (r.ok) {
+      lastSyncedPort = null;
+      showToast(r.message || '已连接', 'ok', 4200);
+    } else {
+      showToast(r.message || '连接失败', 'err', 4500);
+      alert(r.message || '连接失败');
+    }
+  } catch (e) {
+    showToast(`连接请求失败: ${e}`, 'err');
+  } finally {
+    btn.disabled = false;
+    updateConnectBtnLabel();
+  }
 }
 
 async function toggleTorque() {
   const next = !(latestState && latestState.torque_enabled);
-  await postJSON('/api/torque', { enabled: next });
+  const r = await postJSON('/api/torque', { enabled: next });
+  if (!r.ok) {
+    showToast(r.message || '切换上力状态失败', 'err', 4000);
+  } else if (r.message) {
+    showToast(r.message, r.torque_enabled ? 'ok' : 'info', 2600);
+  }
+}
+
+async function startStraightenReset() {
+  if (latestState && latestState.reset_wizard_active) {
+    const bar = document.getElementById('resetWizardBar');
+    if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return;
+  }
+  const promptMsg = (uiLang === 'en')
+    ? '⚠️ Please hold the arm with your hand first!\nClicking OK will immediately turn OFF torque so you can straighten every joint.'
+    : '⚠️ 请先用手扶住机械臂！\n点【确定】后全机将立刻松劲卸力，方便你亲手把它彻底掰直。';
+  if (!confirm(promptMsg)) return;
+  stopAllHolds();
+  try {
+    const r = await postJSON('/api/reset_pose/begin', {});
+    showToast(r.message || '已松劲，请掰直后点确认', 'info', 4500);
+  } catch (e) {
+    showToast(`进入重设失败: ${e}`, 'err');
+  }
+}
+
+async function confirmStraightenReset() {
+  const btn = document.getElementById('btnResetConfirm');
+  const chk = document.getElementById('chkBurnEeprom');
+  if (btn) btn.disabled = true;
+  try {
+    const r = await postJSON('/api/reset_pose/confirm', { burn_eeprom: Boolean(chk && chk.checked) });
+    if (r.config && latestState) latestState.config = r.config;
+    showToast(r.message || (r.ok ? '已设默认 0° 并上力' : '重设异常'), r.ok ? 'ok' : 'err', 5000);
+  } catch (e) {
+    showToast(`锁定重设失败: ${e}`, 'err');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function cancelStraightenReset() {
+  try {
+    const r = await postJSON('/api/reset_pose/cancel', {});
+    showToast(r.message || '已取消重设', r.ok ? 'info' : 'err', 3000);
+  } catch (e) {
+    showToast(`取消重设失败: ${e}`, 'err');
+  }
+}
+
+async function runServoDiagnose() {
+  const box = document.getElementById('diagBox');
+  try {
+    const res = await fetch('/api/servo/diagnose');
+    const r = await res.json();
+    if (!r.ok) {
+      showToast(r.message || '诊断失败', 'warn');
+      if (box) { box.style.display = 'block'; box.textContent = r.message || '请先连接真机'; }
+      return;
+    }
+    const lines = (r.servos || []).map(d => {
+      if (!d.online) return `ID ${d.id}: 离线`;
+      const iss = (d.issues && d.issues.length) ? d.issues.join(', ') : '健康 ✓';
+      return `ID ${d.id}: #${d.pos_ticks} (${d.deg}°) | MODE=${d.mode} LIM=[${d.min_angle},${d.max_angle}] MAX_TQ=${d.max_torque} TQ_EN=${d.torque_enable} TQ_LIM=${d.torque_limit} LOCK=${d.lock} ERR=0x${Number(d.error_byte||0).toString(16).padStart(2,'0')} | ${iss}`;
+    });
+    if (box) {
+      box.style.display = 'block';
+      box.textContent = `[${r.summary}]\n` + lines.join('\n');
+    }
+    showToast(r.summary || r.message, 'info', 3500);
+  } catch (e) {
+    showToast(`诊断失败: ${e}`, 'err');
+  }
+}
+
+async function runServoRepair(sid = null) {
+  try {
+    const r = await postJSON('/api/servo/repair', { id: sid });
+    showToast(r.message || (r.ok ? '修复完成' : '修复失败'), r.ok ? 'ok' : 'err', 4000);
+    if (r.results) await runServoDiagnose();
+  } catch (e) {
+    showToast(`修复失败: ${e}`, 'err');
+  }
+}
+
+async function calibrateMiddleServo(sid) {
+  const msg = tr('confirmZero').replace('{id}', sid);
+  if (!confirm(msg)) return;
+  try {
+    const r = await postJSON('/api/servo/calibrate_middle', { id: sid });
+    showToast(r.message || (r.ok ? `ID ${sid} 设 0° 完成` : '设 0° 失败'), r.ok ? 'ok' : 'err', 4200);
+  } catch (e) {
+    showToast(`设 0° 失败: ${e}`, 'err');
+  }
+}
+
+async function testJogServo(sid) {
+  try {
+    showToast(`ID ${sid} 安全 ±5° 测转中...`, 'info', 2500);
+    const r = await postJSON('/api/servo/test_jog', { id: sid, delta_deg: 5.0 });
+    showToast(r.message || (r.ok ? '测转通过' : '测转异常'), r.ok ? 'ok' : 'err', 4200);
+  } catch (e) {
+    showToast(`测转失败: ${e}`, 'err');
+  }
+}
+
+async function runDirectionCheck(sid) {
+  const msgEl = document.getElementById('dirCheckMsg');
+  try {
+    if (msgEl) { msgEl.style.display = 'block'; msgEl.textContent = `ID ${sid} 正在缓慢微动 +6° 检测方向...`; }
+    const r = await postJSON('/api/servo/direction_check', { id: sid });
+    if (msgEl) {
+      msgEl.style.display = 'block';
+      msgEl.textContent = r.message || (r.ok ? '检测完成' : '检测失败');
+    }
+    showToast(r.message || '方向检测完成', r.ok ? 'info' : 'warn', 5000);
+  } catch (e) {
+    showToast(`方向检测失败: ${e}`, 'err');
+  }
+}
+
+async function runFlipSign(sid) {
+  const msgEl = document.getElementById('dirCheckMsg');
+  try {
+    const r = await postJSON('/api/servo/flip_sign', { id: sid });
+    if (r.config && latestState) latestState.config = r.config;
+    lastDirCheckSig = '';
+    if (msgEl) {
+      msgEl.style.display = 'block';
+      msgEl.textContent = r.message || '方向已反转';
+    }
+    showToast(r.message || '方向已无跳变反转', r.ok ? 'ok' : 'err', 4200);
+  } catch (e) {
+    showToast(`反转方向失败: ${e}`, 'err');
+  }
+}
+
+function updateDynamicHUD(st) {
+  const dyn = st.dynamic_ctrl || {};
+  const activeSet = new Set(dyn.active_ids || [1, 2, 3, 4, 5, 6]);
+  const drivenMap = {};
+  (dyn.driven_joints || []).forEach(d => { drivenMap[d.index] = d.dq; });
+  const sig = `${uiLang}:${st.mode}:${JSON.stringify(dyn)}`;
+  if (sig === lastDynSig) return;
+  lastDynSig = sig;
+
+  const sumEl = document.getElementById('dynSummary');
+  if (sumEl) {
+    const idsTxt = (dyn.active_ids || []).map(id => `J${id}`).join(' ') || '无';
+    const tgtTxt = dyn.tip_label || '末端夹爪/笔尖';
+    sumEl.textContent = (uiLang === 'en')
+      ? `Auto Online: ${idsTxt} · Tip: ${tgtTxt}`
+      : `自动检测在线: ${idsTxt} · 控制【${tgtTxt}】`;
+  }
+  for (let i = 0; i < 6; i++) {
+    const el = document.getElementById(`dynB${i}`);
+    if (!el) continue;
+    const isOn = (st.mode !== 'hardware') || (st.telemetry && st.telemetry[i] && st.telemetry[i].online);
+    const inChain = activeSet.has(i + 1);
+    const dq = drivenMap[i] || 0;
+    el.className = 'dyn-badge';
+    if (!isOn) {
+      el.classList.add('off');
+      el.textContent = `J${i + 1}`;
+    } else if (dq > 0.04) {
+      el.classList.add('pos');
+      el.textContent = `J${i + 1} +`;
+    } else if (dq < -0.04) {
+      el.classList.add('neg');
+      el.textContent = `J${i + 1} -`;
+    } else if (inChain) {
+      el.classList.add('on');
+      el.textContent = `J${i + 1}`;
+    } else {
+      el.classList.add('off');
+      el.textContent = `J${i + 1}`;
+    }
+  }
+  const noteEl = document.getElementById('dynNote');
+  if (noteEl) {
+    if (dyn.note) {
+      noteEl.style.display = 'block';
+      noteEl.textContent = dyn.note;
+    } else {
+      noteEl.style.display = 'none';
+      noteEl.textContent = '';
+    }
+  }
+}
+
+function updateDirCheckPanel(st) {
+  const listEl = document.getElementById('dirCheckList');
+  if (!listEl) return;
+  const isHw = (st.mode === 'hardware');
+  const signs = (st.config && st.config.servos) ? st.config.servos.map(s => s.sign) : [1, 1, 1, 1, 1, 1, 1];
+  const onFlags = (st.telemetry || []).slice(0, 6).map(t => (isHw && t.online) ? 1 : 0);
+  const sig = `${uiLang}:${isHw}:${onFlags.join(',')}:${signs.join(',')}`;
+  if (sig === lastDirCheckSig) return;
+  lastDirCheckSig = sig;
+
+  const sNames = (SERVO_SHORT_NAMES_I18N[uiLang] || SERVO_SHORT_NAMES_I18N.zh);
+  const rows = [];
+  for (let i = 0; i < 6; i++) {
+    const sid = i + 1;
+    const online = isHw && st.telemetry && st.telemetry[i] && st.telemetry[i].online;
+    const signTxt = signs[i] === -1 ? '反向(-1)' : '正向(+1)';
+    rows.push(`
+      <div class="dircheck-row" style="opacity:${online || !isHw ? 1 : 0.45};">
+        <span><strong>J${sid} ${sNames[i]}</strong> <small class="mono" style="color:var(--ink-muted)">[${signTxt}]</small></span>
+        <span style="display:flex;gap:4px;">
+          <button class="btn" style="padding:2px 6px;font-size:10.5px;" ${online ? '' : 'disabled'} onclick="runDirectionCheck(${sid})">测+6°</button>
+          <button class="btn" style="padding:2px 6px;font-size:10.5px;" onclick="runFlipSign(${sid})">反转</button>
+        </span>
+      </div>
+    `);
+  }
+  listEl.innerHTML = rows.join('');
 }
 
 async function triggerEstop() {
@@ -1451,13 +1956,7 @@ function applyLanguage() {
   const simOptEl = document.querySelector('#portSelect option[value="sim"]');
   if (simOptEl) simOptEl.textContent = tr('simOpt');
 
-  const btnCam = document.getElementById('btnCamDir');
-  if (btnCam) {
-    btnCam.textContent = followCamDir ? tr('btnCamDirOn') : tr('btnCamDirOff');
-    btnCam.title = tr('dirCamHint');
-  }
-  const dTitle = document.getElementById('dirModeTitle');
-  if (dTitle) dTitle.textContent = followCamDir ? tr('dirCamTitle') : tr('dirWorldTitle');
+  updateControlModeLabels();
 
   const spdBtn = document.getElementById('spdToggleBtn');
   if (spdBtn) spdBtn.textContent = CONT_SPEEDS[contSpeedIdx].label[uiLang] || CONT_SPEEDS[contSpeedIdx].label.zh;
@@ -1474,7 +1973,12 @@ function applyLanguage() {
       sel.options[0].textContent = tr('calNorm');
       sel.options[1].textContent = tr('calInv');
     }
+    const jb = document.getElementById(`telJogBtn${i}`);
+    if (jb) jb.textContent = tr('testJogBtn');
+    const zb = document.getElementById(`telZeroBtn${i}`);
+    if (zb) zb.textContent = tr('setZeroBtn');
   }
+  updateConnectBtnLabel();
 
   const cadEl = document.getElementById('cadStatus');
   if (cadEl) {
@@ -1512,6 +2016,42 @@ function switchTab(idx, btn) {
   if (idx === 3 && latestState) updateTelemetryDOM(latestState);
 }
 
+function syncJointRows(st) {
+  if (!st) return;
+  const now = performance.now();
+  const isHw = st.mode === 'hardware';
+  const hwBar = document.getElementById('jointHwBar');
+  if (hwBar) hwBar.style.display = isHw ? 'flex' : 'none';
+  const tels = st.telemetry || [];
+  const goals = st.goal_angles || st.angles || [];
+  for (let i = 0; i < 7; i++) {
+    const row = document.getElementById(`jrow${i}`);
+    const t = tels[i];
+    const online = !isHw || (t ? Boolean(t.online) : true);
+    if (row) {
+      row.classList.toggle('hw', isHw);
+      row.classList.toggle('offline', !online);
+    }
+    const zb = document.getElementById(`zbtn${i}`);
+    if (zb) zb.disabled = !(isHw && online);
+
+    const ang = Number((st.angles && st.angles[i] !== undefined) ? st.angles[i] : 0);
+    const goal = Number(goals[i] !== undefined ? goals[i] : ang);
+    if (draggingSlider !== i && now > sliderHoldUntil[i]) {
+      const sl = document.getElementById(`s${i}`);
+      if (sl) sl.value = goal;
+    }
+    if (draggingSlider !== i) {
+      const vEl = document.getElementById(`v${i}`);
+      if (vEl) {
+        vEl.textContent = (st.torque_enabled && Math.abs(goal - ang) > 1.5)
+          ? `${ang.toFixed(1)}→${Math.round(goal)}°`
+          : `${ang.toFixed(1)}°`;
+      }
+    }
+  }
+}
+
 function setCtrlMode(mode) {
   stopAllHolds();
   ctrlMode = mode;
@@ -1526,30 +2066,111 @@ function setCtrlMode(mode) {
   document.getElementById('stepBtn1').textContent = isJoint ? '1°' : '1mm';
   document.getElementById('stepBtn2').textContent = isJoint ? '5°' : '5mm';
   document.getElementById('stepBtn3').textContent = isJoint ? '15°' : '20mm';
+  if (isJoint && latestState) {
+    for (let i = 0; i < 7; i++) sliderHoldUntil[i] = 0;
+    syncJointRows(latestState);
+  }
   if (mode === 'plan2d') {
     drawPlan2DPad();
     drawZRail();
   }
 }
 
-function toggleCamDirMode() {
-  followCamDir = !followCamDir;
-  const btn = document.getElementById('btnCamDir');
-  btn.classList.toggle('active', followCamDir);
-  btn.textContent = followCamDir ? tr('btnCamDirOn') : tr('btnCamDirOff');
-  document.getElementById('dirModeTitle').textContent = followCamDir
-    ? tr('dirCamTitle')
-    : tr('dirWorldTitle');
-  if (heldKeys.size > 0 || (btnHoldSpec && btnHoldSpec.kind === 'cart')) dispatchContinuousVelocity();
+function updateControlModeLabels() {
+  const isVert = (wasdLayout === 'vertical');
+  const isEn = (uiLang === 'en');
+  const dTitle = document.getElementById('dirModeTitle');
+  if (dTitle) {
+    if (isEn) {
+      dTitle.textContent = (isVert ? 'Up/Dn/L/R Mode' : 'Planar XY Mode') + (followCamDir ? ' (Camera)' : ` (${controlFacingDeg}°)`);
+    } else {
+      dTitle.textContent = (isVert ? '上下左右模式' : '桌面前后模式') + (followCamDir ? '（跟随视角）' : `（固定 ${controlFacingDeg}°）`);
+    }
+  }
+  const btnLay = document.getElementById('btnWasdLayout');
+  if (btnLay) {
+    btnLay.classList.toggle('active', isVert);
+    btnLay.textContent = isEn ? (isVert ? 'WASD: Up/Dn/L/R' : 'WASD: Fwd/Bk/L/R') : (isVert ? 'WASD 上下左右' : 'WASD 前后左右');
+  }
+  const sel = document.getElementById('facingSel');
+  if (sel) {
+    sel.value = followCamDir ? 'cam' : String(Math.round(controlFacingDeg));
+  }
+  const labels = isVert
+    ? (isEn
+        ? { W: ['W Up', 'ax-z'], S: ['S Dn', 'ax-z'], A: ['A Left', 'ax-y'], D: ['D Rgt', 'ax-y'], E: ['E Fwd', 'ax-x'], Q: ['Q Back', 'ax-x'] }
+        : { W: ['W 上', 'ax-z'], S: ['S 下', 'ax-z'], A: ['A 左', 'ax-y'], D: ['D 右', 'ax-y'], E: ['E 前', 'ax-x'], Q: ['Q 后', 'ax-x'] })
+    : (isEn
+        ? { W: ['W Fwd', 'ax-x'], S: ['S Back', 'ax-x'], A: ['A Left', 'ax-y'], D: ['D Rgt', 'ax-y'], E: ['E Up', 'ax-z'], Q: ['Q Dn', 'ax-z'] }
+        : { W: ['W 前', 'ax-x'], S: ['S 后', 'ax-x'], A: ['A 左', 'ax-y'], D: ['D 右', 'ax-y'], E: ['E 上', 'ax-z'], Q: ['Q 下', 'ax-z'] });
+  for (const k of ['W', 'A', 'D', 'S', 'E', 'Q']) {
+    const lblEl = document.getElementById(`padLbl${k}`);
+    const dotEl = document.getElementById(`padDot${k}`);
+    if (lblEl) lblEl.textContent = labels[k][0];
+    if (dotEl) dotEl.className = `ax-dot ${labels[k][1]}`;
+  }
+  const kbEl = document.getElementById('kbHint');
+  if (kbEl) {
+    if (isVert) {
+      kbEl.textContent = tr('kbHint');
+    } else {
+      kbEl.textContent = isEn
+        ? 'Keys: W/S Fwd/Bk · A/D L/R · E/Q Up/Dn · Shift fine'
+        : '快捷键: W/S 前后 · A/D 左右 · E/Q 上下 · Shift 精调';
+    }
+  }
+}
+
+async function persistControlPrefs() {
+  try {
+    await postJSON('/api/config', {
+      control_facing_deg: controlFacingDeg,
+      wasd_layout: wasdLayout,
+      follow_cam_dir: followCamDir,
+    });
+  } catch (e) {}
+}
+
+function toggleWasdLayout() {
+  wasdLayout = (wasdLayout === 'vertical') ? 'planar' : 'vertical';
+  updateControlModeLabels();
+  persistControlPrefs();
+  if (heldKeys.size > 0 || (btnHoldSpec && btnHoldSpec.kind === 'pad')) dispatchContinuousVelocity();
+}
+
+function onFacingChange() {
+  const sel = document.getElementById('facingSel');
+  if (!sel) return;
+  if (sel.value === 'cam') {
+    followCamDir = true;
+  } else {
+    followCamDir = false;
+    controlFacingDeg = Number(sel.value) || 0;
+  }
+  updateControlModeLabels();
+  persistControlPrefs();
+  if (heldKeys.size > 0 || (btnHoldSpec && btnHoldSpec.kind === 'pad')) dispatchContinuousVelocity();
 }
 
 function mapScreenXYToWorld(fwdInput, leftInput) {
-  if (!followCamDir) return { vx: fwdInput, vy: leftInput };
-  const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+  const yaw = followCamDir ? camYaw : (controlFacingDeg * Math.PI / 180.0);
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
   return {
     vx: fwdInput * cy - leftInput * sy,
     vy: fwdInput * sy + leftInput * cy,
   };
+}
+
+function mapPadKeyToAxes(padKey, amt) {
+  let inFwd = 0, inLeft = 0, vz = 0;
+  const isVert = (wasdLayout === 'vertical');
+  if (padKey === 'W') { if (isVert) vz += amt; else inFwd += amt; }
+  else if (padKey === 'S') { if (isVert) vz -= amt; else inFwd -= amt; }
+  else if (padKey === 'A') { inLeft += amt; }
+  else if (padKey === 'D') { inLeft -= amt; }
+  else if (padKey === 'E') { if (isVert) inFwd += amt; else vz += amt; }
+  else if (padKey === 'Q') { if (isVert) inFwd -= amt; else vz -= amt; }
+  return { inFwd, inLeft, vz };
 }
 
 function setStepTier(tier, btn) {
@@ -1585,13 +2206,17 @@ function setCamera(yaw, pitch, dist, tx, ty, tz) {
 for (let i = 0; i < 7; i++) {
   const sl = document.getElementById(`s${i}`);
   sl.addEventListener('pointerdown', () => { draggingSlider = i; });
-  window.addEventListener('pointerup', () => { draggingSlider = -1; });
   sl.addEventListener('input', () => {
-    document.getElementById(`v${i}`).textContent = (+sl.value).toFixed(1) + '°';
-    const arr = [0,1,2,3,4,5,6].map(k => +document.getElementById(`s${k}`).value);
-    wsSend({ type: 'joints', angles: arr, speed: 750 });
+    const val = +sl.value;
+    sliderHoldUntil[i] = performance.now() + 1200;
+    document.getElementById(`v${i}`).textContent = val.toFixed(1) + '°';
+    wsSend({ type: 'joint', index: i, angle: val, speed: 450 });
   });
 }
+window.addEventListener('pointerup', () => {
+  if (draggingSlider >= 0) sliderHoldUntil[draggingSlider] = performance.now() + 1200;
+  draggingSlider = -1;
+});
 
 const gripSlider = document.getElementById('gripSlider');
 gripSlider.addEventListener('pointerdown', () => { draggingGripSlider = true; });
@@ -1620,15 +2245,26 @@ function dispatchContinuousVelocity() {
   }
 
   let inFwd = 0, inLeft = 0, vz = 0, v_pitch = 0, v_roll = 0, v_grip = 0;
-  if (heldKeys.has('KeyW')) inFwd += spd.pos * fine;
-  if (heldKeys.has('KeyS')) inFwd -= spd.pos * fine;
-  if (heldKeys.has('KeyA')) inLeft += spd.pos * fine;
-  if (heldKeys.has('KeyD')) inLeft -= spd.pos * fine;
-  if (heldKeys.has('KeyE')) vz += spd.pos * fine;
-  if (heldKeys.has('KeyQ')) vz -= spd.pos * fine;
+  const keyToPad = {
+    KeyW: 'W', ArrowUp: 'W',
+    KeyS: 'S', ArrowDown: 'S',
+    KeyA: 'A', ArrowLeft: 'A',
+    KeyD: 'D', ArrowRight: 'D',
+    KeyE: 'E', KeyQ: 'Q',
+  };
+  for (const [kCode, padK] of Object.entries(keyToPad)) {
+    if (heldKeys.has(kCode)) {
+      const a = mapPadKeyToAxes(padK, spd.pos * fine);
+      inFwd += a.inFwd; inLeft += a.inLeft; vz += a.vz;
+    }
+  }
   if (heldKeys.has('KeyZ')) v_grip += spd.grip * fine;
   if (heldKeys.has('KeyX')) v_grip -= spd.grip * fine;
 
+  if (btnHoldSpec && btnHoldSpec.kind === 'pad') {
+    const a = mapPadKeyToAxes(btnHoldSpec.pad, spd.pos * fine);
+    inFwd += a.inFwd; inLeft += a.inLeft; vz += a.vz;
+  }
   if (btnHoldSpec && btnHoldSpec.kind === 'cart') {
     const { key, dir } = btnHoldSpec;
     if (key === 'vx') inFwd += dir * spd.pos * fine;
@@ -1676,6 +2312,17 @@ function stopAllHolds() {
   wsSend({ type: 'vel_cart', vx: 0, vy: 0, vz: 0, v_pitch: 0, v_roll: 0, v_grip: 0 });
 }
 
+function triggerPadStep(padKey) {
+  const mm = STEP_CARTS[stepTier] || 5.0;
+  const { inFwd, inLeft, vz } = mapPadKeyToAxes(padKey, mm);
+  const msg = { type: 'jog_step', speed: 780 };
+  const w = mapScreenXYToWorld(inFwd, inLeft);
+  if (Math.abs(w.vx) > 1e-4) msg.dx = w.vx;
+  if (Math.abs(w.vy) > 1e-4) msg.dy = w.vy;
+  if (Math.abs(vz) > 1e-4) msg.dz = vz;
+  wsSend(msg);
+}
+
 function triggerCartStep(key, dir) {
   const mm = STEP_CARTS[stepTier] || 5.0;
   const degStep = STEP_ANGLES[stepTier] || 5.0;
@@ -1692,15 +2339,52 @@ function triggerCartStep(key, dir) {
   wsSend(msg);
 }
 
-function triggerJointStep(index, dir) {
+function triggerJointStep(index, dir, customStep = null) {
   if (!latestState) return;
-  const degStep = STEP_ANGLES[stepTier] || 5.0;
-  const nxt = latestState.goal_angles.slice();
-  nxt[index] += dir * degStep;
-  wsSend({ type: 'joints', angles: nxt, speed: 680 });
+  const degStep = customStep !== null ? customStep : (STEP_ANGLES[stepTier] || 5.0);
+  const base = (latestState.goal_angles && latestState.goal_angles[index] !== undefined)
+    ? Number(latestState.goal_angles[index])
+    : Number(document.getElementById(`s${index}`).value || 0);
+  const sl = document.getElementById(`s${index}`);
+  const lo = sl ? Number(sl.min) : -150;
+  const hi = sl ? Number(sl.max) : 150;
+  const target = Math.max(lo, Math.min(hi, +(base + dir * degStep).toFixed(2)));
+  sliderHoldUntil[index] = performance.now() + 1200;
+  if (sl) sl.value = target;
+  const vEl = document.getElementById(`v${index}`);
+  if (vEl) vEl.textContent = target.toFixed(1) + '°';
+  wsSend({ type: 'joint', index, angle: target, speed: 450 });
 }
 
-// Bind all Cart buttons (Cross pad + Orientation stepper + Gripper open/close)
+// Bind semantic WASD/QE Pad buttons
+document.querySelectorAll('[data-pad]').forEach(el => {
+  const pad = el.dataset.pad;
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (stepTier === 0) {
+      el.classList.add('holding');
+      btnHoldSpec = { kind: 'pad', pad };
+      ensureVelHeartbeat(dispatchContinuousVelocity());
+    } else {
+      triggerPadStep(pad);
+    }
+  });
+  const endHold = () => {
+    if (btnHoldSpec && btnHoldSpec.kind === 'pad') {
+      btnHoldSpec = null;
+      el.classList.remove('holding');
+      if (!dispatchContinuousVelocity()) {
+        ensureVelHeartbeat(false);
+        wsSend({ type: 'vel_cart', vx: 0, vy: 0, vz: 0, v_pitch: 0, v_roll: 0, v_grip: 0 });
+      }
+    }
+  };
+  el.addEventListener('pointerup', endHold);
+  el.addEventListener('pointercancel', endHold);
+  el.addEventListener('pointerleave', endHold);
+});
+
+// Bind all Cart buttons (Orientation stepper + Gripper open/close)
 document.querySelectorAll('[data-cart]').forEach(el => {
   const { key, dir } = parseCartSpec(el.dataset.cart);
   el.addEventListener('pointerdown', e => {
@@ -1732,9 +2416,11 @@ document.querySelectorAll('[data-cart]').forEach(el => {
 document.querySelectorAll('[data-joint]').forEach(el => {
   const [iStr, dStr] = el.dataset.joint.split(':');
   const index = +iStr, dir = +dStr;
+  let holdStartedAt = 0;
   el.addEventListener('pointerdown', e => {
     e.preventDefault();
     if (stepTier === 0) {
+      holdStartedAt = performance.now();
       el.classList.add('holding');
       btnHoldSpec = { kind: 'joint', index, dir };
       ensureVelHeartbeat(dispatchContinuousVelocity());
@@ -1744,10 +2430,14 @@ document.querySelectorAll('[data-joint]').forEach(el => {
   });
   const endHold = () => {
     if (btnHoldSpec && btnHoldSpec.kind === 'joint') {
+      const elapsed = performance.now() - holdStartedAt;
       btnHoldSpec = null;
       el.classList.remove('holding');
       ensureVelHeartbeat(false);
       wsSend({ type: 'vel_joint', index: -1, dps: 0 });
+      if (stepTier === 0 && elapsed < 180) {
+        triggerJointStep(index, dir, 2.0);
+      }
     }
   };
   el.addEventListener('pointerup', endHold);
@@ -1755,11 +2445,15 @@ document.querySelectorAll('[data-joint]').forEach(el => {
   el.addEventListener('pointerleave', endHold);
 });
 
-// Silent Background Keyboard Shortcuts (highlight right-panel buttons visually)
+// Silent Background Keyboard Shortcuts (WASD/QE + Arrow keys + Grip Z/X)
+const KB_PAD_MAP = {
+  KeyW: 'W', ArrowUp: 'W',
+  KeyS: 'S', ArrowDown: 'S',
+  KeyA: 'A', ArrowLeft: 'A',
+  KeyD: 'D', ArrowRight: 'D',
+  KeyE: 'E', KeyQ: 'Q',
+};
 const KB_CART_MAP = {
-  KeyW: ['vx', 1], KeyS: ['vx', -1],
-  KeyA: ['vy', 1], KeyD: ['vy', -1],
-  KeyE: ['vz', 1], KeyQ: ['vz', -1],
   KeyZ: ['vg', 1], KeyX: ['vg', -1],
 };
 function isTypingFocus() {
@@ -1767,8 +2461,14 @@ function isTypingFocus() {
   return el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName);
 }
 function syncKeyVisuals() {
+  const padActive = new Set();
+  for (const [kCode, p] of Object.entries(KB_PAD_MAP)) {
+    if (heldKeys.has(kCode)) padActive.add(p);
+  }
   document.querySelectorAll('[data-key]').forEach(el => {
-    el.classList.toggle('holding', heldKeys.has(el.dataset.key));
+    const k = el.dataset.key;
+    const p = el.dataset.pad;
+    el.classList.toggle('holding', heldKeys.has(k) || (p && padActive.has(p)));
   });
 }
 window.addEventListener('keydown', e => {
@@ -1779,6 +2479,20 @@ window.addEventListener('keydown', e => {
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
     heldKeys.add(e.code);
     if (heldKeys.size > 1) dispatchContinuousVelocity();
+    return;
+  }
+  const padK = KB_PAD_MAP[e.code];
+  if (padK) {
+    e.preventDefault();
+    if (stepTier === 0) {
+      if (!heldKeys.has(e.code)) {
+        heldKeys.add(e.code);
+        syncKeyVisuals();
+        ensureVelHeartbeat(dispatchContinuousVelocity());
+      }
+    } else if (!e.repeat) {
+      triggerPadStep(padK);
+    }
     return;
   }
   const mapped = KB_CART_MAP[e.code];
@@ -3256,6 +3970,7 @@ function drawPlotPreview(strokes) {
 function updateTelemetryDOM(st) {
   ensureTelRows();
   const tels = st.telemetry || [];
+  const isHw = st.mode === 'hardware';
   for (let i = 0; i < 7; i++) {
     const t = tels[i];
     if (!t) continue;
@@ -3269,6 +3984,10 @@ function updateTelemetryDOM(st) {
     tmpEl.style.color = t.temp_c >= 62 ? 'var(--accent)' : 'var(--ink)';
     document.getElementById(`telLoad${i}`).textContent = `${t.load_pct}%`;
     document.getElementById(`telVolt${i}`).textContent = `${t.voltage_v}V`;
+    const jb = document.getElementById(`telJogBtn${i}`);
+    const zb = document.getElementById(`telZeroBtn${i}`);
+    if (jb) { jb.disabled = !(isHw && t.online); jb.textContent = tr('testJogBtn'); }
+    if (zb) { zb.disabled = !(isHw && t.online); zb.textContent = tr('setZeroBtn'); }
   }
 }
 
@@ -3291,6 +4010,21 @@ function applyState(st) {
   }
 
   latestState = st;
+
+  if (st.port && st.port !== lastSyncedPort) {
+    const sel = document.getElementById('portSelect');
+    if (sel) {
+      if (![...sel.options].some(o => o.value === st.port)) {
+        const opt = document.createElement('option');
+        opt.value = st.port;
+        opt.textContent = `${st.port} (HW)`;
+        sel.appendChild(opt);
+      }
+      sel.value = st.port;
+    }
+    lastSyncedPort = st.port;
+  }
+  updateConnectBtnLabel();
 
   const dot = document.getElementById('modeDot');
   const mText = document.getElementById('modeText');
@@ -3323,6 +4057,17 @@ function applyState(st) {
   const bt = document.getElementById('btnTorque');
   bt.textContent = st.torque_enabled ? tr('torqueOn') : tr('torqueOff');
   bt.classList.toggle('active', !st.torque_enabled);
+
+  const wizOn = Boolean(st.reset_wizard_active);
+  const bWiz = document.getElementById('btnStraightenReset');
+  if (bWiz) {
+    bWiz.classList.toggle('active', wizOn);
+    bWiz.textContent = wizOn ? tr('resetStraightBtnActive') : tr('resetStraightBtn');
+  }
+  const wizBar = document.getElementById('resetWizardBar');
+  if (wizBar) wizBar.style.display = wizOn ? 'flex' : 'none';
+  const wizMsg = document.getElementById('resetWizardMsg');
+  if (wizMsg) wizMsg.textContent = tr('resetWizardText');
 
   const tip = st.fk.tip_xyz;
   document.getElementById('tipLine').textContent = uiLang === 'en'
@@ -3420,15 +4165,14 @@ function applyState(st) {
     }
   }
 
-  // Always update persistent bottom 7-servo telemetry dock across all tabs
+  // Always update persistent bottom 7-servo telemetry dock & dynamic router HUD across all tabs
   updateServoDock(st);
+  updateDynamicHUD(st);
+  updateDirCheckPanel(st);
 
   // Only update visible tab DOMs!
   if (activeTabIdx === 0 && ctrlMode === 'joint') {
-    for (let i = 0; i < 7; i++) {
-      if (draggingSlider !== i) document.getElementById(`s${i}`).value = st.angles[i];
-      document.getElementById(`v${i}`).textContent = st.angles[i].toFixed(1) + '°';
-    }
+    syncJointRows(st);
   }
   if (activeTabIdx === 2) {
     const pct = st.traj.total > 0 ? Math.round((st.traj.idx / st.traj.total) * 100) : 0;
@@ -3452,30 +4196,66 @@ function applyState(st) {
     }
   }
 
-  if (!configLoaded && st.config) {
-    configLoaded = true;
-    document.getElementById('cfgPenLen').value = st.config.pen_protrusion_mm;
-    document.getElementById('cfgPaperZ').value = st.config.paper_z_mm;
-    document.getElementById('cfgMaxTq').value = st.config.max_torque;
-    document.getElementById('cfgHwSafe').checked = (st.config.hw_safe_speed !== false);
-    document.getElementById('calRows').innerHTML = st.config.servos.map((s, i) => `
-      <div class="cal-row">
-        <span>ID ${s.id}</span>
-        <select id="cfgSign${i}">
-          <option value="1" ${s.sign===1?'selected':''}>${tr('calNorm')}</option>
-          <option value="-1" ${s.sign===-1?'selected':''}>${tr('calInv')}</option>
-        </select>
-        <input type="number" id="cfgOff${i}" value="${s.offset_deg}" step="0.5">
-      </div>
-    `).join('');
+  if (st.config) {
+    if (!configLoaded) {
+      configLoaded = true;
+      if (st.config.control_facing_deg !== undefined) controlFacingDeg = Number(st.config.control_facing_deg) || 0;
+      if (st.config.wasd_layout === 'vertical' || st.config.wasd_layout === 'planar') wasdLayout = st.config.wasd_layout;
+      if (st.config.follow_cam_dir !== undefined) followCamDir = Boolean(st.config.follow_cam_dir);
+      updateControlModeLabels();
+    }
+    const cSig = JSON.stringify(st.config);
+    if (window._lastCfgUiSig !== cSig) {
+      window._lastCfgUiSig = cSig;
+      document.getElementById('cfgPenLen').value = st.config.pen_protrusion_mm;
+      document.getElementById('cfgPaperZ').value = st.config.paper_z_mm;
+      document.getElementById('cfgMaxTq').value = st.config.max_torque;
+      document.getElementById('cfgHwSafe').checked = (st.config.hw_safe_speed !== false);
+      document.getElementById('calRows').innerHTML = st.config.servos.map((s, i) => `
+        <div class="cal-row">
+          <span>ID ${s.id}</span>
+          <select id="cfgSign${i}">
+            <option value="1" ${s.sign===1?'selected':''}>${tr('calNorm')}</option>
+            <option value="-1" ${s.sign===-1?'selected':''}>${tr('calInv')}</option>
+          </select>
+          <input type="number" id="cfgOff${i}" value="${s.offset_deg}" step="0.5">
+        </div>
+      `).join('');
+    }
   }
 }
 
 function connectWS() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(`${proto}//${location.host}/ws`);
-  ws.onmessage = e => applyState(JSON.parse(e.data));
-  ws.onclose = () => setTimeout(connectWS, 1200);
+  ws.onopen = () => {
+    wsConnected = true;
+    if (wsBannerActive) {
+      wsBannerActive = false;
+      lastAlertSig = '';
+      const ab = document.getElementById('alertBanner');
+      if (ab) ab.style.display = 'none';
+    }
+  };
+  ws.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg && msg.type === 'notice') {
+      showToast(msg.message, msg.level || 'warn');
+      if (msg.message) document.getElementById('statusMsg').textContent = trStatusMsg(msg.message);
+      return;
+    }
+    applyState(msg);
+  };
+  ws.onclose = () => {
+    wsConnected = false;
+    wsBannerActive = true;
+    const ab = document.getElementById('alertBanner');
+    if (ab) {
+      ab.style.display = 'block';
+      ab.textContent = tr('wsReconnecting');
+    }
+    setTimeout(connectWS, 1200);
+  };
 }
 
 applyLanguage();

@@ -27,7 +27,7 @@
 </p>
 
 > [!NOTE]
-> **Project Status (`V3.3`):** All 11 watertight `.stl` parts, the official ST-3215 dual-boss CAD clearances (`0.0000 mm³` interference across 10 poses and 7 servo insertion sweeps), and the complete FastAPI + WebGL2 Digital Twin + physics sandbox + unit test suite are verified and ready. Physical 3D-printed prototype assembly and real-world motion demos are currently underway and will be added in **`v3.4`** — early builders and feedback are warmly welcome via [Build Showcase](../../issues/new?template=build_showcase.md)!
+> **Project Status (`V3.3.1`):** All 11 watertight `.stl` parts, the official ST-3215 dual-boss CAD clearances (`0.0000 mm³` interference across 10 poses and 7 servo insertion sweeps), and the complete FastAPI + WebGL2 Digital Twin + physics sandbox are verified. Physical 3D-printed prototype assembly is now complete, and real ST-3215 hardware console OS upgrades are live in **`v3.3.1`** — including dynamic active-chain Jacobian WASD control, fixed default facing + planar WASD (`W/S/A/D` + `E/Q`), safe `+6°` per-servo direction self-check & zero-jump sign flip, a 2-step safe straighten-and-reset wizard, and hardware diagnostics / middle-position EEPROM calibration. Real-world motion demos and camera vision extensions are planned for **`v3.4`** — early builders and feedback are warmly welcome via [Build Showcase](../../issues/new?template=build_showcase.md)!
 
 ---
 
@@ -35,6 +35,7 @@
 
 - **Pure Python Code-CAD + Automated Interference Audit:** No opaque proprietary CAD blobs. [`cad/generate_mk6_cad.py`](cad/generate_mk6_cad.py) procedurally builds all 11 watertight STLs and verifies 10 extreme poses, 7 servo slide-in insertion sweeps, and fastener head clearances against [`cad/mk6_fit_verification.json`](cad/mk6_fit_verification.json) (`0.0000 mm³` overlap).
 - **Zero-Hardware WebGL2 Digital Twin & Physics Sandbox:** Clone and run immediately without any servos. Includes real STL mesh rendering on a solid 3D workbench with arm-vs-desk collision blocking & Coulomb friction resistance, 6-DOF analytical + DLS inverse kinematics, a NumPy 3D rigid-body grasp/stacking sandbox, camera-relative jogging + a `2D Plane` top-down XY radar & Z-height/pressure rail, persistent 7-servo live telemetry dock, PS5 DualSense proportional haptic teleoperation, keyframe teach & replay, and a single-stroke vector pen plotter engine.
+- **Real-Hardware Console OS & Safety Diagnostics (`v3.3.1`):** Supports automatic online servo chain detection with weighted DLS Jacobian velocity routing (even when upper joints are disconnected or approaching joint limits), configurable fixed facing + planar WASD (`W/S/A/D` + `E/Q`), slow `+6°` per-servo direction self-check with zero-jump sign flip, a 2-step safe straighten-and-reset wizard, and ST-3215 stall/thermal/EEPROM middle (`2048`) calibration diagnostics.
 - **Low-Cost, Zero-Nut Hardware Stack (~$100–$120):** Uses 7× standardized **Feetech ST-3215-C018** (12V 30 kg·cm dual-shaft) servos, 1× **Waveshare Bus Servo Adapter (A)**, only **two screw sizes** (`M2×6` and `M3×6`), a 1.32 kg steel-ball weighted base, and a 60° **dovetail quick-change tool mount** (dual-jaw gripper & coaxial spring pen plotter).
 - **Collision-Safe Servo Calibration Wizard:** [`calibrate_servos.py`](software/calibration/calibrate_servos.py) detects bus ID collisions before writing EEPROM, homes to `2048 (0°)`, enforces safe torque limits, and includes a `--sim` dry-run mode.
 
@@ -139,7 +140,8 @@ mk6-robot-arm/
 
 - [x] V3.3 dual-boss ST-3215 CAD clearances, 10-pose + 7-servo sweep zero-interference audit
 - [x] WebGL2 Digital Twin with real STL rendering, NumPy rigid-body physics sandbox, and PS5 DualSense control
-- [ ] Physical V3.3 prototype assembly log, real-world demos & payload benchmarks (`v3.4`)
+- [x] Dynamic active-chain Jacobian WASD, safe `+6°` direction check, 2-step straighten reset & ST-3215 diagnostics (`v3.3.1`)
+- [ ] Physical V3.3 demo videos, payload benchmarks & Camera/Vision module (overhead/wrist camera for chess, object sorting & vision-guided pen plotting) (`v3.4`)
 - [ ] Time-synchronized S-curve trajectory interpolation & `SYNC READ (0x82)` dedicated serial thread
 - [ ] Auto-export URDF / MuJoCo XML from `generate_mk6_cad.py` + Hugging Face LeRobot dataset recording
 

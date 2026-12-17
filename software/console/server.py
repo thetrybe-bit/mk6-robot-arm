@@ -10,10 +10,11 @@ import json
 import math
 import os
 import sys
+import threading
 import time
 import webbrowser
 from contextlib import asynccontextmanager
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -31,6 +32,7 @@ from mk6_core import (
     SimulatedArm,
     STS3215Bus,
     clamp_joints,
+    detect_active_chain,
     estimate_j2_torque_kgcm,
     forward_kinematics,
     generate_writing_plan,
@@ -39,9 +41,10 @@ from mk6_core import (
     list_serial_ports,
     load_servo_config,
     save_servo_config,
+    solve_dynamic_velocity_step,
     solve_ik,
 )
-from mk6_core.sts3215 import REG_TORQUE_LIMIT, deg_to_ticks
+from mk6_core.sts3215 import REG_TORQUE_ENABLE, REG_TORQUE_LIMIT, decode_status_error, deg_to_ticks, ticks_to_deg
 
 REPO_ROOT = os.path.dirname(os.path.dirname(APP_DIR))
 STATIC_DIR = os.path.join(APP_DIR, "static")
@@ -85,6 +88,25 @@ class JointsReq(BaseModel):
     angles: List[float]
     speed: Optional[int] = None
     tool: Optional[str] = None
+
+
+class SingleJointReq(BaseModel):
+    index: int
+    angle: float
+    speed: Optional[int] = None
+
+
+class ServoIdReq(BaseModel):
+    id: Optional[int] = None
+
+
+class ServoTestJogReq(BaseModel):
+    id: int
+    delta_deg: float = 5.0
+
+
+class ResetConfirmReq(BaseModel):
+    burn_eeprom: bool = False
 
 
 class IKReq(BaseModel):
@@ -146,7 +168,17 @@ class ArmController:
         self.cmd_speed: int = int(self.cfg.get("default_speed", 600))
 
         self.telemetry: List[Dict[str, Any]] = self.sim.get_telemetry(self.cfg)
+        self._hw_lock = threading.RLock()
         self._hw_poll_idx: int = 0
+        self._hw_miss_count: List[int] = [0] * 7
+        self._hw_offline_tick: int = 0
+        self._hw_offline_cursor: int = 0
+        self._stall_elapsed: List[float] = [0.0] * 7
+        self._stall_start_ticks: List[int] = [2048] * 7
+        self._stall_diag_msg: List[str] = [""] * 7
+        self._stall_diag_done: List[bool] = [False] * 7
+        self._connect_alerts: List[str] = []
+        self._thermal_alerts: List[str] = []
         self.alerts: List[str] = []
         self.status_msg: str = "已就绪（虚拟仿真模式）"
         self.limit_rumble_flag: bool = False
@@ -189,6 +221,16 @@ class ArmController:
         self.cart_target: List[float] = list(fk0["tip_xyz"])
         self.cart_pitch: float = float(fk0["pitch_deg"])
         self.cart_roll: float = float(self.angles[5])
+        self.dynamic_ctrl: Dict[str, Any] = {
+            "active_ids": [1, 2, 3, 4, 5, 6],
+            "tip_key": "tip",
+            "tip_label": "末端夹爪/笔尖",
+            "driven_joints": [],
+            "singularity_mode": "idle",
+            "note": "",
+        }
+        self.reset_wizard_active: bool = False
+        self._refresh_dynamic_chain_info()
 
         self.ws_clients: Set[WebSocket] = set()
         self.ws_client_vers: Dict[WebSocket, Dict[str, int]] = {}
@@ -215,81 +257,206 @@ class ArmController:
             pen_protrusion_mm=float(self.cfg.get("pen_protrusion_mm", 28.0)),
         )
 
+    def _active_online_mask(self) -> List[bool]:
+        if self.mode != "hardware":
+            return [True] * 7
+        return [bool(t.get("online")) for t in self.telemetry[:7]]
+
+    def _refresh_dynamic_chain_info(self, driven: Optional[List[Dict[str, Any]]] = None, mode: str = "idle", note: str = "") -> None:
+        chain = detect_active_chain(self._active_online_mask())
+        self.dynamic_ctrl = {
+            "active_ids": chain["active_ids"],
+            "tip_key": chain["tip_key"],
+            "tip_label": chain["tip_label"],
+            "driven_joints": driven if driven is not None else [],
+            "singularity_mode": mode,
+            "note": note,
+        }
+
     def _sync_cart_from_angles(self, angles: List[float]) -> None:
         fk = forward_kinematics(
             angles,
             tool=self.tool,
             pen_protrusion_mm=float(self.cfg.get("pen_protrusion_mm", 28.0)),
         )
-        self.cart_target = list(fk["tip_xyz"])
+        chain = detect_active_chain(self._active_online_mask())
+        tip_key = chain["tip_key"]
+        self.cart_target = list(fk["joints_xyz"].get(tip_key, fk["tip_xyz"]))
         if abs(angles[3]) < 1.0:
             self.cart_pitch = float(angles[1] + angles[2] + angles[4])
         else:
             self.cart_pitch = float(fk["pitch_deg"])
         self.cart_roll = float(angles[5])
 
-    def connect(self, port: str) -> Dict[str, Any]:
-        self.stop_trajectory()
-        if port == "sim" or not port:
-            self.bus.close()
-            self.mode = "sim"
-            self.port = "sim"
-            self.torque_enabled = self.sim.torque_enabled
-            self.angles = list(self.sim.angles)
-            self.goal_angles = list(self.angles)
-            self.cmd_angles = list(self.angles)
-            self.telemetry = self.sim.get_telemetry(self.cfg)
-            self.alerts = []
-            self.status_msg = "已切换至虚拟仿真模式"
-            self._sync_cart_from_angles(self.angles)
-            return {"ok": True, "mode": self.mode, "message": self.status_msg}
+    def _reset_stall_watch(self, idx: Optional[int] = None) -> None:
+        indices = range(7) if idx is None else [idx]
+        for i in indices:
+            self._stall_elapsed[i] = 0.0
+            self._stall_start_ticks[i] = int(self.telemetry[i].get("pos_ticks", 2048)) if i < len(self.telemetry) else 2048
+            self._stall_diag_msg[i] = ""
+            self._stall_diag_done[i] = False
 
-        try:
-            self.bus.open(port=port, baudrate=int(self.cfg.get("baudrate", 1000000)))
-        except Exception as e:
-            self.mode = "sim"
-            self.port = "sim"
-            return {"ok": False, "mode": "sim", "message": f"串口打开失败: {e}"}
+    def _rebuild_hw_alerts(self) -> None:
+        merged: List[str] = []
+        seen = set()
+        for src in (self._thermal_alerts, [m for m in self._stall_diag_msg if m], self._connect_alerts):
+            for msg in src:
+                if msg and msg not in seen:
+                    seen.add(msg)
+                    merged.append(msg)
+        self.alerts = merged
 
-        # Soft-start: read current real angles & pre-sync goal ticks BEFORE enabling torque so arm never jumps!
-        read_angles = list(self.angles)
-        new_tel = []
-        online_ids = []
-        hold_targets = []
-        accel = int(self.cfg.get("default_accel", 25))
-        for i, scfg in enumerate(self.cfg["servos"]):
-            sid = int(scfg["id"])
-            tel = self.bus.read_telemetry(sid, sign=int(scfg.get("sign", 1)), offset_deg=float(scfg.get("offset_deg", 0.0)))
-            new_tel.append(tel)
-            if tel["online"]:
-                online_ids.append(sid)
-                read_angles[i] = tel["deg"]
-                hold_targets.append((sid, int(tel["pos_ticks"]), 350, accel))
+    def _refresh_missing_alert(self) -> None:
+        missing = [
+            int(self.cfg["servos"][i]["id"])
+            for i in range(7)
+            if not self.telemetry[i].get("online")
+        ]
+        filtered = [a for a in self._connect_alerts if not a.startswith("未检测到舵机 ID:")]
+        if missing:
+            filtered.insert(0, f"未检测到舵机 ID: {missing}")
+        self._connect_alerts = filtered
+        self._rebuild_hw_alerts()
+
+    def _prepare_and_enable_online_servos(
+        self,
+        online_ids: List[int],
+        hold_targets: List[Tuple[int, int, int, int]],
+    ) -> Tuple[List[str], List[str]]:
+        max_tq = int(self.cfg.get("max_torque", 800))
+        repaired_notes: List[str] = []
+        failed_notes: List[str] = []
+
+        # 1. Inspect & repair EEPROM BEFORE writing hold targets (never enables torque here)
+        for sid in online_ids:
+            eep = self.bus.ensure_eeprom_ready(sid, max_torque=max_tq)
+            for item in eep.get("repaired", []):
+                repaired_notes.append(f"ID {sid}: {item}")
+            if not eep.get("ok"):
+                issues = eep.get("diag", {}).get("issues") or ["EEPROM 校验未通过"]
+                failed_notes.append(f"ID {sid}: {'；'.join(issues)}")
+
+        # 2. Soft-start: sync current physical ticks to goal BEFORE enabling torque
         if hold_targets:
             self.bus.sync_write_goals(hold_targets)
-            for sid in online_ids:
-                self.bus.write_u16(sid, REG_TORQUE_LIMIT, int(self.cfg.get("max_torque", 800)))
+
+        # 3. Set torque limit, enable torque, and read back actual RAM registers to confirm
+        for sid in online_ids:
+            self.bus.write_u16(sid, REG_TORQUE_LIMIT, max_tq)
+            ok_en = self.bus.set_torque_enable(sid, True)
+            if not ok_en:
+                self.bus._sleep(0.01)
                 self.bus.set_torque_enable(sid, True)
+            raw, err = self.bus.read_bytes_with_error(sid, REG_TORQUE_ENABLE, 10)
+            if raw is None or len(raw) < 10:
+                failed_notes.append(f"ID {sid} 上力状态回读失败")
+                continue
+            en = int(raw[0])
+            tq_lim = int(raw[8] | (raw[9] << 8))
+            probs: List[str] = []
+            if en != 1:
+                probs.append(f"TORQUE_ENABLE={en}")
+            if tq_lim < 200:
+                probs.append(f"TORQUE_LIMIT={tq_lim}")
+            if err != 0:
+                probs.append("/".join(decode_status_error(err)))
+            if probs:
+                failed_notes.append(f"ID {sid} 上力未生效 ({'，'.join(probs)})")
 
-        if not online_ids:
-            self.bus.close()
-            self.mode = "sim"
-            self.port = "sim"
-            return {"ok": False, "mode": "sim", "message": "串口已连但未扫描到 1~7 号舵机，请检查 12V 电源与总线接线"}
+        return repaired_notes, failed_notes
 
-        self.mode = "hardware"
-        self.port = port
-        self.torque_enabled = True
-        self.telemetry = new_tel
-        self.angles = clamp_joints(read_angles, self.cfg)
-        self.goal_angles = list(self.angles)
-        self.cmd_angles = list(self.angles)
-        self._sync_cart_from_angles(self.angles)
+    def connect(self, port: str) -> Dict[str, Any]:
+        with self._hw_lock:
+            self.stop_trajectory()
+            self._hw_miss_count = [0] * 7
+            self._hw_offline_tick = 0
+            self._hw_offline_cursor = 0
+            self._thermal_alerts = []
+            self._connect_alerts = []
+            self._reset_stall_watch()
 
-        missing = [int(s["id"]) for s in self.cfg["servos"] if int(s["id"]) not in online_ids]
-        self.alerts = ([f"未检测到舵机 ID: {missing}"] if missing else [])
-        self.status_msg = f"真机已连接 ({port}) · 在线 {len(online_ids)}/7 颗"
-        return {"ok": True, "mode": self.mode, "online_ids": online_ids, "message": self.status_msg}
+            if port == "sim" or not port:
+                self.bus.close()
+                self.mode = "sim"
+                self.port = "sim"
+                self.torque_enabled = self.sim.torque_enabled
+                self.angles = list(self.sim.angles)
+                self.goal_angles = list(self.angles)
+                self.cmd_angles = list(self.angles)
+                self.telemetry = self.sim.get_telemetry(self.cfg)
+                self.alerts = []
+                self.status_msg = "已切换至虚拟仿真模式"
+                self._sync_cart_from_angles(self.angles)
+                return {"ok": True, "mode": self.mode, "message": self.status_msg}
+
+            try:
+                self.bus.open(port=port, baudrate=int(self.cfg.get("baudrate", 1000000)))
+            except Exception as e:
+                self.mode = "sim"
+                self.port = "sim"
+                self.status_msg = f"串口打开失败: {e}"
+                return {"ok": False, "mode": "sim", "message": self.status_msg}
+
+            # Soft-start: read real angles WITHOUT clamping out-of-limit servos so arm never jumps
+            read_angles = list(self.angles)
+            new_tel = []
+            online_ids: List[int] = []
+            hold_targets: List[Tuple[int, int, int, int]] = []
+            limit_warns: List[str] = []
+            accel = int(self.cfg.get("default_accel", 25))
+            for i, scfg in enumerate(self.cfg["servos"]):
+                sid = int(scfg["id"])
+                tel = self.bus.read_telemetry(sid, sign=int(scfg.get("sign", 1)), offset_deg=float(scfg.get("offset_deg", 0.0)))
+                new_tel.append(tel)
+                if tel["online"]:
+                    online_ids.append(sid)
+                    deg = float(tel["deg"])
+                    read_angles[i] = deg
+                    hold_targets.append((sid, int(tel["pos_ticks"]), 350, accel))
+                    lo = float(scfg.get("min_deg", JOINT_LIMITS[i][0]))
+                    hi = float(scfg.get("max_deg", JOINT_LIMITS[i][1]))
+                    if deg < lo - 1.0 or deg > hi + 1.0:
+                        limit_warns.append(f"⚠️ ID {sid} 当前角度 {deg:.1f}° 超出安全限位 [{lo:.0f}°, {hi:.0f}°]（可直接点【设为 0° (2048)】重置零位）")
+
+            if not online_ids:
+                self.bus.close()
+                self.mode = "sim"
+                self.port = "sim"
+                self.status_msg = "串口已连但未扫描到 1~7 号舵机，请检查 12V 电源与总线接线"
+                return {"ok": False, "mode": "sim", "message": self.status_msg}
+
+            repaired_notes, failed_notes = self._prepare_and_enable_online_servos(online_ids, hold_targets)
+
+            self.mode = "hardware"
+            self.port = port
+            self.telemetry = new_tel
+            self.angles = list(read_angles)
+            self.goal_angles = list(read_angles)
+            self.cmd_angles = list(read_angles)
+            self.torque_enabled = (len(failed_notes) < len(online_ids))
+            self._refresh_dynamic_chain_info()
+            self._sync_cart_from_angles(clamp_joints(read_angles, self.cfg))
+            self._reset_stall_watch()
+
+            missing = [int(s["id"]) for s in self.cfg["servos"] if int(s["id"]) not in online_ids]
+            self._connect_alerts = []
+            if missing:
+                self._connect_alerts.append(f"未检测到舵机 ID: {missing}")
+            self._connect_alerts.extend(limit_warns)
+            self._connect_alerts.extend(failed_notes)
+            self._rebuild_hw_alerts()
+
+            repair_tag = f"（已自动修复 {len(repaired_notes)} 项寄存器）" if repaired_notes else ""
+            fail_tag = f" · {len(failed_notes)} 项异常" if failed_notes else ""
+            self.status_msg = f"真机已连接 ({port}) · 在线 {len(online_ids)}/7 颗{repair_tag}{fail_tag}"
+            return {
+                "ok": True,
+                "mode": self.mode,
+                "online_ids": online_ids,
+                "repaired": repaired_notes,
+                "failed": failed_notes,
+                "message": self.status_msg,
+            }
 
     def clear_vel_jog(self) -> None:
         self.vel_jog["mode"] = "none"
@@ -303,7 +470,7 @@ class ArmController:
         self.vel_jog["joint_dps"] = 0.0
         self._cart_desk_push_mm = 0.0
 
-    def set_vel_cart(self, msg: Dict[str, Any]) -> None:
+    def set_vel_cart(self, msg: Dict[str, Any]) -> Dict[str, Any]:
         vx = float(msg.get("vx", 0.0))
         vy = float(msg.get("vy", 0.0))
         vz = float(msg.get("vz", 0.0))
@@ -313,7 +480,13 @@ class ArmController:
         spd = max(120, min(1400, int(msg.get("speed", 760))))
         if abs(vx) + abs(vy) + abs(vz) + abs(vp) + abs(vr) + abs(vg) <= 1e-4:
             self.clear_vel_jog()
-            return
+            return {"ok": True}
+        if self.traj_active:
+            self.status_msg = "自动轨迹运行中，请先点击【停止】"
+            return {"ok": False, "message": self.status_msg}
+        if not self.torque_enabled:
+            self.status_msg = "当前处于卸力状态，请先点击顶部【上力】"
+            return {"ok": False, "message": self.status_msg}
         self.vel_jog.update({
             "mode": "cart",
             "vx": vx, "vy": vy, "vz": vz,
@@ -321,19 +494,30 @@ class ArmController:
             "speed": spd,
             "expires_at": time.monotonic() + 0.35,
         })
+        return {"ok": True}
 
-    def set_vel_joint(self, msg: Dict[str, Any]) -> None:
+    def set_vel_joint(self, msg: Dict[str, Any]) -> Dict[str, Any]:
         idx = int(msg.get("index", -1))
         dps = float(msg.get("dps", 0.0))
         if not (0 <= idx < 7) or abs(dps) <= 1e-3:
             self.clear_vel_jog()
-            return
+            return {"ok": True}
+        if self.traj_active:
+            self.status_msg = "自动轨迹运行中，请先点击【停止】"
+            return {"ok": False, "message": self.status_msg}
+        if not self.torque_enabled:
+            self.status_msg = "当前处于卸力状态，请先点击顶部【上力】"
+            return {"ok": False, "message": self.status_msg}
+        if self.mode == "hardware" and not self.telemetry[idx].get("online"):
+            self.status_msg = f"ID {idx + 1} 舵机离线，无法移动（请检查接线或点刷新重连）"
+            return {"ok": False, "message": self.status_msg}
         self.vel_jog.update({
             "mode": "joint",
             "joint_idx": idx,
             "joint_dps": dps,
             "expires_at": time.monotonic() + 0.35,
         })
+        return {"ok": True}
 
     def set_orientation(self, pitch_deg: float, roll_deg: Optional[float] = None) -> Dict[str, Any]:
         if not self.torque_enabled or self.traj_active:
@@ -403,54 +587,94 @@ class ArmController:
         return {"ok": True}
 
     def set_torque(self, enabled: bool) -> Dict[str, Any]:
-        self.torque_enabled = bool(enabled)
-        if not self.torque_enabled:
-            self.clear_vel_jog()
-            self.stop_trajectory()
-        if self.mode == "sim":
-            self.sim.set_torque(self.torque_enabled)
-            if self.torque_enabled:
-                self.angles = list(self.sim.angles)
-                self.goal_angles = list(self.angles)
-                self.cmd_angles = list(self.angles)
-                self._sync_cart_from_angles(self.angles)
-        else:
-            if self.torque_enabled:
-                # Re-read actual pose & write goal = present_pos BEFORE enabling torque (prevents jump)
+        with self._hw_lock:
+            self._reset_stall_watch()
+            want = bool(enabled)
+            if not want:
+                self.clear_vel_jog()
+                self.stop_trajectory()
+
+            if self.mode == "sim":
+                self.torque_enabled = want
+                self.sim.set_torque(self.torque_enabled)
+                if self.torque_enabled:
+                    self.angles = list(self.sim.angles)
+                    self.goal_angles = list(self.angles)
+                    self.cmd_angles = list(self.angles)
+                    self._sync_cart_from_angles(self.angles)
+                self.status_msg = "已上力保持" if self.torque_enabled else "已卸力（可手动掰动示教）"
+                return {"ok": True, "torque_enabled": self.torque_enabled, "message": self.status_msg}
+
+            if want:
+                # Re-read actual pose & repair EEPROM BEFORE writing hold targets (prevents jump)
                 accel = int(self.cfg.get("default_accel", 25))
-                hold_targets = []
-                online_ids = []
+                hold_targets: List[Tuple[int, int, int, int]] = []
+                online_ids: List[int] = []
+                read_angles = list(self.angles)
                 for i, scfg in enumerate(self.cfg["servos"]):
                     sid = int(scfg["id"])
                     tel = self.bus.read_telemetry(sid, int(scfg.get("sign", 1)), float(scfg.get("offset_deg", 0.0)))
                     self.telemetry[i] = tel
                     if tel["online"]:
-                        self.angles[i] = tel["deg"]
+                        self._hw_miss_count[i] = 0
+                        read_angles[i] = float(tel["deg"])
                         online_ids.append(sid)
                         hold_targets.append((sid, int(tel["pos_ticks"]), 350, accel))
-                self.goal_angles = list(self.angles)
-                self.cmd_angles = list(self.angles)
-                self._sync_cart_from_angles(self.angles)
-                if hold_targets:
-                    self.bus.sync_write_goals(hold_targets)
-                    for sid in online_ids:
-                        self.bus.write_u16(sid, REG_TORQUE_LIMIT, int(self.cfg.get("max_torque", 800)))
-                        self.bus.set_torque_enable(sid, True)
-            else:
-                self.bus.emergency_stop_all()
-        self.status_msg = "已上力保持" if self.torque_enabled else "已卸力（可手动掰动示教）"
-        return {"ok": True, "torque_enabled": self.torque_enabled, "message": self.status_msg}
+
+                if not online_ids:
+                    self.torque_enabled = False
+                    self.status_msg = "未检测到在线舵机，无法上力"
+                    return {"ok": False, "torque_enabled": False, "message": self.status_msg}
+
+                self.angles = list(read_angles)
+                self.goal_angles = list(read_angles)
+                self.cmd_angles = list(read_angles)
+                self._sync_cart_from_angles(clamp_joints(read_angles, self.cfg))
+
+                repaired_notes, failed_notes = self._prepare_and_enable_online_servos(online_ids, hold_targets)
+                self._connect_alerts = [
+                    a for a in self._connect_alerts
+                    if a.startswith("未检测到舵机 ID:") or "超出安全限位" in a
+                ]
+                self._connect_alerts.extend(failed_notes)
+                self._rebuild_hw_alerts()
+
+                if len(failed_notes) >= len(online_ids):
+                    self.torque_enabled = False
+                    self.status_msg = "上力失败：" + "；".join(failed_notes)
+                    return {"ok": False, "torque_enabled": False, "message": self.status_msg}
+
+                self.torque_enabled = True
+                repair_tag = f"（修复 {len(repaired_notes)} 项）" if repaired_notes else ""
+                self.status_msg = f"已上力保持{repair_tag}"
+                return {
+                    "ok": True,
+                    "torque_enabled": True,
+                    "repaired": repaired_notes,
+                    "failed": failed_notes,
+                    "message": self.status_msg,
+                }
+
+            self.torque_enabled = False
+            self.bus.emergency_stop_all()
+            self._reset_stall_watch()
+            self._rebuild_hw_alerts()
+            self.status_msg = "已卸力（可手动掰动示教）"
+            return {"ok": True, "torque_enabled": False, "message": self.status_msg}
 
     def emergency_stop(self) -> Dict[str, Any]:
-        self.clear_vel_jog()
-        self.stop_trajectory()
-        self.torque_enabled = False
-        if self.mode == "hardware":
-            self.bus.emergency_stop_all()
-        else:
-            self.sim.set_torque(False)
-        self.status_msg = "急停已触发：全机卸力"
-        return {"ok": True, "torque_enabled": False, "message": self.status_msg}
+        with self._hw_lock:
+            self.clear_vel_jog()
+            self.stop_trajectory()
+            self._reset_stall_watch()
+            self.torque_enabled = False
+            if self.mode == "hardware":
+                self.bus.emergency_stop_all()
+                self._rebuild_hw_alerts()
+            else:
+                self.sim.set_torque(False)
+            self.status_msg = "急停已触发：全机卸力"
+            return {"ok": True, "torque_enabled": False, "message": self.status_msg}
 
     def set_tool(self, tool: str) -> Dict[str, Any]:
         if tool not in ("gripper", "pen"):
@@ -460,6 +684,39 @@ class ArmController:
         self._sync_cart_from_angles(self.angles)
         self.status_msg = f"末端已切换为: {'双指机械爪' if tool == 'gripper' else '同轴弹簧写字头'}"
         return {"ok": True, "tool": self.tool}
+
+    def set_single_joint(self, index: int, angle: float, speed: Optional[int] = None, sync_cart: bool = True) -> Dict[str, Any]:
+        if not (0 <= int(index) < 7):
+            return {"ok": False, "message": f"无效关节序号: {index}"}
+        idx = int(index)
+        if self.mode == "hardware":
+            if not self.torque_enabled:
+                self.status_msg = "当前处于卸力状态，请先点击顶部【上力】"
+                return {"ok": False, "message": self.status_msg}
+            if not self.telemetry[idx].get("online"):
+                self.status_msg = f"ID {idx + 1} 舵机离线，无法移动（请检查接线或点刷新重连）"
+                return {"ok": False, "message": self.status_msg}
+
+        scfg = self.cfg["servos"][idx]
+        lo = float(scfg.get("min_deg", JOINT_LIMITS[idx][0]))
+        hi = float(scfg.get("max_deg", JOINT_LIMITS[idx][1]))
+        clamped_deg = round(max(lo, min(hi, float(angle))), 2)
+
+        if not self.torque_enabled and self.mode == "sim":
+            nxt = list(self.angles)
+            nxt[idx] = clamped_deg
+            return self.set_joints(nxt, speed=speed, sync_cart=sync_cart)
+
+        self.goal_angles[idx] = clamped_deg
+        if speed is not None:
+            self.cmd_speed = max(80, min(2000, int(speed)))
+        if self.mode == "sim":
+            self.sim.set_targets(self.goal_angles, self.cmd_speed)
+        else:
+            self._stall_diag_done[idx] = False
+        if sync_cart:
+            self._sync_cart_from_angles(self.goal_angles)
+        return {"ok": True, "index": idx, "angle": clamped_deg}
 
     def set_joints(self, angles: List[float], speed: Optional[int] = None, sync_cart: bool = True) -> Dict[str, Any]:
         if not self.torque_enabled:
@@ -484,7 +741,8 @@ class ArmController:
                 if sync_cart:
                     self._sync_cart_from_angles(clamped)
                 return {"ok": True, "angles": clamped}
-            return {"ok": False, "message": "当前处于卸力状态，请先点击【上力】"}
+            self.status_msg = "当前处于卸力状态，请先点击顶部【上力】"
+            return {"ok": False, "message": self.status_msg}
 
         clamped = clamp_joints(angles, self.cfg)
         self.goal_angles = clamped
@@ -492,9 +750,531 @@ class ArmController:
             self.cmd_speed = max(80, min(2000, int(speed)))
         if self.mode == "sim":
             self.sim.set_targets(clamped, self.cmd_speed)
+        else:
+            for idx in range(7):
+                self._stall_diag_done[idx] = False
         if sync_cart:
             self._sync_cart_from_angles(clamped)
         return {"ok": True, "angles": clamped}
+
+    def _hw_target_ids(self, sid: Optional[int]) -> List[int]:
+        if sid is not None:
+            return [int(sid)]
+        ids = [int(self.cfg["servos"][i]["id"]) for i in range(7) if self.telemetry[i].get("online")]
+        return ids if ids else [int(s["id"]) for s in self.cfg["servos"]]
+
+    def diagnose_servos(self, sid: Optional[int] = None) -> Dict[str, Any]:
+        if self.mode != "hardware" or not self.bus.is_open:
+            return {"ok": False, "message": "当前为虚拟仿真模式，请先连接真机串口后再诊断", "servos": []}
+        if sid is not None and not (1 <= int(sid) <= 7):
+            return {"ok": False, "message": f"舵机 ID 必须在 1~7 之间 (收到 {sid})", "servos": []}
+        with self._hw_lock:
+            target_ids = [int(sid)] if sid is not None else [int(s["id"]) for s in self.cfg["servos"]]
+            servos = [self.bus.read_servo_diagnostics(s) for s in target_ids]
+            online_list = [d for d in servos if d.get("online")]
+            unhealthy = [d for d in online_list if not d.get("healthy")]
+            summary = f"在线 {len(online_list)}/{len(target_ids)} 颗 · 异常 {len(unhealthy)} 颗"
+            self.status_msg = f"舵机诊断完成：{summary}"
+            return {"ok": True, "servos": servos, "summary": summary, "message": self.status_msg}
+
+    def repair_servos(self, sid: Optional[int] = None) -> Dict[str, Any]:
+        if self.mode != "hardware" or not self.bus.is_open:
+            return {"ok": False, "message": "当前为虚拟仿真模式，请先连接真机串口"}
+        if sid is not None and not (1 <= int(sid) <= 7):
+            return {"ok": False, "message": f"舵机 ID 必须在 1~7 之间 (收到 {sid})"}
+        with self._hw_lock:
+            self.clear_vel_jog()
+            max_tq = int(self.cfg.get("max_torque", 800))
+            target_ids = self._hw_target_ids(sid)
+            results: List[Dict[str, Any]] = []
+            repaired_count = 0
+            failed_msgs: List[str] = []
+            for s in target_ids:
+                res = self.bus.ensure_position_mode_ready(
+                    s,
+                    max_torque=max_tq,
+                    enable_torque=self.torque_enabled,
+                )
+                results.append(res)
+                if res.get("repaired"):
+                    repaired_count += len(res["repaired"])
+                diag = res.get("diag", {})
+                if 1 <= s <= 7:
+                    idx = s - 1
+                    scfg = self.cfg["servos"][idx]
+                    tel = self.bus.read_telemetry(s, sign=int(scfg.get("sign", 1)), offset_deg=float(scfg.get("offset_deg", 0.0)))
+                    self.telemetry[idx] = tel
+                    if tel["online"]:
+                        self._hw_miss_count[idx] = 0
+                        self.angles[idx] = float(tel["deg"])
+                        self.goal_angles[idx] = float(tel["deg"])
+                        self.cmd_angles[idx] = float(tel["deg"])
+                    self._reset_stall_watch(idx)
+                if not res.get("ok") and diag.get("online"):
+                    failed_msgs.append(f"ID {s}: {'；'.join(diag.get('issues') or ['修复未通过'])}")
+            self._connect_alerts = [
+                a for a in self._connect_alerts
+                if a.startswith("未检测到舵机 ID:") or "超出安全限位" in a
+            ]
+            self._connect_alerts.extend(failed_msgs)
+            self._refresh_missing_alert()
+            ok = len(failed_msgs) == 0
+            self.status_msg = (
+                f"寄存器修复完成（已修 {repaired_count} 项）"
+                if ok
+                else ("部分修复失败：" + "；".join(failed_msgs))
+            )
+            return {"ok": ok, "repaired_count": repaired_count, "results": results, "message": self.status_msg}
+
+    def calibrate_middle_servo(self, sid: int) -> Dict[str, Any]:
+        if not (1 <= int(sid) <= 7):
+            return {"ok": False, "message": f"舵机 ID 必须在 1~7 之间 (收到 {sid})"}
+        if self.mode != "hardware" or not self.bus.is_open:
+            return {"ok": False, "message": "当前为虚拟仿真模式，请先连接真机串口"}
+        with self._hw_lock:
+            self.clear_vel_jog()
+            self.stop_trajectory()
+            idx = int(sid) - 1
+            scfg = self.cfg["servos"][idx]
+            sign = int(scfg.get("sign", 1))
+            off_deg = float(scfg.get("offset_deg", 0.0))
+
+            before_tel = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
+            if not before_tel["online"]:
+                self.status_msg = f"ID {sid} 舵机离线，无法标定零位"
+                return {"ok": False, "id": sid, "message": self.status_msg}
+            before_ticks = int(before_tel["pos_ticks"])
+
+            cal_ok = self.bus.calibrate_middle(sid)
+            if cal_ok and abs(off_deg) > 1e-6:
+                scfg["offset_deg"] = 0.0
+                off_deg = 0.0
+                save_servo_config(self.cfg)
+                self._cfg_ver += 1
+            max_tq = int(self.cfg.get("max_torque", 800))
+            if self.torque_enabled:
+                ready_res = self.bus.ensure_position_mode_ready(sid, max_torque=max_tq, enable_torque=True)
+            else:
+                ready_res = self.bus.ensure_eeprom_ready(sid, max_torque=max_tq)
+
+            after_tel = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
+            self.telemetry[idx] = after_tel
+            self._hw_miss_count[idx] = 0 if after_tel["online"] else self._hw_miss_count[idx]
+            after_ticks = int(after_tel["pos_ticks"])
+            if after_tel["online"]:
+                self.angles[idx] = float(after_tel["deg"])
+                self.goal_angles[idx] = float(after_tel["deg"])
+                self.cmd_angles[idx] = float(after_tel["deg"])
+            self._sync_cart_from_angles(clamp_joints(self.angles, self.cfg))
+            self._reset_stall_watch(idx)
+            self._connect_alerts = [
+                a for a in self._connect_alerts
+                if not (f"ID {sid} " in a and "超出安全限位" in a)
+            ]
+            self._rebuild_hw_alerts()
+
+            ok = bool(cal_ok and after_tel["online"] and abs(after_ticks - 2048) <= 12 and ready_res.get("ok", True))
+            self.status_msg = (
+                f"ID {sid} 已设为新 0° (#{before_ticks} → #{after_ticks})"
+                if ok
+                else f"ID {sid} 标定零位异常 (#{before_ticks} → #{after_ticks})"
+            )
+            return {
+                "ok": ok,
+                "id": sid,
+                "before_ticks": before_ticks,
+                "after_ticks": after_ticks,
+                "deg": after_tel["deg"],
+                "diag": ready_res.get("diag"),
+                "message": self.status_msg,
+            }
+
+    def test_jog_servo(self, sid: int, delta_deg: float = 5.0) -> Dict[str, Any]:
+        if not (1 <= int(sid) <= 7):
+            return {"ok": False, "message": f"舵机 ID 必须在 1~7 之间 (收到 {sid})"}
+        if self.mode != "hardware" or not self.bus.is_open:
+            return {"ok": False, "message": "当前为虚拟仿真模式，请先连接真机串口"}
+        with self._hw_lock:
+            self.clear_vel_jog()
+            self.stop_trajectory()
+            idx = int(sid) - 1
+            scfg = self.cfg["servos"][idx]
+            sign = int(scfg.get("sign", 1))
+            off_deg = float(scfg.get("offset_deg", 0.0))
+            lo = float(scfg.get("min_deg", JOINT_LIMITS[idx][0]))
+            hi = float(scfg.get("max_deg", JOINT_LIMITS[idx][1]))
+            max_tq = int(self.cfg.get("max_torque", 800))
+
+            ready_res = self.bus.ensure_position_mode_ready(sid, max_torque=max_tq, enable_torque=True)
+            if not ready_res.get("diag", {}).get("online"):
+                self.status_msg = f"ID {sid} 舵机离线，无法测转"
+                return {"ok": False, "moved": False, "id": sid, "message": self.status_msg}
+
+            before_tel = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
+            before_ticks = int(before_tel["pos_ticks"])
+            before_deg = float(before_tel["deg"])
+
+            mag = max(1.0, min(10.0, abs(float(delta_deg))))
+            step_deg = mag if float(delta_deg) >= 0.0 else -mag
+            cand_deg = before_deg + step_deg
+            cand_ticks = deg_to_ticks(cand_deg, sign=sign, offset_deg=off_deg)
+            # Pick a direction that actually has tick/limit headroom
+            if abs(cand_ticks - before_ticks) < 12 or cand_ticks >= 4094 or cand_ticks <= 1 or (
+                lo <= before_deg <= hi and not (lo <= cand_deg <= hi)
+            ):
+                step_deg = -step_deg
+                cand_deg = before_deg + step_deg
+                cand_ticks = deg_to_ticks(cand_deg, sign=sign, offset_deg=off_deg)
+                if lo <= before_deg <= hi:
+                    cand_deg = max(lo, min(hi, cand_deg))
+                    cand_ticks = deg_to_ticks(cand_deg, sign=sign, offset_deg=off_deg)
+
+            # Safe low speed <= 0.40 rad/s (260 ticks/s)
+            self.bus.move_servo(sid, cand_ticks, speed=260, accel=20)
+            peak_ticks = before_ticks
+            for _ in range(12):
+                self.bus._sleep(0.05)
+                cur = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
+                if cur["online"]:
+                    pt = int(cur["pos_ticks"])
+                    if abs(pt - before_ticks) > abs(peak_ticks - before_ticks):
+                        peak_ticks = pt
+                    if abs(pt - cand_ticks) <= 4:
+                        break
+
+            # Smoothly return to starting position
+            self.bus.move_servo(sid, before_ticks, speed=260, accel=20)
+            for _ in range(12):
+                self.bus._sleep(0.05)
+                cur = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
+                if cur["online"] and abs(int(cur["pos_ticks"]) - before_ticks) <= 4:
+                    break
+
+            after_tel = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
+            diag_after = self.bus.read_servo_diagnostics(sid)
+            self.telemetry[idx] = after_tel
+            if after_tel["online"]:
+                self._hw_miss_count[idx] = 0
+                self.angles[idx] = float(after_tel["deg"])
+                self.goal_angles[idx] = float(after_tel["deg"])
+                self.cmd_angles[idx] = float(after_tel["deg"])
+            self._reset_stall_watch(idx)
+
+            delta_ticks = peak_ticks - before_ticks
+            moved = abs(delta_ticks) >= 6
+            self.status_msg = (
+                f"ID {sid} 测转通过 (峰值变化 {delta_ticks:+d} ticks)"
+                if moved
+                else f"ID {sid} 测转未动 (变化仅 {delta_ticks:+d} ticks，请看诊断详情)"
+            )
+            return {
+                "ok": moved,
+                "moved": moved,
+                "id": sid,
+                "before_ticks": before_ticks,
+                "peak_ticks": peak_ticks,
+                "after_ticks": int(after_tel["pos_ticks"]),
+                "delta_ticks": delta_ticks,
+                "diag": diag_after,
+                "message": self.status_msg,
+            }
+
+    def direction_check_servo(self, sid: int) -> Dict[str, Any]:
+        """Slowly nudge one online servo by +6° (or -6° if near +hi) and return smoothly for physical direction verification."""
+        if not (1 <= int(sid) <= 7):
+            return {"ok": False, "message": f"舵机 ID 必须在 1~7 之间 (收到 {sid})"}
+        if self.mode != "hardware" or not self.bus.is_open:
+            return {"ok": False, "message": "当前为虚拟仿真模式，请先连接真机串口"}
+        expected_map = {
+            1: "底座逆时针向左边（+Y）旋转",
+            2: "大臂向正前方（+X）俯下",
+            3: "肘部小臂向前下方弯折",
+            4: "小臂逆时针旋转（从上往下看）",
+            5: "手腕向前下方点头",
+            6: "末端夹爪/笔头逆时针旋转",
+            7: "夹爪略微闭合收缩",
+        }
+        with self._hw_lock:
+            self.clear_vel_jog()
+            self.stop_trajectory()
+            idx = int(sid) - 1
+            scfg = self.cfg["servos"][idx]
+            sign = int(scfg.get("sign", 1))
+            off_deg = float(scfg.get("offset_deg", 0.0))
+            lo = float(scfg.get("min_deg", JOINT_LIMITS[idx][0]))
+            hi = float(scfg.get("max_deg", JOINT_LIMITS[idx][1]))
+            max_tq = int(self.cfg.get("max_torque", 800))
+
+            ready_res = self.bus.ensure_position_mode_ready(sid, max_torque=max_tq, enable_torque=True)
+            if not ready_res.get("diag", {}).get("online"):
+                self.status_msg = f"ID {sid} 舵机离线，无法做方向自检"
+                return {"ok": False, "id": sid, "message": self.status_msg}
+
+            before_tel = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
+            before_ticks = int(before_tel["pos_ticks"])
+            before_deg = float(before_tel["deg"])
+
+            step = 6.0 if (before_deg + 6.0 <= hi) else -6.0
+            if step < 0 and before_deg + step < lo:
+                step = max(2.0, hi - before_deg)
+            cand_deg = before_deg + step
+            cand_ticks = deg_to_ticks(cand_deg, sign=sign, offset_deg=off_deg)
+
+            # Slow safe speed ~0.27 rad/s (180 ticks/s)
+            self.bus.move_servo(sid, cand_ticks, speed=180, accel=18)
+            peak_ticks = before_ticks
+            for _ in range(11):
+                self.bus._sleep(0.05)
+                cur = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
+                if cur["online"]:
+                    pt = int(cur["pos_ticks"])
+                    if abs(pt - before_ticks) > abs(peak_ticks - before_ticks):
+                        peak_ticks = pt
+                    if abs(pt - cand_ticks) <= 4:
+                        break
+            self.bus._sleep(0.15)
+            self.bus.move_servo(sid, before_ticks, speed=180, accel=18)
+            for _ in range(11):
+                self.bus._sleep(0.05)
+                cur = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
+                if cur["online"] and abs(int(cur["pos_ticks"]) - before_ticks) <= 4:
+                    break
+
+            after_tel = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
+            self.telemetry[idx] = after_tel
+            if after_tel["online"]:
+                self.angles[idx] = float(after_tel["deg"])
+                self.goal_angles[idx] = float(after_tel["deg"])
+                self.cmd_angles[idx] = float(after_tel["deg"])
+            self._reset_stall_watch(idx)
+
+            exp_txt = expected_map.get(sid, "正向微动")
+            if step < 0:
+                exp_txt = f"已接近正限位，本次测反向 ({step:+.0f}°)：应与上述正向动作相反"
+            delta_ticks = peak_ticks - before_ticks
+            moved = abs(delta_ticks) >= 6
+            self.status_msg = (
+                f"ID {sid} 方向自检 ({step:+.0f}°)：正常应表现为「{exp_txt}」；如真实方向相反请点【反转方向】"
+                if moved
+                else f"ID {sid} 自检未动 (Δticks={delta_ticks:+d})，请先检查供电或【一键修复】"
+            )
+            return {
+                "ok": moved,
+                "moved": moved,
+                "id": sid,
+                "step_deg": step,
+                "expected_motion": exp_txt,
+                "delta_ticks": delta_ticks,
+                "message": self.status_msg,
+            }
+
+    def flip_servo_sign(self, sid: int) -> Dict[str, Any]:
+        """Atomically invert a servo's rotation direction (sign) and recompute offset_deg for ZERO position jump."""
+        if not (1 <= int(sid) <= 7):
+            return {"ok": False, "message": f"舵机 ID 必须在 1~7 之间 (收到 {sid})"}
+        with self._hw_lock:
+            self.clear_vel_jog()
+            self.stop_trajectory()
+            idx = int(sid) - 1
+            scfg = self.cfg["servos"][idx]
+            old_sign = int(scfg.get("sign", 1))
+            old_off = float(scfg.get("offset_deg", 0.0))
+
+            if self.mode == "hardware" and self.bus.is_open and self.telemetry[idx].get("online"):
+                tel = self.bus.read_telemetry(sid, sign=old_sign, offset_deg=old_off)
+                if tel["online"]:
+                    pos_ticks = int(tel["pos_ticks"])
+                    cur_deg = float(tel["deg"])
+                else:
+                    cur_deg = float(self.angles[idx])
+                    pos_ticks = deg_to_ticks(cur_deg, sign=old_sign, offset_deg=old_off)
+            else:
+                cur_deg = float(self.angles[idx])
+                pos_ticks = deg_to_ticks(cur_deg, sign=old_sign, offset_deg=old_off)
+
+            new_sign = -old_sign
+            new_off = round(((float(pos_ticks) - 2048.0) * 360.0 / 4096.0) * new_sign - cur_deg, 2)
+            scfg["sign"] = new_sign
+            scfg["offset_deg"] = new_off
+            save_servo_config(self.cfg)
+            self._cfg_ver += 1
+
+            if self.mode == "hardware" and self.telemetry[idx].get("online"):
+                new_deg = round(ticks_to_deg(pos_ticks, sign=new_sign, offset_deg=new_off), 2)
+                self.telemetry[idx]["pos_ticks"] = pos_ticks
+                self.telemetry[idx]["deg"] = new_deg
+                self.angles[idx] = new_deg
+                self.goal_angles[idx] = new_deg
+                self.cmd_angles[idx] = new_deg
+                self._sync_cart_from_angles(clamp_joints(self.angles, self.cfg))
+
+            self.status_msg = f"ID {sid} 方向已无跳变反转（sign={new_sign:+d}, offset={new_off:+.2f}°）"
+            return {
+                "ok": True,
+                "id": sid,
+                "sign": new_sign,
+                "offset_deg": new_off,
+                "pos_ticks": pos_ticks,
+                "message": self.status_msg,
+                "config": self.cfg,
+            }
+
+    def begin_straighten_reset(self) -> Dict[str, Any]:
+        """Step 1 of 2-step reset: safely relax all servo torque so user can straighten arm by hand."""
+        with self._hw_lock:
+            self.clear_vel_jog()
+            self.stop_trajectory()
+            self._reset_stall_watch()
+            self._thermal_alerts.clear()
+            self.reset_wizard_active = True
+
+            if self.mode == "hardware" and self.bus.is_open:
+                self.bus.emergency_stop_all()
+                self.torque_enabled = False
+            else:
+                self.torque_enabled = False
+                self.sim.set_torque(False)
+
+            self._rebuild_hw_alerts()
+            self.status_msg = "已全机松劲：请用手把机械臂完全掰直，扶稳后点【掰直了，设为默认 0° 并上力】"
+            return {
+                "ok": True,
+                "active": True,
+                "torque_enabled": False,
+                "message": self.status_msg,
+            }
+
+    def cancel_straighten_reset(self) -> Dict[str, Any]:
+        """Abort straighten reset and soft-hold the arm's current pose without altering saved zero offsets."""
+        with self._hw_lock:
+            self.reset_wizard_active = False
+        res = self.set_torque(True)
+        if res.get("ok"):
+            self.status_msg = "已取消重设并原地恢复上力"
+        return {
+            "ok": bool(res.get("ok")),
+            "active": False,
+            "torque_enabled": self.torque_enabled,
+            "message": self.status_msg,
+        }
+
+    def confirm_straighten_reset(self, burn_eeprom: bool = False) -> Dict[str, Any]:
+        """
+        Step 2 of 2-step reset: repair registers on all online servos, set current straight ticks
+        as the persistent 0.0 deg reference, align goal/cmd angles to zero, and re-enable torque without jump.
+        """
+        with self._hw_lock:
+            self.clear_vel_jog()
+            self.stop_trajectory()
+            self._reset_stall_watch()
+            self._thermal_alerts.clear()
+
+            if self.mode != "hardware":
+                self.sim.angles = [0.0] * 7
+                self.sim.goal_angles = [0.0] * 7
+                self.sim.set_torque(True)
+                self.torque_enabled = True
+                self.angles = [0.0] * 7
+                self.goal_angles = [0.0] * 7
+                self.cmd_angles = [0.0] * 7
+                self.reset_wizard_active = False
+                self._refresh_dynamic_chain_info()
+                self._sync_cart_from_angles(self.angles)
+                self.status_msg = "仿真臂已重设为笔直 0° 并上力"
+                return {"ok": True, "mode": "sim", "message": self.status_msg}
+
+            if not self.bus.is_open:
+                self.reset_wizard_active = False
+                self.status_msg = "真机串口未打开，请先连接串口"
+                return {"ok": False, "message": self.status_msg}
+
+            max_tq = int(self.cfg.get("max_torque", 800))
+            accel = int(self.cfg.get("default_accel", 25))
+            online_ids: List[int] = []
+            repaired_notes: List[str] = []
+            failed_notes: List[str] = []
+            hold_targets: List[Tuple[int, int, int, int]] = []
+
+            for i, scfg in enumerate(self.cfg["servos"]):
+                sid = int(scfg["id"])
+                if not self.bus.ping(sid, timeout=0.025):
+                    self.telemetry[i] = {
+                        "id": sid, "online": False, "pos_ticks": 2048, "deg": 0.0,
+                        "load_pct": 0.0, "voltage_v": 0.0, "temp_c": 0, "current_ma": 0,
+                    }
+                    self.angles[i] = 0.0
+                    self.goal_angles[i] = 0.0
+                    self.cmd_angles[i] = 0.0
+                    continue
+
+                online_ids.append(sid)
+                self._hw_miss_count[i] = 0
+                eep = self.bus.ensure_eeprom_ready(sid, max_torque=max_tq)
+                for item in eep.get("repaired", []):
+                    repaired_notes.append(f"ID {sid}: {item}")
+
+                sign = int(scfg.get("sign", 1))
+                if burn_eeprom:
+                    cal_ok = self.bus.calibrate_middle(sid)
+                    if cal_ok:
+                        scfg["offset_deg"] = 0.0
+                    tel = self.bus.read_telemetry(sid, sign=sign, offset_deg=float(scfg.get("offset_deg", 0.0)))
+                else:
+                    raw_tel = self.bus.read_telemetry(sid, sign=sign, offset_deg=0.0)
+                    if raw_tel["online"]:
+                        raw_ticks = int(raw_tel["pos_ticks"])
+                        new_off = round(((raw_ticks - 2048.0) * 360.0 / 4096.0) * sign, 2)
+                        scfg["offset_deg"] = new_off
+                        tel = self.bus.read_telemetry(sid, sign=sign, offset_deg=new_off)
+                    else:
+                        tel = raw_tel
+
+                self.telemetry[i] = tel
+                if tel["online"]:
+                    deg = float(tel["deg"])
+                    self.angles[i] = deg
+                    self.goal_angles[i] = deg
+                    self.cmd_angles[i] = deg
+                    hold_targets.append((sid, int(tel["pos_ticks"]), 350, accel))
+
+            if not online_ids:
+                self.status_msg = "未检测到任何在线舵机，请检查 12V 电源与总线排线"
+                return {"ok": False, "online_ids": [], "message": self.status_msg}
+
+            save_servo_config(self.cfg)
+            self._cfg_ver += 1
+
+            prep_repaired, prep_failed = self._prepare_and_enable_online_servos(online_ids, hold_targets)
+            repaired_notes.extend(prep_repaired)
+            failed_notes.extend(prep_failed)
+
+            self.torque_enabled = (len(failed_notes) < len(online_ids))
+            self.reset_wizard_active = False
+
+            missing = [int(s["id"]) for s in self.cfg["servos"] if int(s["id"]) not in online_ids]
+            self._connect_alerts = []
+            if missing:
+                self._connect_alerts.append(f"未检测到舵机 ID: {missing}")
+            self._connect_alerts.extend(failed_notes)
+            self._rebuild_hw_alerts()
+            self._refresh_dynamic_chain_info()
+            self._sync_cart_from_angles(clamp_joints(self.angles, self.cfg))
+
+            rep_tag = f"（已自动修复 {len(repaired_notes)} 项）" if repaired_notes else ""
+            if failed_notes:
+                self.status_msg = f"部分重设完成，但存在异常：{'；'.join(failed_notes)}"
+            else:
+                mode_tag = "已写硬件 2048 并" if burn_eeprom else "已设为默认 0° 并"
+                self.status_msg = f"扳直重设完成：J{', J'.join(str(x) for x in online_ids)} {mode_tag}原地稳固上力{rep_tag}"
+            return {
+                "ok": len(failed_notes) == 0,
+                "online_ids": online_ids,
+                "repaired": repaired_notes,
+                "failed": failed_notes,
+                "torque_enabled": self.torque_enabled,
+                "config": self.cfg,
+                "message": self.status_msg,
+            }
 
     def move_ik(self, req: IKReq) -> Dict[str, Any]:
         self.clear_vel_jog()
@@ -566,8 +1346,6 @@ class ArmController:
             min_cart_z = (-2.5 if (phys_active and self.tool == "gripper") else max(0.0, paper_z))
 
             cx, cy, cz = self.cart_target
-            cp, cr = self.cart_pitch, self.cart_roll
-
             if phys_active:
                 desk_c = self.physics.last_desk_contact
                 touching_desk = bool(desk_c.get("active", False)) or (self.tool == "gripper" and cz <= min_cart_z + 0.6)
@@ -591,35 +1369,42 @@ class ArmController:
             else:
                 self._cart_desk_push_mm = 0.0
 
-            def clamp_pose(px: float, py: float, pz: float, pp: float, pr: float):
-                return (
-                    max(-260.0, min(285.0, px)),
-                    max(-260.0, min(260.0, py)),
-                    max(min_cart_z, min(340.0, pz)),
-                    max(35.0, min(195.0, pp)),
-                    max(-150.0, min(150.0, pr)),
-                )
+            online_mask = self._active_online_mask()
+            joint_limits = [(float(s["min_deg"]), float(s["max_deg"])) for s in self.cfg.get("servos", [])[:7]]
+            facing_deg = float(self.cfg.get("control_facing_deg", 0.0))
+            max_step_deg = max(4.5, min(9.0, float(jog_speed) * 0.008))
 
-            nx, ny, nz, npitch, nroll = clamp_pose(cx + dx, cy + dy, cz + dz, cp + d_pitch, cr + d_roll)
-
-            res = solve_ik(
-                nx, ny, nz,
-                pitch_deg=npitch,
-                roll_deg=nroll,
+            res = solve_dynamic_velocity_step(
+                current_angles=self.goal_angles,
+                dx=dx, dy=dy, dz=dz,
+                d_pitch=d_pitch, d_roll=d_roll,
+                online_mask=online_mask,
                 tool=self.tool,
                 pen_protrusion_mm=pen_pro,
-                current_angles=self.goal_angles,
+                joint_limits=joint_limits if len(joint_limits) == 7 else None,
+                min_z_mm=min_cart_z,
+                max_step_deg=max_step_deg,
+                facing_deg=facing_deg,
             )
+
             if res["ok"]:
-                res["angles_deg"][6] = self.goal_angles[6]
-                self.set_joints(res["angles_deg"], speed=jog_speed, sync_cart=False)
-                self.cart_target = [nx, ny, nz]
-                self.cart_pitch = npitch
-                self.cart_roll = nroll
+                nxt = list(res["angles_deg"])
+                nxt[6] = self.goal_angles[6]
+                self.set_joints(nxt, speed=jog_speed, sync_cart=False)
+                self.cart_target = list(res["tip_xyz"])
+                fk_upd = forward_kinematics(nxt, tool=self.tool, pen_protrusion_mm=pen_pro)
+                self.cart_pitch = float(nxt[1] + nxt[2] + nxt[4]) if abs(nxt[3]) < 1.0 else float(fk_upd["pitch_deg"])
+                self.cart_roll = float(nxt[5])
+                self._refresh_dynamic_chain_info(
+                    driven=res.get("driven_joints", []),
+                    mode=res.get("singularity_mode", "dls"),
+                    note=res.get("note", ""),
+                )
             else:
-                # Smooth workspace boundary sliding: apply valid axis components independently
+                # Axis-by-axis workspace boundary sliding fallback
                 moved = False
-                best_angles = None
+                cur_q = list(self.goal_angles)
+                last_res = res
                 for sdx, sdy, sdz, sdp, sdr in (
                     (dx, 0.0, 0.0, 0.0, 0.0),
                     (0.0, dy, 0.0, 0.0, 0.0),
@@ -629,27 +1414,41 @@ class ArmController:
                 ):
                     if abs(sdx) + abs(sdy) + abs(sdz) + abs(sdp) + abs(sdr) <= 1e-4:
                         continue
-                    tx, ty, tz, tp, tr = clamp_pose(cx + sdx, cy + sdy, cz + sdz, cp + sdp, cr + sdr)
-                    sub = solve_ik(
-                        tx, ty, tz,
-                        pitch_deg=tp,
-                        roll_deg=tr,
+                    sub = solve_dynamic_velocity_step(
+                        current_angles=cur_q,
+                        dx=sdx, dy=sdy, dz=sdz,
+                        d_pitch=sdp, d_roll=sdr,
+                        online_mask=online_mask,
                         tool=self.tool,
                         pen_protrusion_mm=pen_pro,
-                        current_angles=best_angles or self.goal_angles,
+                        joint_limits=joint_limits if len(joint_limits) == 7 else None,
+                        min_z_mm=min_cart_z,
+                        max_step_deg=max_step_deg,
+                        facing_deg=facing_deg,
                     )
                     if sub["ok"]:
-                        cx, cy, cz, cp, cr = tx, ty, tz, tp, tr
-                        best_angles = sub["angles_deg"]
+                        cur_q = list(sub["angles_deg"])
+                        cur_q[6] = self.goal_angles[6]
+                        last_res = sub
                         moved = True
-                if moved and best_angles is not None:
-                    best_angles[6] = self.goal_angles[6]
-                    self.set_joints(best_angles, speed=jog_speed, sync_cart=False)
-                    self.cart_target = [cx, cy, cz]
-                    self.cart_pitch = cp
-                    self.cart_roll = cr
+                if moved:
+                    self.set_joints(cur_q, speed=jog_speed, sync_cart=False)
+                    self.cart_target = list(last_res["tip_xyz"])
+                    fk_upd = forward_kinematics(cur_q, tool=self.tool, pen_protrusion_mm=pen_pro)
+                    self.cart_pitch = float(cur_q[1] + cur_q[2] + cur_q[4]) if abs(cur_q[3]) < 1.0 else float(fk_upd["pitch_deg"])
+                    self.cart_roll = float(cur_q[5])
+                    self._refresh_dynamic_chain_info(
+                        driven=last_res.get("driven_joints", []),
+                        mode=last_res.get("singularity_mode", "dls"),
+                        note=last_res.get("note", ""),
+                    )
                 else:
                     self.limit_rumble_flag = True
+                    self._refresh_dynamic_chain_info(
+                        driven=[],
+                        mode=res.get("singularity_mode", "blocked"),
+                        note=res.get("note", res.get("reason", "")),
+                    )
 
     def stop_trajectory(self) -> None:
         self.clear_vel_jog()
@@ -778,12 +1577,12 @@ class ArmController:
                 idx = int(vj["joint_idx"])
                 dps = float(vj["joint_dps"])
                 if 0 <= idx < 7 and abs(dps) > 1e-3:
-                    nxt = list(self.goal_angles)
+                    nxt_val = float(self.goal_angles[idx])
                     if idx == 6 and dps < 0.0 and self.mode == "sim" and self._last_jaw_stop_deg is not None:
-                        nxt[6] = min(nxt[6], self.angles[6])
-                    nxt[idx] += dps * dt
+                        nxt_val = min(nxt_val, self.angles[6])
+                    nxt_val += dps * dt
                     spd = max(260, min(1400, int(abs(dps) * 5.5)))
-                    self.set_joints(nxt, speed=spd, sync_cart=True)
+                    self.set_single_joint(idx, nxt_val, speed=spd, sync_cart=True)
 
         # 1. Advance simulator + physics or sync hardware
         if self.mode == "sim":
@@ -852,81 +1651,158 @@ class ArmController:
             self._last_grip_squeeze_pct = 0.0
             self._last_desk_load_boost = [0.0] * 7
             self._cart_desk_push_mm = 0.0
-            # Interpolate cmd_angles smoothly toward goal_angles
-            if self.torque_enabled:
-                safe_speed = bool(self.cfg.get("hw_safe_speed", True))
-                if safe_speed:
-                    max_dps = max(15.0, min(45.0, float(self.cmd_speed) * 0.12))
-                    hw_spd = min(int(self.cmd_speed), 450)
-                else:
-                    max_dps = max(25.0, min(180.0, float(self.cmd_speed) * 0.28))
-                    hw_spd = min(int(self.cmd_speed), 1400)
-                max_step = max_dps * dt
-                for i in range(7):
-                    diff = self.goal_angles[i] - self.cmd_angles[i]
-                    if abs(diff) <= max_step:
-                        self.cmd_angles[i] = self.goal_angles[i]
-                    else:
-                        self.cmd_angles[i] += math.copysign(max_step, diff)
-
-                targets = []
-                accel = int(self.cfg.get("default_accel", 25))
-                for i, scfg in enumerate(self.cfg["servos"]):
-                    if self.telemetry[i]["online"]:
-                        ticks = deg_to_ticks(
-                            self.cmd_angles[i],
-                            sign=int(scfg.get("sign", 1)),
-                            offset_deg=float(scfg.get("offset_deg", 0.0)),
-                        )
-                        targets.append((int(scfg["id"]), ticks, hw_spd, accel))
+            if self._hw_lock.acquire(blocking=False):
                 try:
-                    self.bus.sync_write_goals(targets)
-                except Exception as e:
-                    self.alerts = [f"总线写入异常: {e}"]
-
-            # Poll 2 servos per tick when powered, boost to 4 (~28Hz) when limp for responsive hand-guiding sync
-            poll_count = 4 if not self.torque_enabled else 2
-            for _ in range(poll_count):
-                i = self._hw_poll_idx
-                self._hw_poll_idx = (self._hw_poll_idx + 1) % 7
-                scfg = self.cfg["servos"][i]
-                sid = int(scfg["id"])
-                sign = int(scfg.get("sign", 1))
-                off_deg = float(scfg.get("offset_deg", 0.0))
-                prev_tel = self.telemetry[i]
-                tel = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
-                if tel["online"] and int(tel["temp_c"]) >= 65:
-                    # Require two agreeing reads before acting on high temperature (filters single-read glitches)
-                    tel2 = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
-                    if tel2["online"]:
-                        agreed = abs(int(tel2["temp_c"]) - int(tel["temp_c"])) <= 3
-                        tel = tel2
-                        tel["temp_confirmed"] = agreed
-                    else:
-                        if prev_tel.get("online"):
-                            tel["temp_c"] = int(prev_tel.get("temp_c", 0))
-                        tel["temp_confirmed"] = False
-                elif tel["online"]:
-                    tel["temp_confirmed"] = True
-                self.telemetry[i] = tel
-                if tel["online"]:
-                    self.angles[i] = tel["deg"]
-
-            # Thermal & brownout protection
-            alerts = []
-            for t in self.telemetry:
-                if not t["online"]:
-                    continue
-                if t["temp_c"] >= 72 and t.get("temp_confirmed", False):
+                    # Interpolate cmd_angles smoothly toward goal_angles
                     if self.torque_enabled:
-                        self.emergency_stop()
-                    alerts.append(f"🛑 ID {t['id']} 温度 {t['temp_c']}°C 过高，已自动急停卸力！")
-                    break
-                if t["temp_c"] >= 65 and t.get("temp_confirmed", False):
-                    alerts.append(f"⚠️ ID {t['id']} 温度偏高 ({t['temp_c']}°C)，建议折叠休息")
-                if 0.0 < t["voltage_v"] < 10.5:
-                    alerts.append(f"⚠️ 供电电压偏低 ({t['voltage_v']}V)，请检查 12V 电源")
-            self.alerts = alerts
+                        safe_speed = bool(self.cfg.get("hw_safe_speed", True))
+                        if safe_speed:
+                            max_dps = max(15.0, min(45.0, float(self.cmd_speed) * 0.12))
+                            hw_spd = min(int(self.cmd_speed), 450)
+                        else:
+                            max_dps = max(25.0, min(180.0, float(self.cmd_speed) * 0.28))
+                            hw_spd = min(int(self.cmd_speed), 1400)
+                        max_step = max_dps * dt
+                        for i in range(7):
+                            diff = self.goal_angles[i] - self.cmd_angles[i]
+                            if abs(diff) <= max_step:
+                                self.cmd_angles[i] = self.goal_angles[i]
+                            else:
+                                self.cmd_angles[i] += math.copysign(max_step, diff)
+
+                        targets = []
+                        accel = int(self.cfg.get("default_accel", 25))
+                        for i, scfg in enumerate(self.cfg["servos"]):
+                            if self.telemetry[i]["online"]:
+                                ticks = deg_to_ticks(
+                                    self.cmd_angles[i],
+                                    sign=int(scfg.get("sign", 1)),
+                                    offset_deg=float(scfg.get("offset_deg", 0.0)),
+                                )
+                                targets.append((int(scfg["id"]), ticks, hw_spd, accel))
+                        try:
+                            self.bus.sync_write_goals(targets)
+                        except Exception as e:
+                            self._thermal_alerts = [f"总线写入异常: {e}"]
+
+                    # Online-first polling: only spend regular 50Hz reads on online servos;
+                    # probe offline IDs lazily (~1/s) so missing servos never block UI responsiveness.
+                    online_indices = [i for i in range(7) if self.telemetry[i].get("online")]
+                    offline_indices = [i for i in range(7) if not self.telemetry[i].get("online")]
+                    if online_indices:
+                        poll_count = min(len(online_indices), 4 if not self.torque_enabled else 2)
+                        for _ in range(poll_count):
+                            i = online_indices[self._hw_poll_idx % len(online_indices)]
+                            self._hw_poll_idx = (self._hw_poll_idx + 1) % len(online_indices)
+                            scfg = self.cfg["servos"][i]
+                            sid = int(scfg["id"])
+                            sign = int(scfg.get("sign", 1))
+                            off_deg = float(scfg.get("offset_deg", 0.0))
+                            prev_tel = self.telemetry[i]
+                            tel = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
+                            if not tel["online"]:
+                                self._hw_miss_count[i] += 1
+                                if self._hw_miss_count[i] < 3:
+                                    continue
+                                self.telemetry[i] = tel
+                                self._refresh_missing_alert()
+                                continue
+
+                            self._hw_miss_count[i] = 0
+                            if int(tel["temp_c"]) >= 65:
+                                # Require two agreeing reads before acting on high temperature (filters single-read glitches)
+                                tel2 = self.bus.read_telemetry(sid, sign=sign, offset_deg=off_deg)
+                                if tel2["online"]:
+                                    agreed = abs(int(tel2["temp_c"]) - int(tel["temp_c"])) <= 3
+                                    tel = tel2
+                                    tel["temp_confirmed"] = agreed
+                                else:
+                                    if prev_tel.get("online"):
+                                        tel["temp_c"] = int(prev_tel.get("temp_c", 0))
+                                    tel["temp_confirmed"] = False
+                            else:
+                                tel["temp_confirmed"] = True
+                            self.telemetry[i] = tel
+                            self.angles[i] = tel["deg"]
+
+                    self._hw_offline_tick += 1
+                    if offline_indices and self._hw_offline_tick >= 50:
+                        self._hw_offline_tick = 0
+                        idx = offline_indices[self._hw_offline_cursor % len(offline_indices)]
+                        self._hw_offline_cursor += 1
+                        scfg = self.cfg["servos"][idx]
+                        sid = int(scfg["id"])
+                        if self.bus.ping(sid, timeout=0.008):
+                            tel = self.bus.read_telemetry(
+                                sid,
+                                sign=int(scfg.get("sign", 1)),
+                                offset_deg=float(scfg.get("offset_deg", 0.0)),
+                            )
+                            if tel["online"]:
+                                self._hw_miss_count[idx] = 0
+                                self.telemetry[idx] = tel
+                                self.angles[idx] = tel["deg"]
+                                self.goal_angles[idx] = tel["deg"]
+                                self.cmd_angles[idx] = tel["deg"]
+                                if self.torque_enabled:
+                                    self.bus.ensure_position_mode_ready(
+                                        sid,
+                                        max_torque=int(self.cfg.get("max_torque", 800)),
+                                        enable_torque=True,
+                                    )
+                                self._refresh_missing_alert()
+
+                    # Motion stall watchdog: diagnose & surface actionable cause if an online servo stops obeying
+                    if self.torque_enabled:
+                        for i in range(7):
+                            tel = self.telemetry[i]
+                            if not tel.get("online") or abs(self.goal_angles[i] - self.angles[i]) < 3.0:
+                                self._reset_stall_watch(i)
+                                continue
+                            cur_ticks = int(tel.get("pos_ticks", 2048))
+                            if self._stall_elapsed[i] == 0.0:
+                                self._stall_start_ticks[i] = cur_ticks
+                                self._stall_elapsed[i] = dt
+                            elif abs(cur_ticks - self._stall_start_ticks[i]) >= 4:
+                                self._stall_start_ticks[i] = cur_ticks
+                                self._stall_elapsed[i] = dt
+                                self._stall_diag_msg[i] = ""
+                                self._stall_diag_done[i] = False
+                            else:
+                                self._stall_elapsed[i] += dt
+                                if self._stall_elapsed[i] >= 1.5 and not self._stall_diag_done[i]:
+                                    self._stall_diag_done[i] = True
+                                    sid = int(self.cfg["servos"][i]["id"])
+                                    diag = self.bus.read_servo_diagnostics(sid)
+                                    if diag.get("issues"):
+                                        self._stall_diag_msg[i] = (
+                                            f"⚠️ ID {sid} 未按指令转动（{'；'.join(diag['issues'])}），请点【状态→一键修复】"
+                                        )
+                                    else:
+                                        self._stall_diag_msg[i] = (
+                                            f"⚠️ ID {sid} 收到目标 {self.goal_angles[i]:.1f}° 但停在 {self.angles[i]:.1f}°（寄存器正常，请检查 12V 供电或机械卡阻）"
+                                        )
+                    else:
+                        self._reset_stall_watch()
+
+                    # Thermal & brownout protection
+                    t_alerts: List[str] = []
+                    for t in self.telemetry:
+                        if not t["online"]:
+                            continue
+                        if t["temp_c"] >= 72 and t.get("temp_confirmed", False):
+                            if self.torque_enabled:
+                                self.emergency_stop()
+                            t_alerts.append(f"🛑 ID {t['id']} 温度 {t['temp_c']}°C 过高，已自动急停卸力！")
+                            break
+                        if t["temp_c"] >= 65 and t.get("temp_confirmed", False):
+                            t_alerts.append(f"⚠️ ID {t['id']} 温度偏高 ({t['temp_c']}°C)，建议折叠休息")
+                        if 0.0 < t["voltage_v"] < 10.5:
+                            t_alerts.append(f"⚠️ 供电电压偏低 ({t['voltage_v']}V)，请检查 12V 电源")
+                    self._thermal_alerts = t_alerts
+                    self._rebuild_hw_alerts()
+                finally:
+                    self._hw_lock.release()
 
         # 2. Record permanent multi-stroke live ink when coaxial pen touches paper
         fk = self._current_fk()
@@ -977,6 +1853,10 @@ class ArmController:
                         self._dispatch_traj_step()
 
     def build_state_payload(self, full: bool = True, client_vers: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
+        if self.mode == "hardware":
+            cur_ids = detect_active_chain(self._active_online_mask())["active_ids"]
+            if cur_ids != self.dynamic_ctrl.get("active_ids"):
+                self._refresh_dynamic_chain_info()
         fk_full = self._current_fk()
         fk = fk_full if full else {
             "tip_xyz": fk_full["tip_xyz"],
@@ -1007,6 +1887,8 @@ class ArmController:
             "cart_roll": round(self.cart_roll, 2),
             "j2_torque_kgcm": estimate_j2_torque_kgcm(self.angles, payload_g=payload_g),
             "telemetry": self.telemetry,
+            "dynamic_ctrl": self.dynamic_ctrl,
+            "reset_wizard_active": self.reset_wizard_active,
             "alerts": self.alerts,
             "status_msg": self.status_msg,
             "limit_rumble": rumble,
@@ -1117,12 +1999,36 @@ def api_get_config():
 
 @app.post("/api/config")
 def api_save_config(new_cfg: Dict[str, Any]):
-    ctrl.cfg.update(new_cfg)
-    if "hw_safe_speed" in new_cfg:
-        ctrl.cfg["hw_safe_speed"] = bool(new_cfg["hw_safe_speed"])
-    save_servo_config(ctrl.cfg)
-    ctrl._cfg_ver += 1
-    return {"ok": True, "config": ctrl.cfg}
+    with ctrl._hw_lock:
+        ctrl.cfg.update(new_cfg)
+        if "hw_safe_speed" in new_cfg:
+            ctrl.cfg["hw_safe_speed"] = bool(new_cfg["hw_safe_speed"])
+        if "follow_cam_dir" in new_cfg:
+            ctrl.cfg["follow_cam_dir"] = bool(new_cfg["follow_cam_dir"])
+        if "control_facing_deg" in new_cfg:
+            ctrl.cfg["control_facing_deg"] = float(new_cfg["control_facing_deg"])
+        if "wasd_layout" in new_cfg and new_cfg["wasd_layout"] in ("vertical", "planar"):
+            ctrl.cfg["wasd_layout"] = str(new_cfg["wasd_layout"])
+        save_servo_config(ctrl.cfg)
+        if ctrl.mode == "hardware" and "servos" in new_cfg:
+            for i, scfg in enumerate(ctrl.cfg.get("servos", [])[:7]):
+                tel = ctrl.telemetry[i]
+                if tel.get("online"):
+                    deg = round(
+                        ticks_to_deg(
+                            int(tel["pos_ticks"]),
+                            sign=int(scfg.get("sign", 1)),
+                            offset_deg=float(scfg.get("offset_deg", 0.0)),
+                        ),
+                        2,
+                    )
+                    tel["deg"] = deg
+                    ctrl.angles[i] = deg
+                    ctrl.goal_angles[i] = deg
+                    ctrl.cmd_angles[i] = deg
+            ctrl._sync_cart_from_angles(clamp_joints(ctrl.angles, ctrl.cfg))
+        ctrl._cfg_ver += 1
+        return {"ok": True, "config": ctrl.cfg}
 
 
 @app.post("/api/connect")
@@ -1150,6 +2056,62 @@ def api_joints(req: JointsReq):
     if req.tool:
         ctrl.set_tool(req.tool)
     return ctrl.set_joints(req.angles, speed=req.speed)
+
+
+@app.post("/api/joint")
+def api_single_joint(req: SingleJointReq):
+    return ctrl.set_single_joint(req.index, req.angle, speed=req.speed)
+
+
+@app.get("/api/servo/diagnose")
+def api_servo_diagnose(id: Optional[int] = None):
+    return ctrl.diagnose_servos(sid=id)
+
+
+@app.post("/api/servo/repair")
+def api_servo_repair(req: ServoIdReq):
+    return ctrl.repair_servos(sid=req.id)
+
+
+@app.post("/api/servo/calibrate_middle")
+def api_servo_calibrate_middle(req: ServoIdReq):
+    if req.id is None:
+        return {"ok": False, "message": "请指定要设为 0° 的舵机 ID (1~7)"}
+    return ctrl.calibrate_middle_servo(int(req.id))
+
+
+@app.post("/api/servo/test_jog")
+def api_servo_test_jog(req: ServoTestJogReq):
+    return ctrl.test_jog_servo(req.id, delta_deg=req.delta_deg)
+
+
+@app.post("/api/servo/direction_check")
+def api_servo_direction_check(req: ServoIdReq):
+    if req.id is None:
+        return {"ok": False, "message": "请指定要检测方向的舵机 ID (1~7)"}
+    return ctrl.direction_check_servo(int(req.id))
+
+
+@app.post("/api/servo/flip_sign")
+def api_servo_flip_sign(req: ServoIdReq):
+    if req.id is None:
+        return {"ok": False, "message": "请指定要反转方向的舵机 ID (1~7)"}
+    return ctrl.flip_servo_sign(int(req.id))
+
+
+@app.post("/api/reset_pose/begin")
+def api_reset_pose_begin():
+    return ctrl.begin_straighten_reset()
+
+
+@app.post("/api/reset_pose/confirm")
+def api_reset_pose_confirm(req: ResetConfirmReq):
+    return ctrl.confirm_straighten_reset(burn_eeprom=bool(req.burn_eeprom))
+
+
+@app.post("/api/reset_pose/cancel")
+def api_reset_pose_cancel():
+    return ctrl.cancel_straighten_reset()
 
 
 @app.post("/api/ik")
@@ -1253,41 +2215,73 @@ async def websocket_endpoint(ws: WebSocket):
     }
     ctrl.ws_client_vers[ws] = dict(cur_vers)
     await ws.send_text(json.dumps(ctrl.build_state_payload(full=True), ensure_ascii=False))
+    last_notice_at = 0.0
+
+    async def send_reject_notice(message: str, level: str = "warn") -> None:
+        nonlocal last_notice_at
+        now = time.monotonic()
+        if now - last_notice_at >= 1.2:
+            last_notice_at = now
+            await ws.send_text(json.dumps({"type": "notice", "level": level, "message": message}, ensure_ascii=False))
+
     try:
         while True:
             raw = await ws.receive_text()
             msg = json.loads(raw)
             mtype = msg.get("type")
+            res: Optional[Dict[str, Any]] = None
             if mtype in ("gamepad_delta", "jog"):
-                ctrl.apply_gamepad_delta(msg)
+                if not ctrl.torque_enabled and ctrl.mode == "hardware":
+                    ctrl.status_msg = "当前处于卸力状态，请先点击顶部【上力】"
+                    await send_reject_notice(ctrl.status_msg)
+                else:
+                    ctrl.apply_gamepad_delta(msg)
             elif mtype == "jog_step":
                 ctrl.clear_vel_jog()
-                ctrl.apply_gamepad_delta(msg)
+                if not ctrl.torque_enabled and ctrl.mode == "hardware":
+                    ctrl.status_msg = "当前处于卸力状态，请先点击顶部【上力】"
+                    await send_reject_notice(ctrl.status_msg)
+                else:
+                    ctrl.apply_gamepad_delta(msg)
             elif mtype == "vel_cart":
-                ctrl.set_vel_cart(msg)
+                res = ctrl.set_vel_cart(msg)
             elif mtype == "vel_joint":
-                ctrl.set_vel_joint(msg)
+                res = ctrl.set_vel_joint(msg)
             elif mtype == "set_orientation":
-                ctrl.set_orientation(
+                res = ctrl.set_orientation(
                     float(msg.get("pitch_deg", ctrl.cart_pitch)),
                     msg.get("roll_deg", None),
                 )
             elif mtype == "drag_target":
-                ctrl.drag_target(
-                    float(msg.get("x", ctrl.cart_target[0])),
-                    float(msg.get("y", ctrl.cart_target[1])),
-                    float(msg.get("z", ctrl.cart_target[2])),
-                    speed=int(msg.get("speed", 1050)),
+                if not ctrl.torque_enabled and ctrl.mode == "hardware":
+                    ctrl.status_msg = "当前处于卸力状态，请先点击顶部【上力】"
+                    await send_reject_notice(ctrl.status_msg)
+                else:
+                    ctrl.drag_target(
+                        float(msg.get("x", ctrl.cart_target[0])),
+                        float(msg.get("y", ctrl.cart_target[1])),
+                        float(msg.get("z", ctrl.cart_target[2])),
+                        speed=int(msg.get("speed", 1050)),
+                    )
+            elif mtype == "joint":
+                ctrl.clear_vel_jog()
+                res = ctrl.set_single_joint(
+                    int(msg.get("index", -1)),
+                    float(msg.get("angle", 0.0)),
+                    speed=msg.get("speed"),
                 )
             elif mtype == "joints":
                 ctrl.clear_vel_jog()
-                ctrl.set_joints(msg.get("angles", ctrl.angles), speed=msg.get("speed"))
+                res = ctrl.set_joints(msg.get("angles", ctrl.angles), speed=msg.get("speed"))
             elif mtype == "estop":
                 ctrl.emergency_stop()
             elif mtype == "preset":
-                ctrl.apply_preset(msg.get("name", "ready"))
+                res = ctrl.apply_preset(msg.get("name", "ready"))
             elif mtype == "teach_record":
                 ctrl.teach_record(TeachRecordReq())
+
+            if res is not None and res.get("ok") is False:
+                await send_reject_notice(str(res.get("message") or "操作未执行"))
     except WebSocketDisconnect:
         ctrl.ws_clients.discard(ws)
         ctrl.ws_client_vers.pop(ws, None)
@@ -1309,7 +2303,6 @@ def main() -> None:
     print("   支持：虚拟仿真 / ST-3215 真机直连 / PS5 手柄 / 示教录放 / 自动写字")
     print("=" * 70)
     if not args.no_browser:
-        import threading
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
 
     uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
