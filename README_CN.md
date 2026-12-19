@@ -1,6 +1,6 @@
 [English](README.md) | [简体中文](README_CN.md)
 
-# Project MK-VI (V3.3) — 开源桌面级六轴机械臂
+# Project MK-VI (V3.4) — 开源桌面级六轴机械臂
 
 [![CI](https://github.com/thetrybe-bit/mk6-robot-arm/actions/workflows/ci.yml/badge.svg)](https://github.com/thetrybe-bit/mk6-robot-arm/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/thetrybe-bit/mk6-robot-arm?include_prereleases&label=CAD%20%26%20SW)](https://github.com/thetrybe-bit/mk6-robot-arm/releases)
@@ -11,23 +11,23 @@
 **一套总成本约 ¥720–¥850（~$100–$120）的开源 6 轴 + 夹爪桌面机械臂：基于纯 Python 参数化 Code-CAD（`manifold3d`）生成并自动验证零干涉，搭载 7 颗飞特 ST-3215-C018 总线舵机，自带免硬件即可运行的 WebGL2 3D 数字孪生控制台与刚体物理沙盒。**
 
 <p align="center">
-  <img src="assets/hero-render.png" alt="Project MK-VI V3.3 纯粹黑武士六轴机械臂 CAD 渲染图" width="100%">
+  <img src="assets/hero-render.png" alt="Project MK-VI V3.4 纯粹黑武士六轴机械臂 CAD 渲染图" width="100%">
 </p>
 
 <p align="center">
   <a href="https://thetrybe-bit.github.io/mk6-robot-arm/#film">
-    <img src="assets/film-poster.png" alt="Project MK-VI V3.3 — 45 秒宣传动画（点击在线观看完整有声版）" width="100%">
+    <img src="assets/film-poster.png" alt="Project MK-VI V3.4 — 45 秒宣传动画（点击在线观看完整有声版）" width="100%">
   </a>
   <br><sub><em>▶ <a href="https://thetrybe-bit.github.io/mk6-robot-arm/#film">点击在浏览器直接观看 45 秒高清有声宣传片</a> &nbsp;·&nbsp; <a href="https://github.com/thetrybe-bit/mk6-robot-arm/releases/download/v3.3.0/MK6_Film.mp4">下载 1080p 原片 (36 MB)</a></em></sub>
 </p>
 
 <p align="center">
-  <img src="assets/grasp-demo.gif" alt="MK-VI V3.3 数字孪生抓取堆叠与目标投递演示" width="100%">
+  <img src="assets/grasp-demo.gif" alt="MK-VI V3.4 数字孪生抓取堆叠与目标投递演示" width="100%">
   <br><sub><em>WebGL2 数字孪生 + 刚体物理沙盒实录：真实 STL 机械臂抓取铝块 (85g) 叠放至木块 (35g) 上方，并抓取铁块 (180g) 精准投递至目标圆环。</em></sub>
 </p>
 
 > [!NOTE]
-> **项目当前进度（`V3.3.1`）：** 全套 11 件水密 `.stl` 打印件、基于官方 ST-3215 双凸台图纸的 10 姿态与 7 舵机滑入扫掠零干涉验证（`0.0000 mm³`），以及 FastAPI + WebGL2 数字孪生控制台、刚体物理沙盒均已验证完成。目前实体 3D 打印机械臂已顺利完成总装，并在 **`v3.3.1`** 上线了真机控制台操作系统升级：动态活跃链雅可比 WASD 控制、固定默认朝向 + 平面 WASD（`W/S/A/D` + `E/Q`）、单轴 `+6°` 安全测向与零跳变反转、两步安全扳直重设向导及 ST-3215 硬件诊断/中位（`2048`）写入校准。后续将在 **`v3.4`** 补充真机实拍动作演示与视觉相机扩展——欢迎复刻并在 [Build Showcase](../../issues/new?template=build_showcase.md) 反馈实测体验！
+> **项目当前进度（`V3.4`）：** 根据实体一号机实装踩坑反馈完成三大硬核结构升级！**`v3.4`** 彻底修复了首装发现的 3 个真机问题：（1）修正全机 7 个舵机仓的顶/底 M2 孔距写反 bug（下排孔由原厂封壳螺丝 `-32.75 mm` 修正为官方顶面 `-29.00 mm`），（2）在 `03/04A/05A/06B` U 型双耳舵盘区新增 `Ø20.4 mm` 同轴内凸定位台（双边总游隙从 `0.70 mm` 收紧至 `0.20 mm`）并将 `M3_WALL_PAS` 调整为 `4.00 mm`，新增最坏偏置咬合核验（`49.60 mm³` ≈ 3.6 圈牙），（3）全面扩容 5264-3P 插头与粗总线空间（`01A` 环槽加深至 `7.0 mm` 移至 `R=29.0 mm`、`02/04A/04B/05A/06A` 尾舱均扩容至 `≥15 mm`、`04A/05A` 升级对称后置粗线舱 + 半开放按压藏线窗），并新增 3D 插头弯折包络全姿态零干涉核验（`0.0000 mm³`）。下一步将补充真机实拍动作演示与视觉相机扩展！
 
 ---
 
@@ -36,7 +36,7 @@
 - **纯代码参数化 CAD + 自动化零干涉核验：** 拒绝不可修改的黑盒建模文件。[`cad/generate_mk6_cad.py`](cad/generate_mk6_cad.py) 一键生成全部 11 件水密 STL，并自动完成 10 组极限姿态碰撞、7 颗舵机 0–65 mm 滑入扫掠、76 颗螺丝沉头避让核验（[`cad/mk6_fit_verification.json`](cad/mk6_fit_verification.json) 全项 `0.0000 mm³`）。
 - **零硬件可玩的 WebGL2 数字孪生 + 物理沙盒：** 无需购买任何舵机，克隆仓库即可直接在浏览器加载真实 STL 网格、在带实体桌面物理阻挡与库仑摩擦阻力的三维工作台上操控、体验 6 轴解析+数值逆解、在纯 NumPy 3D 刚体物理引擎中抓取/堆叠木块与铁块、支持视角跟随移动与 `2D 平面` 俯视雷达+Z轴高度/压桌条、常驻 7 轴舵机实时遥测栏、PS5 DualSense 手柄按压震动遥控、示教录放与单线矢量自动写字。
 - **真机控制 OS 与硬件安全诊断（`v3.3.1`）：** 支持自动识别当前在线舵机链路并按加权 DLS 雅可比实时分配运动（部分串联或接近限位时自动让渡负载）、固定默认朝向 + 平面 `W/S/A/D` + `E/Q` 控制、单轴缓慢 `+6°` 安全测向与零跳变方向反转、两步防呆「扳直重设」归零向导，以及 ST-3215 堵转/温度校验与硬件中位（`2048`）EEPROM 校准。
-- **高性价比免螺母结构设计（约 ¥720–¥850）：** 全机统一采用 7 颗 **飞特 ST-3215-C018**（12V 30 kg·cm 双轴总线舵机）+ 1 块 **微雪 Bus Servo Adapter (A)**，全机仅用 **`M2×6` 和 `M3×6` 两种螺丝**，底座内置 1.32 kg 钢珠配重仓，末端标配 60° **燕尾快拆**（双指机械爪 / 同轴弹簧写字头）。
+- **高性价比免螺母结构设计（约 ¥720–¥850）：** 全机统一采用 7 颗 **飞特 ST-3215-C018**（12V 30 kg·cm 双轴总线舵机）+ 1 块 **微雪 Bus Servo Adapter (A)**，全机仅用 **`M2×6` 和 `M3×6` 两种螺丝**，底座内置 1.18 kg 钢珠配重仓，末端标配 60° **燕尾快拆**（双指机械爪 / 同轴弹簧写字头）。
 - **防撞 ID 校准向导：** [`calibrate_servos.py`](software/calibration/calibrate_servos.py) 内置总线多舵机防撞拦截（防止一次改乱所有 ID）、`2048` 归零与扭矩限幅设置，并提供 `--sim` 离线演练模式。
 
 ---
@@ -50,8 +50,8 @@
 - **[交互式模块化拼装全指南（含进度打卡）](https://thetrybe-bit.github.io/mk6-robot-arm/assembly-guide.html)** —— 含 5 条防死锁铁律、自攻/过孔说明与分步检查清单
 
 <p align="center">
-  <img src="assets/console-preview.png" alt="MK-VI V3.3 WebGL2 数字孪生控制台" width="49%">
-  <img src="assets/xray-inspector.png" alt="MK-VI V3.3 3D X-Ray 结构核验图解" width="49%">
+  <img src="assets/console-preview.png" alt="MK-VI V3.4 WebGL2 数字孪生控制台" width="49%">
+  <img src="assets/xray-inspector.png" alt="MK-VI V3.4 3D X-Ray 结构核验图解" width="49%">
 </p>
 
 ---
@@ -91,17 +91,18 @@ python3 cad/generate_mk6_cad.py
 
 ---
 
-## V3.3 CAD 核验数据摘要
+## V3.4 CAD 核验数据摘要
 
-已对照官方 `ST3215.dxf` / `ST3215.step` 双凸台包络尺寸（总高 `35.00 mm`）完成全项校验：
+已对照官方 `ST3215.dxf` / `ST3215.step` 双凸台包络尺寸（总高 `35.00 mm`）及实体一号机实装反馈完成全项校验：
 
 | 核验项目 | 实测结果 | 说明 |
 | :--- | :---: | :--- |
 | **10 姿态多轴干涉校验** | `0.0000 mm³` | 待机、垂直零位、深探偏转、极限反折及 J1/J3/J5 限位全零干涉 |
-| **7 舵机 0–65 mm 滑入扫掠** | `0.0000 mm³` | 含 25T 凸出花键轴与双舵盘安装路径全通 |
-| **螺丝沉头避让校验** | `0.0000 mm³` | 32 颗 `M2×6` + 44 颗 `M3×6` 零顶壳、零碰撞 |
+| **7 舵机 0–65 mm 滑入扫掠** | `0.0000 mm³` | 底装关节（`ID_1/4/6`）已连同 **5264-3P 插头弯折包络**一起扫掠验证 |
+| **3D 插头与粗总线弯折包络** | `0.0000 mm³` | 7 颗舵机尾部 `14.5 mm` 5264-3P 插头+弯折包络在 10 姿态全零干涉 |
+| **螺丝沉头避让与最坏咬合** | `0.0000 mm³` | 32× `M2×6`（已修正 `-29.00 mm`）+ 44× `M3×6`（副盘最坏偏置咬合 `49.60 mm³`） |
 | **水密单连通流形导出** | `11 / 11 PASS` | 底座/笔头 3 件（`cad/stl/asa/`）+ 机械臂/夹爪 8 件（`cad/stl/cf/`） |
-| **底座钢珠配重容积** | `272.4 cm³`（约 `1.32 kg`） | 3 格独立扇形仓 + 3 mm 子母防漏止口底盖 |
+| **底座钢珠配重容积** | `244.3 cm³`（约 `1.18 kg`） | 3 格独立扇形仓 + 下调顶板为 `7.0 mm` 深 `R=29 mm` 环槽留足 2.4 mm 隔层 |
 | **最长总线走线跨度** | `139.2 mm / 200 mm` | 最长段 `ID_2 → ID_3`（含 +28 mm 弯曲余量）完全兼容原装 20cm 线 |
 
 ---
@@ -141,7 +142,8 @@ mk6-robot-arm/
 - [x] V3.3 官方 ST-3215 双凸台 CAD 修正、10 姿态 + 7 舵机滑入零干涉验证
 - [x] WebGL2 真实 STL 数字孪生控制台、NumPy 刚体物理沙盒与 PS5 手柄遥操
 - [x] 真机动态活跃链雅可比 WASD、安全 `+6°` 测向、两步扳直重设与 ST-3215 硬件诊断（`v3.3.1`）
-- [ ] 真机实拍动作演示、实测负载基准与摄像头视觉扩展模块（俯拍/腕部相机下国际象棋、物体识别分类与视觉引导写字）（`v3.4`）
+- [x] V3.4 实体首装三大硬伤修正：`-29.00 mm` 顶面 M2 孔位、Ø20.4 mm 双耳内凸定位台 + 副盘最坏偏置核验、`≥15 mm` 5264-3P 插头与粗线理线舱（`v3.4`）
+- [ ] 真机实拍动作演示、实测负载基准与摄像头视觉扩展模块（俯拍/腕部相机下国际象棋、物体识别分类与视觉引导写字）
 - [ ] 多轴时间同步 S 曲线加减速插补 + `SYNC READ (0x82)` 独立高频串口控制线程
 - [ ] `generate_mk6_cad.py` 一键导出 URDF / MuJoCo XML 并支持 Hugging Face LeRobot 数据集录制
 

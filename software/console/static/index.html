@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MK-VI V3.3 · 机械臂控制台</title>
+<title>MK-VI V3.4 · 机械臂控制台</title>
 <style>
   :root {
     --bg: #eceef0;
@@ -688,7 +688,7 @@
   <!-- TOP BAR -->
   <header class="header">
     <div class="h-left">
-      <div class="logo">MK-VI <span>V3.3</span></div>
+      <div class="logo">MK-VI <span>V3.4</span></div>
       <div class="sep"></div>
       <div class="status-chip"><span class="dot sim" id="modeDot"></span><span id="modeText">虚拟仿真</span></div>
       <span class="status-text" id="statusMsg">就绪</span>
@@ -929,7 +929,7 @@
               </div>
             </div>
             <div class="sec">
-              <div class="sec-head"><span data-i18n="jointCtrlTitle">单轴关节控制</span><span class="mono" style="font-weight:500;" data-i18n="jointSafeTag">V3.3 安全限位</span></div>
+              <div class="sec-head"><span data-i18n="jointCtrlTitle">单轴关节控制</span><span class="mono" style="font-weight:500;" data-i18n="jointSafeTag">V3.4 安全限位</span></div>
               <div class="joint-row" id="jrow0"><label data-i18n="j0">J1 底座</label><button class="step-sm" data-joint="0:-1">-</button><input type="range" id="s0" min="-140" max="140" step="0.5"><button class="step-sm" data-joint="0:1">+</button><span id="v0">0.0°</span><button class="btn zero-btn" id="zbtn0" data-i18n="setZeroBtn" onclick="calibrateMiddleServo(1)">设0°</button></div>
               <div class="joint-row" id="jrow1"><label data-i18n="j1">J2 大臂</label><button class="step-sm" data-joint="1:-1">-</button><input type="range" id="s1" min="-75" max="80" step="0.5"><button class="step-sm" data-joint="1:1">+</button><span id="v1">0.0°</span><button class="btn zero-btn" id="zbtn1" data-i18n="setZeroBtn" onclick="calibrateMiddleServo(2)">设0°</button></div>
               <div class="joint-row" id="jrow2"><label data-i18n="j2">J3 肘部</label><button class="step-sm" data-joint="2:-1">-</button><input type="range" id="s2" min="-92" max="100" step="0.5"><button class="step-sm" data-joint="2:1">+</button><span id="v2">0.0°</span><button class="btn zero-btn" id="zbtn2" data-i18n="setZeroBtn" onclick="calibrateMiddleServo(3)">设0°</button></div>
@@ -1026,7 +1026,7 @@
               <button class="btn" data-i18n="shpSpiral" onclick="previewPlot('shape','spiral')">螺旋</button>
             </div>
             <div class="ik-grid">
-              <div class="field"><span data-i18n="plotCX">中心 X</span><input type="number" id="plotX" value="170" step="2"></div>
+              <div class="field"><span data-i18n="plotCX">中心 X</span><input type="number" id="plotX" value="182" step="2"></div>
               <div class="field"><span data-i18n="plotCY">中心 Y</span><input type="number" id="plotY" value="0" step="2"></div>
               <div class="field"><span data-i18n="plotPZ">纸面 Z</span><input type="number" id="plotZ" value="2.0" step="0.5"></div>
               <div class="field"><span data-i18n="plotLift">抬笔高度</span><input type="number" id="plotLift" value="14" step="1"></div>
@@ -1100,7 +1100,7 @@ let uiLang = (_urlLang === 'en' || _urlLang === 'zh')
 
 const I18N = {
   zh: {
-    pageTitle: 'MK-VI V3.3 · 机械臂控制台',
+    pageTitle: 'MK-VI V3.4 · 机械臂控制台',
     simOpt: '虚拟仿真（免硬件）',
     refresh: '刷新', connect: '连接', reconnect: '重连', switchSim: '切回仿真', connecting: '连接中...',
     confirmDisconnectHw: '当前正在连接真机，确认切回虚拟仿真（并关闭真机串口）吗？',
@@ -1134,7 +1134,7 @@ const I18N = {
     oriTitle: '爪子朝向', ori180: '垂直下抓', ori135: '斜抓 45°', ori90: '水平前伸',
     gripTitle: '夹爪开合（Z / X）', gripOpen: '张开', gripClose: '闭合', gripPenMounted: '写字头已装',
     kbHint: '快捷键: W/S 上下 · A/D 左右 · E/Q 前后 · 方向键通用 · Shift 精调',
-    jointCtrlTitle: '单轴关节控制', jointSafeTag: 'V3.3 安全限位',
+    jointCtrlTitle: '单轴关节控制', jointSafeTag: 'V3.4 安全限位',
     j0: 'J1 底座', j1: 'J2 大臂', j2: 'J3 肘部', j3: 'J4 小臂', j4: 'J5 手腕', j5: 'J6 旋腕', j6: 'J7 夹爪',
     ikFold: '输入精确坐标前往 (IK)', ikX: 'X 前伸', ikY: 'Y 左右', ikZ: 'Z 高度', ikP: '倾角 °', ikR: '旋转 °', ikGo: '前往',
     physTitle: '物理仿真沙盒', physOn: '物理: 开', physOff: '物理: 关', physHw: '真机模式', physReset: '重置',
@@ -1156,7 +1156,7 @@ const I18N = {
     cadLoading: '加载 3D 实体模型...',
   },
   en: {
-    pageTitle: 'MK-VI V3.3 · 3D Robot Arm Digital Twin Console',
+    pageTitle: 'MK-VI V3.4 · 3D Robot Arm Digital Twin Console',
     simOpt: 'Virtual Sim (No HW)',
     refresh: 'Refresh', connect: 'Connect', reconnect: 'Reconnect', switchSim: 'Switch Sim', connecting: 'Connecting...',
     confirmDisconnectHw: 'Hardware is currently connected. Disconnect and switch back to Virtual Sim?',
@@ -1190,7 +1190,7 @@ const I18N = {
     oriTitle: 'Tool Orientation', ori180: 'Top-Down', ori135: '45° Tilt', ori90: 'Horiz',
     gripTitle: 'Gripper (Z / X)', gripOpen: 'Open', gripClose: 'Close', gripPenMounted: 'Pen Mounted',
     kbHint: 'Keys: W/S Up/Dn · A/D L/R · E/Q Fwd/Bk · Arrows · Shift fine',
-    jointCtrlTitle: 'Single-Joint Control', jointSafeTag: 'V3.3 Safe Limits',
+    jointCtrlTitle: 'Single-Joint Control', jointSafeTag: 'V3.4 Safe Limits',
     j0: 'J1 Base', j1: 'J2 Shldr', j2: 'J3 Elbow', j3: 'J4 Forearm', j4: 'J5 Wrist', j5: 'J6 Roll', j6: 'J7 Grip',
     ikFold: 'Go to Exact Pose (IK)', ikX: 'X Reach', ikY: 'Y Lat', ikZ: 'Z Height', ikP: 'Pitch °', ikR: 'Roll °', ikGo: 'Go',
     physTitle: 'Physics Sandbox', physOn: 'Physics: ON', physOff: 'Physics: OFF', physHw: 'HW Mode', physReset: 'Reset',
@@ -3239,9 +3239,9 @@ function buildAssemblyDrawList(ang) {
 
   const Tj1 = m4Mul(m4Trans(0, 0, 52.10), m4RotZ(th1));
   pushMesh(stlMeshes['02'], Tj1, cCF, 0.56, 0.08);
-  pushServo(m4Mul(Tj1, m4Trans(0, 0, 50.0)));
+  pushServo(m4Mul(Tj1, m4Trans(0, 0, 56.0)));
 
-  const Tj2 = m4Mul(Tj1, m4Mul(m4Trans(0, 0, 50.0), m4RotY(th2)));
+  const Tj2 = m4Mul(Tj1, m4Mul(m4Trans(0, 0, 56.0), m4RotY(th2)));
   pushMesh(stlMeshes['03'], Tj2, cCF, 0.56, 0.08);
   pushServo(m4Mul(Tj2, m4Trans(0, 0, 112.0)));
 
@@ -3251,9 +3251,9 @@ function buildAssemblyDrawList(ang) {
 
   const Tj4 = m4Mul(Tj3, m4Mul(m4Trans(0, 0, 59.60), m4RotZ(th4)));
   pushMesh(stlMeshes['04B'], Tj4, cCF, 0.56, 0.08);
-  pushServo(m4Mul(Tj4, m4Trans(0, 0, 58.0)));
+  pushServo(m4Mul(Tj4, m4Trans(0, 0, 64.0)));
 
-  const Tj5 = m4Mul(Tj4, m4Mul(m4Trans(0, 0, 58.0), m4RotY(th5)));
+  const Tj5 = m4Mul(Tj4, m4Mul(m4Trans(0, 0, 64.0), m4RotY(th5)));
   pushMesh(stlMeshes['05A'], Tj5, cCF, 0.56, 0.08);
   pushServo(m4Mul(Tj5, m4Mul(m4Trans(0, 0, 59.5 - Y_HORN), m4Mul(m4RotZ(Math.PI*0.5), m4RotX(Math.PI*0.5)))));
 
@@ -3261,11 +3261,11 @@ function buildAssemblyDrawList(ang) {
   pushMesh(stlMeshes['05B'], Tj6, cCF, 0.52, 0.10);
 
   const Ttool = m4Mul(Tj6, m4Trans(0, 0, 5.25));
-  let tipLocal = [10.0, 0.0, 92.0];
+  let tipLocal = [10.0, 0.0, 98.5];
   if (tool === 'gripper') {
     pushMesh(stlMeshes['06A'], Ttool, cCF, 0.54, 0.10);
-    pushServo(m4Mul(Ttool, m4Trans(-6.0, 0, 56.5)));
-    const Tj7 = m4Mul(Ttool, m4Mul(m4Trans(-6.0, 0, 56.5), m4RotY(th7)));
+    pushServo(m4Mul(Ttool, m4Trans(-6.0, 0, 63.0)));
+    const Tj7 = m4Mul(Ttool, m4Mul(m4Trans(-6.0, 0, 63.0), m4RotY(th7)));
     pushMesh(stlMeshes['06B'], Tj7, cCF, 0.50, 0.12);
   } else {
     pushMesh(stlMeshes['07'], Ttool, cASA, 0.56, 0.05);

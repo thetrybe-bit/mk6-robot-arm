@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Project MK-VI V3.3 · 飞特 ST-3215-C018 装机前校准向导（设 ID 1~7 / 归中 2048 / 安全扭矩 / 整机体检）
+Project MK-VI V3.4 · 飞特 ST-3215-C018 装机前校准向导（设 ID 1~7 / 归中 2048 / 安全扭矩 / 整机体检）
 支持：真实微雪串口直连，以及 --sim 模拟练习模式（无需硬件即可提前熟悉流程）
 """
 
@@ -336,7 +336,7 @@ def interactive_wizard(bus, cfg: Dict, sim_mode: bool) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="MK-VI V3.3 飞特 ST3215 校准向导")
+    parser = argparse.ArgumentParser(description="MK-VI V3.4 飞特 ST3215 校准向导")
     parser.add_argument("--port", default=None, help="串口路径 (如 /dev/cu.usbmodem...)")
     parser.add_argument("--sim", action="store_true", help="使用模拟舵机练习流程")
     parser.add_argument("--self-test", action="store_true", help="运行自动化自检")

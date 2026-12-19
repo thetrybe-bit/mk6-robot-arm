@@ -1,4 +1,4 @@
-"""Shared geometry constants, joint limits, presets, and servo calibration config for MK-VI V3.3."""
+"""Shared geometry constants, joint limits, presets, and servo calibration config for MK-VI V3.4."""
 
 import copy
 import json
@@ -8,20 +8,20 @@ from typing import Any, Dict, List, Tuple
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_CONFIG_PATH = os.path.join(APP_DIR, "servo_config.json")
 
-# Exact MK-VI V3.3 mechanical dimensions (mm) — 1:1 with generate_mk6_cad.py
+# Exact MK-VI V3.4 mechanical dimensions (mm) — 1:1 with generate_mk6_cad.py
 GEOM = {
     "Z_J1": 52.10,
-    "J2_LOCAL_Z": 50.00,
-    "D1": 102.10,            # Z_J1 + J2_LOCAL_Z
+    "J2_LOCAL_Z": 56.00,
+    "D1": 108.10,            # Z_J1 + J2_LOCAL_Z
     "L_UPPER": 112.00,
     "J4_FLANGE_Z": 59.60,    # 59.5 + 0.10
-    "L_FOREARM_B": 58.00,
-    "L_FOREARM": 117.60,     # J4_FLANGE_Z + L_FOREARM_B
+    "L_FOREARM_B": 64.00,
+    "L_FOREARM": 123.60,     # J4_FLANGE_Z + L_FOREARM_B
     "J6_FLANGE_Z": 59.60,    # 59.5 + 0.10
     "TOOL_OFFSET_Z": 5.25,
     "L_WRIST_BASE": 64.85,   # J6_FLANGE_Z + TOOL_OFFSET_Z
-    "J7_SERVO_POS": (-6.0, 0.0, 56.5),
-    "GRIPPER_TIP_LOCAL": (10.0, 0.0, 92.0),   # Relative to T_tool
+    "J7_SERVO_POS": (-6.0, 0.0, 63.0),
+    "GRIPPER_TIP_LOCAL": (10.0, 0.0, 98.5),   # Relative to T_tool
     "PEN_BODY_LEN": 52.50,                    # 07_Tool_Spring_Pen_Plotter height above T_tool
     "BASE_RADIUS": 74.00,                     # Ø148 mm base shell
 }
@@ -38,7 +38,7 @@ JOINT_NAMES: List[str] = [
 
 # Soft limits (deg): J1 ±140° matches ±145° base raceway; J4/J6 ±150° prevents internal 3P cable twisting
 JOINT_LIMITS: List[Tuple[float, float]] = [
-    (-140.0, 140.0),   # J1 (V3.3: inside 35..325 deg = ±145 deg annular raceway)
+    (-140.0, 140.0),   # J1 (V3.4: inside 35..325 deg = ±145 deg annular raceway)
     (-75.0, 80.0),     # J2
     (-92.0, 100.0),    # J3 (link contact at -95.75 / +103.75 deg -> >=3 deg margin)
     (-150.0, 150.0),   # J4
@@ -50,13 +50,13 @@ JOINT_LIMITS: List[Tuple[float, float]] = [
 PRESETS: Dict[str, Dict[str, Any]] = {
     "ready": {"label": "战斗待机", "tool": "gripper", "angles": [0.0, 15.0, 58.0, 0.0, 62.0, 0.0, -18.0]},
     "home": {"label": "机械归零", "tool": "gripper", "angles": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
-    "grab": {"label": "桌面抓取", "tool": "gripper", "angles": [0.0, 35.2, 52.3, 0.0, 92.5, 0.0, -38.0]},
+    "grab": {"label": "桌面抓取", "tool": "gripper", "angles": [0.0, 31.4, 57.8, 0.0, 90.8, 0.0, -38.0]},
     "pen_ready": {"label": "写字待机", "tool": "pen", "angles": [0.0, 20.0, 96.0, 0.0, 64.0, 0.0, 0.0]},
     "fold": {"label": "低耗折叠", "tool": "gripper", "angles": [0.0, -55.0, 98.0, 0.0, 75.0, 0.0, 0.0]},
 }
 
 DEFAULT_CONFIG: Dict[str, Any] = {
-    "version": "V3.3",
+    "version": "V3.4",
     "baudrate": 1000000,
     "default_speed": 600,
     "default_accel": 25,

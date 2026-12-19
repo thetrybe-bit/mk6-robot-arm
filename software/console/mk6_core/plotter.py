@@ -145,7 +145,7 @@ def _densify_polyline(pts: List[Tuple[float, float]], max_seg_mm: float = 3.5) -
 def generate_writing_plan(
     mode: str = "text",
     content: str = "MK-VI",
-    origin_x: float = 170.0,
+    origin_x: float = 182.0,
     origin_y: float = 0.0,
     paper_z: float = 2.0,
     lift_mm: float = 14.0,

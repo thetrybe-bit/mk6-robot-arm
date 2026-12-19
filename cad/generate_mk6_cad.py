@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Project MK-VI (Pure Black Knight Edition — V3.3 Official ST3215 Dual-Boss & Beginner-Friendly Release)
-Parametric CSG 3D CAD Generator + Multi-Pose / Fastener / Dual-Boss Servo-Sweep Verifier
+Project MK-VI (Pure Black Knight Edition — V3.4 Physical-Build Hardware & Cable Fixes)
+Parametric CSG 3D CAD Generator + Multi-Pose / Fastener / Dual-Boss / 5264-3P Plug-Sweep Verifier
 
-Exact Hardware Ground-Truth Dimensions (Verified against Official Waveshare ST3215.dxf / ST3215.step):
+Exact Hardware Ground-Truth Dimensions (Verified against Official Waveshare ST3215.dxf / ST3215.step + Prototype #1):
 1. Servo (x7): Feetech ST-3215-C018 (12V 30kg·cm Dual-Shaft Serial Bus Servo)
    - Core Body Envelope: 45.22 mm (L) x 24.72 mm (W) x 32.00 mm (Base Casing H)
    - Official Dual Case Bosses (True 35.00 mm Overall Height):
@@ -13,9 +13,9 @@ Exact Hardware Ground-Truth Dimensions (Verified against Official Waveshare ST32
    - Output Shaft Position: 10.11 mm from front nose (35.11 mm from rear cable tail)
    - Active & Passive Horn Diameter: Ø19.20 mm, 4x M3 tapped holes on Ø14.00 mm PCD (R = 7.00 mm at 0/90/180/270 deg)
    - Case M2 Tapped Holes (x8):
-     * Top Case (+Y): X = ±10.25 mm, Z = -8.30 mm & -32.75 mm (relative to shaft axis)
-     * Bottom Case (-Y): X = ±10.25 mm, Z = -8.30 mm & -29.00 mm (relative to shaft axis)
-   - Dual 5264-3P Bus Cable Sockets: Rear-bottom recessed bay (200 mm daisy-chain cables x7 included)
+     * Top Case (+Y, user mounting): X = ±10.25 mm, Z = -8.30 mm & -29.00 mm (20.5 x 20.7 mm pattern)
+     * Bottom Case (-Y): X = ±10.25 mm, Z = -8.30 mm & -32.75 mm (20.5 x 24.45 mm pattern)
+   - Dual 5264-3P Bus Cable Sockets: Rear-bottom recessed bay (modeled with 14.5 mm plug + thick cable bend envelope)
 
 2. Driver Board (x1): Waveshare Bus Servo Adapter (A) V1.1
    - PCB Size: 42.00 mm x 33.00 mm
@@ -29,10 +29,10 @@ Exact Hardware Ground-Truth Dimensions (Verified against Official Waveshare ST32
    - CM Ultra-Thin Wafer Head Black Hex M3*6 (50 pcs -> 44 pcs used with 4+2 passive clevis rule):
      * Shaft Ø3.0mm, Head up to Ø6.5mm x 1.5mm
      * Active (+Y) / Axial (Z) clamping wall 3.20mm -> 2.80mm max protrusion even when clamped flush (0.40mm clear of servo casing)
-     * Passive (-Y) clevis clamping wall 4.20mm -> 1.80mm max protrusion even when clamped flush (0.25mm clear of servo casing)
+     * Passive (-Y) clevis clamping wall 4.00mm (from Ø20.4mm inner seat pad at -18.725mm) -> 1.80mm worst-case engagement (~3.6 threads) & 2.00mm max protrusion when clamped flush (0.05mm clear of casing)
 
 4. Ballast & Accessories:
-   - 4.0mm Solid Steel Balls (~1.36 kg capacity in 3 sealed base chambers with 3.0mm stepped anti-leak rabbet lid)
+   - 4.0mm Solid Steel Balls (3 sealed base chambers with 3.0mm stepped anti-leak rabbet lid, lowered ceiling for 7.0mm deep raceway)
    - Black Ø20x2mm Self-Adhesive Silicone Pads (8 recessed seats at R=48.0mm on bottom seal lid)
    - Standard Click-Pen Compression Spring (Ø4.5x22mm) + standard gel pen barrel (Ø7.0-10.5mm) inside 07_Tool_Spring_Pen_Plotter
 """
@@ -66,12 +66,21 @@ SERVO_Y_HORN_PAS = -18.625  # Passive rear horn outer face (-2.05mm below bottom
 HORN_R = 9.60               # Ø19.20 mm horn outer diameter
 HORN_PCD_R = 7.00           # Ø14.00 mm 4-bolt M3 circle
 
-# V3.3 Print tolerances for PLA / PETG / PA6-CF / ASA on Bambu Lab P2S (Beginner-Friendly)
+# V3.4 Print tolerances for PLA / PETG / PA6-CF / ASA on Bambu Lab P2S (Beginner-Friendly)
 TOL_SLIP = 0.25             # Per-side X/Z/-Y clearance for servo body pocket
 TOL_SLIP_Y_TOP = 0.15       # Tighter +Y pad seat clearance (top boss sits inside open relief window)
-TOL_HORN_AXIAL = 0.35       # Sets clevis inner face at ±18.975 mm (total 37.95 mm vs 37.25 mm span)
-CLEVIS_Y = SERVO_Y_HORN_ACT + TOL_HORN_AXIAL  # 18.975 mm
+TOL_HORN_AXIAL = 0.35       # Sets main clevis ear inner face at ±18.975 mm (clears cradle & -18.475 boss 360°)
+TOL_HORN_PAD = 0.10         # Sets coaxial horn seat pad inner face at ±18.725 mm (0.20 mm total dual-side gap)
+CLEVIS_Y = SERVO_Y_HORN_ACT + TOL_HORN_AXIAL      # 18.975 mm
+CLEVIS_PAD_Y = SERVO_Y_HORN_ACT + TOL_HORN_PAD    # 18.725 mm
+CLEVIS_PAD_R = 10.20                              # Ø20.4 mm (< 10.90 mm horn cutout; clear of cradle walls)
 CRADLE_HALF_Y = 18.45       # Leaves 0.525 mm to CLEVIS_Y while keeping -Y rail >= 1.625 mm thick!
+
+# Virtual 5264-3P dual plug + thick 90° daisy-chain bus cable bend envelope (mm, servo-local)
+PLUG_5264_PROTRUSION = 14.5
+PLUG_5264_HALF_X = 9.5
+PLUG_5264_Y_MIN = -13.0
+PLUG_5264_Y_MAX = 4.0
 
 # CM Ultra-Thin Wafer Head Screw Specs (generous head pockets up to M2 Ø4.6x1.4 / M3 Ø6.5x1.5)
 M2_THRU_R = 1.15            # Ø2.30 mm clearance
@@ -83,8 +92,8 @@ M3_THRU_R = 1.65            # Ø3.30 mm clearance
 M3_TAP_R = 1.33             # Ø2.66 mm self-tap pilot in PA6-CF/ASA
 M3_HEAD_R = 3.55            # Ø7.10 mm counterbore for Ø6.0-6.5mm CM3 wafer head
 M3_WALL = 3.20              # 2.80mm protrusion -> 0.40mm clear of casing even at 0.00mm gap!
-M3_WALL_CLEVIS = 3.20       # 2.80mm max protrusion when clevis ear pulls 100% flush onto active horn!
-M3_WALL_PAS = 4.20          # 1.80mm max protrusion when clevis ear pulls 100% flush onto 2.05mm passive horn!
+M3_WALL_CLEVIS = 3.20       # 2.80mm max protrusion when clevis pad pulls 100% flush onto active horn!
+M3_WALL_PAS = 4.00          # 2.00mm max protrusion (0.05mm clear of casing); 1.80mm worst-case engagement!
 
 
 # ==================== CSG & Matrix Primitives ====================
@@ -201,6 +210,15 @@ def st3215_exact_solid():
     return casing + horn_act + horn_pas
 
 
+def st3215_plug_bend_solid():
+    """Virtual dual 5264-3P connector housing + thick 90° bus cable bend envelope behind servo tail."""
+    return box_xyz(
+        -PLUG_5264_HALF_X, PLUG_5264_HALF_X,
+        PLUG_5264_Y_MIN, PLUG_5264_Y_MAX,
+        SERVO_Z_REAR - PLUG_5264_PROTRUSION, SERVO_Z_REAR - 0.10
+    )
+
+
 def waveshare_pcb_solid():
     """1:1 Solid Gauge of Waveshare Bus Servo Adapter (A) V1.1 (33.0 x 42.0 mm)."""
     pcb = box_xyz(-16.5, 16.5, -21.0, 21.0, 0.0, 1.6)
@@ -230,10 +248,10 @@ def servo_stator_cutout(top_m2=True, bot_m2=False, rear_cable_tunnel=16.0, front
         # Tangent vertical U-slot on ±Y cheeks so bare servo's permanent 25T spline shaft & passive hub drop in from +Z
         cut = cut + box_xyz(-(HORN_R + 1.3), HORN_R + 1.3, SERVO_Y_CASE_BOT - 3.5, SERVO_Y_CASE_TOP + 4.5, 0.0, z_front)
         # Top Boss (+1.10 mm) open window so top-loading cradles clear the 35mm boss + drop in from +Z
-        cut = cut + box_xyz(-7.45, 7.45, SERVO_Y_CASE_TOP - 0.5, SERVO_Y_CASE_TOP + 6.0, -35.6, z_front)
+        cut = cut + box_xyz(-7.30, 7.30, SERVO_Y_CASE_TOP - 0.5, SERVO_Y_CASE_TOP + 6.0, -35.6, z_front)
     else:
         # Top Boss (+1.10 mm) through-relief window for bottom-loading housings (01A / 04A / 05A)
-        cut = cut + box_xyz(-7.50, 7.50, SERVO_Y_CASE_TOP - 0.5, SERVO_Y_CASE_TOP + 6.0, -34.6, -8.5)
+        cut = cut + box_xyz(-7.30, 7.30, SERVO_Y_CASE_TOP - 0.5, SERVO_Y_CASE_TOP + 6.0, -34.6, -8.5)
 
     if not bottom_open:
         # Bottom Boss (-1.90 mm) through-relief window for horizontal cradles (keeps -Y rail >= 1.625mm!)
@@ -241,42 +259,63 @@ def servo_stator_cutout(top_m2=True, bot_m2=False, rear_cable_tunnel=16.0, front
 
     if rear_cable_tunnel > 0:
         cut = cut + box_xyz(
-            -10.5, 10.5,
-            SERVO_Y_CASE_BOT - TOL_SLIP, 6.0,
+            -11.0, 11.0,
+            SERVO_Y_CASE_BOT - TOL_SLIP, 6.5,
             SERVO_Z_REAR - rear_cable_tunnel, -14.0
         )
 
     if top_m2:
+        # Official ST-3215 top mounting holes: 20.5 x 20.7 mm pattern (Z = -8.30 & -29.00)
         y_cb_start = SERVO_Y_CASE_TOP + M2_WALL
         for sx in (-10.25, 10.25):
-            for sz in (-8.30, -32.75):
+            for sz in (-8.30, -29.00):
                 cut = cut + cyl(20.0, M2_THRU_R, M2_THRU_R, 20).rotate([-90, 0, 0]).translate([sx, SERVO_Y_CASE_TOP - 1.0, sz])
                 cut = cut + cyl(20.0, M2_HEAD_R, M2_HEAD_R, 24).rotate([-90, 0, 0]).translate([sx, y_cb_start, sz])
 
     if bot_m2:
+        # Official ST-3215 bottom face holes: 20.5 x 24.45 mm pattern (Z = -8.30 & -32.75)
         y_cb_start = SERVO_Y_CASE_BOT - M2_WALL
         for sx in (-10.25, 10.25):
-            for sz in (-8.30, -29.00):
+            for sz in (-8.30, -32.75):
                 cut = cut + cyl(20.0, M2_THRU_R, M2_THRU_R, 20).rotate([90, 0, 0]).translate([sx, SERVO_Y_CASE_BOT + 1.0, sz])
                 cut = cut + cyl(20.0, M2_HEAD_R, M2_HEAD_R, 24).rotate([90, 0, 0]).translate([sx, y_cb_start, sz])
 
     return cut
 
 
+def clevis_horn_pads_y(active_pos_y=True, passive_neg_y=True):
+    """Coaxial Ø20.4 mm horn seat pads protruding inward from ±CLEVIS_Y to ±CLEVIS_PAD_Y with smooth lead-in chamfer."""
+    pads = []
+    lead = 0.25
+    depth = (CLEVIS_Y + 0.5) - CLEVIS_PAD_Y
+    if active_pos_y:
+        ch_in = cyl(lead, CLEVIS_PAD_R - 0.40, CLEVIS_PAD_R, 40).rotate([-90, 0, 0]).translate([0, CLEVIS_PAD_Y, 0])
+        stem = cyl(depth - lead + 0.02, CLEVIS_PAD_R, CLEVIS_PAD_R, 40).rotate([-90, 0, 0]).translate([0, CLEVIS_PAD_Y + lead - 0.02, 0])
+        pads.append(ch_in + stem)
+    if passive_neg_y:
+        ch_in = cyl(lead, CLEVIS_PAD_R - 0.40, CLEVIS_PAD_R, 40).rotate([90, 0, 0]).translate([0, -CLEVIS_PAD_Y, 0])
+        stem = cyl(depth - lead + 0.02, CLEVIS_PAD_R, CLEVIS_PAD_R, 40).rotate([90, 0, 0]).translate([0, -CLEVIS_PAD_Y - lead + 0.02, 0])
+        pads.append(ch_in + stem)
+    out = pads[0]
+    for p in pads[1:]:
+        out = out + p
+    return out
+
+
 def clevis_horn_holes_y(active_pos_y=True, passive_neg_y=True):
     cuts = []
     if active_pos_y:
-        cuts.append(cyl(25.0, 4.2, 4.2, 28).rotate([-90, 0, 0]).translate([0, CLEVIS_Y - 1.0, 0]))
-        y_cb = CLEVIS_Y + M3_WALL_CLEVIS
+        cuts.append(cyl(25.0, 4.2, 4.2, 28).rotate([-90, 0, 0]).translate([0, CLEVIS_PAD_Y - 1.0, 0]))
+        y_cb = CLEVIS_PAD_Y + M3_WALL_CLEVIS
         for hx, hz in ((HORN_PCD_R, 0), (-HORN_PCD_R, 0), (0, HORN_PCD_R), (0, -HORN_PCD_R)):
-            cuts.append(cyl(25.0, M3_THRU_R, M3_THRU_R, 20).rotate([-90, 0, 0]).translate([hx, CLEVIS_Y - 1.0, hz]))
+            cuts.append(cyl(25.0, M3_THRU_R, M3_THRU_R, 20).rotate([-90, 0, 0]).translate([hx, CLEVIS_PAD_Y - 1.0, hz]))
             cuts.append(cyl(25.0, M3_HEAD_R, M3_HEAD_R, 24).rotate([-90, 0, 0]).translate([hx, y_cb, hz]))
 
     if passive_neg_y:
-        cuts.append(cyl(25.0, 4.2, 4.2, 28).rotate([90, 0, 0]).translate([0, -CLEVIS_Y + 1.0, 0]))
-        y_cb = -CLEVIS_Y - M3_WALL_PAS
+        cuts.append(cyl(25.0, 4.2, 4.2, 28).rotate([90, 0, 0]).translate([0, -CLEVIS_PAD_Y + 1.0, 0]))
+        y_cb = -CLEVIS_PAD_Y - M3_WALL_PAS
         for hx, hz in ((HORN_PCD_R, 0), (-HORN_PCD_R, 0), (0, HORN_PCD_R), (0, -HORN_PCD_R)):
-            cuts.append(cyl(25.0, M3_THRU_R, M3_THRU_R, 20).rotate([90, 0, 0]).translate([hx, -CLEVIS_Y + 1.0, hz]))
+            cuts.append(cyl(25.0, M3_THRU_R, M3_THRU_R, 20).rotate([90, 0, 0]).translate([hx, -CLEVIS_PAD_Y + 1.0, hz]))
             cuts.append(cyl(25.0, M3_HEAD_R, M3_HEAD_R, 24).rotate([90, 0, 0]).translate([hx, y_cb, hz]))
 
     out = cuts[0]
@@ -328,10 +367,9 @@ def build_base_shell_and_lid():
     # Bottom lid recess (Z = 0 .. 3.8 mm, R = 68.25 mm)
     outer = outer - cyl(3.8, 68.25, 68.25, SEGS)
 
-    # Maximized 3-Quadrant Steel-Ball Ballast Chamber (Z = 3.8 .. 45.4 mm, R_out = 65.5 -> 61.5 mm)
-    # Keep tight structural box around ID 1 (X in [-16, +50], Y in [-17.5, +17.5]) + Rear PCB bay!
-    ballast = cyl(41.6, 65.5, 61.5, SEGS).translate([0, 0, 3.8])
-    id1_core_keep = rounded_span(-16.0, 50.0, -17.5, 17.5, 0.0, 48.0, r=4.0, ch=0.0)
+    # Maximized 3-Quadrant Steel-Ball Ballast Chamber (Z = 3.8 .. 42.0 mm, leaves 2.4mm solid floor under 7.0mm raceway)
+    ballast = cyl(38.2, 65.5, 61.8, SEGS).translate([0, 0, 3.8])
+    id1_core_keep = rounded_span(-16.0, 54.5, -17.5, 17.5, 0.0, 48.0, r=4.0, ch=0.0)
     pcb_wall_keep = box_xyz(-78.0, -16.0, -28.0, 28.0, 0.0, 48.0)
     ballast = ballast - id1_core_keep - pcb_wall_keep
 
@@ -364,24 +402,31 @@ def build_base_shell_and_lid():
     # Rear (-X) Recessed I/O Window (DC 5.5x2.1 + USB Type-C + Green Terminal, wider beginner access)
     io_recess = rounded_span(-78.0, -68.0, -24.5, 24.5, 7.5, 31.0, r=2.5, ch=0.0)
     io_ports = rounded_span(-74.0, -65.0, -20.5, 20.5, 9.5, 29.5, r=2.0, ch=0.0)
-    cable_chimney = rounded_span(-30.0, -14.5, -11.5, 11.5, 3.0, 54.0, r=3.5, ch=0.0)
+    cable_chimney = rounded_span(-35.5, -21.5, -11.5, 11.5, 3.5, 54.0, r=3.5, ch=0.0)
     outer = outer - io_recess - io_ports - cable_chimney
 
-    # Flat top at Z=51.40 (zero-support inverted print!) + Full ±145° Annular Wire Raceway Arc (35..325 deg, R=24.5±4.8mm)
+    # Flat top at Z=51.40 (zero-support inverted print!) + Deep ±145° Annular Wire Raceway (R=29.0±5.5mm, 7.0mm deep)
     race_pts = []
+    race_guards = []
     for k in range(37):
         ar = math.radians(35.0 + k * (290.0 / 36.0))
-        race_pts.append(cyl(4.6, 4.8, 4.8, 20).translate([math.cos(ar) * 24.5, math.sin(ar) * 24.5, 47.4]))
+        rx, ry = math.cos(ar) * 29.0, math.sin(ar) * 29.0
+        race_pts.append(cyl(7.6, 5.5, 5.5, 20).translate([rx, ry, 44.4]))
+        race_guards.append(cyl(9.6, 7.5, 7.5, 20).translate([rx, ry, 42.4]))
+    raceway_guard = None
     for k in range(len(race_pts) - 1):
         outer = outer - m.Manifold.batch_hull([race_pts[k], race_pts[k + 1]])
+        seg_g = m.Manifold.batch_hull([race_guards[k], race_guards[k + 1]])
+        raceway_guard = seg_g if raceway_guard is None else (raceway_guard + seg_g)
+    assert (ballast ^ raceway_guard).volume() < 1e-4, "Wire raceway is closer than 2.0 mm to ballast chamber!"
 
-    # Exact Bottom-Loading Servo ID 1 Pocket + Generous Rear Cable Plug Recess (11.9mm) + Under-Servo Wire Channel
+    # Exact Bottom-Loading Servo ID 1 Pocket + Deep Rear Cable Plug Recess (16.39mm) + Under-Servo Wire Channel
     s1_cut = apply_mat4(
         servo_stator_cutout(top_m2=True, bot_m2=False, rear_cable_tunnel=0.0, front_clear=False, bottom_open=True),
         T_SERVO_1
     )
-    s1_plug_recess = box_xyz(34.5, 47.0, -10.5, 10.5, 2.5, 30.0)
-    s1_under_wire = box_xyz(-19.0, 47.0, -10.5, 10.5, 2.5, 14.5)
+    s1_plug_recess = box_xyz(34.5, 51.5, -11.5, 11.5, 3.5, 40.5)
+    s1_under_wire = box_xyz(-20.0, 51.5, -11.5, 11.5, 3.5, 17.5)
     outer = outer - s1_cut - s1_plug_recess - s1_under_wire
 
     for a_deg in lid_bolt_angles:
@@ -392,7 +437,7 @@ def build_base_shell_and_lid():
     # ---------- Build 01B_Base_Bottom_Seal_Lid.stl ----------
     lid = cyl(3.6, 68.0, 68.0, SEGS)
     rabbet = cyl(3.0, 65.15, 65.15, SEGS).translate([0, 0, 3.6])
-    rabbet = rabbet - rounded_span(-16.4, 50.4, -17.9, 17.9, 3.0, 7.5, r=4.0, ch=0.0)
+    rabbet = rabbet - rounded_span(-16.4, 54.9, -17.9, 17.9, 3.0, 7.5, r=4.0, ch=0.0)
     rabbet = rabbet - box_xyz(-72.0, -15.6, -28.4, 28.4, 3.0, 7.5)
     for ang_deg in (55, -55):
         rabbet = rabbet - m.Manifold.cube([5.5, 140.0, 6.0], True).translate([0, 0, 5.1]).rotate([0, 0, ang_deg])
@@ -419,23 +464,23 @@ def build_base_shell_and_lid():
 
 # ==================== Part 02: J1-J2 Shoulder Turntable Yoke ====================
 
-J2_LOCAL_Z = 50.0
+J2_LOCAL_Z = 56.0
 T_SERVO_2_LOCAL = mat4_trans(0, 0, J2_LOCAL_Z)
 
 
 def build_shoulder_yoke():
     disc = chamfer_cyl(8.0, 47.0, ch=1.8, segs=SEGS)
     cradle = rounded_drum_cradle(6.0, J2_LOCAL_Z, r_drum=16.5, y_min=-CRADLE_HALF_Y, y_max=CRADLE_HALF_Y, ch=1.0)
-    buttress = rounded_span(-26.0, 26.0, -18.0, 18.0, 4.0, 18.0, r=4.0, ch=1.2)
+    buttress = rounded_span(-26.0, 26.0, -18.0, 18.0, 4.0, 22.0, r=4.0, ch=1.2)
     body = disc + cradle + buttress
 
     body = body - axial_horn_holes_z(z_inner=0.0)
-    cable_slot = rounded_span(-34.5, -16.5, -10.5, 10.5, -2.0, 22.0, r=3.5, ch=0.0)
-    under_wire = box_xyz(-30.0, 10.5, -11.0, 11.0, 5.8, 15.5)
+    cable_slot = rounded_span(-35.5, -21.5, -11.0, 11.0, -2.0, 24.0, r=3.5, ch=0.0)
+    under_wire = box_xyz(-32.0, 11.0, -11.0, 11.0, 5.2, 22.0)
     body = body - cable_slot - under_wire
 
-    s2_cut = apply_mat4(servo_stator_cutout(top_m2=True, bot_m2=False, rear_cable_tunnel=9.0, front_clear=True), T_SERVO_2_LOCAL)
-    body = (body - s2_cut) - box_xyz(-40, 40, CRADLE_HALF_Y, 35, 8.5, 80) - box_xyz(-40, 40, -35, -CRADLE_HALF_Y, 8.5, 80)
+    s2_cut = apply_mat4(servo_stator_cutout(top_m2=True, bot_m2=False, rear_cable_tunnel=15.5, front_clear=True), T_SERVO_2_LOCAL)
+    body = (body - s2_cut) - box_xyz(-40, 40, CRADLE_HALF_Y, 35, 8.5, 86) - box_xyz(-40, 40, -35, -CRADLE_HALF_Y, 8.5, 86)
     return body
 
 
@@ -457,13 +502,16 @@ def build_upper_arm():
     body = parts[0] + parts[1] + bridge_outer + upper_cradle
 
     body = body - box_xyz(-30.0, 30.0, -CLEVIS_Y, CLEVIS_Y, -22.0, 23.5)
+    body = body + clevis_horn_pads_y(active_pos_y=True, passive_neg_y=True)
     body = body - clevis_horn_holes_y(active_pos_y=True, passive_neg_y=True)
 
     cable_tunnel = rounded_span(-10.5, 10.5, -14.0, 14.0, 20.0, 82.0, r=2.5, ch=0.0)
     side_win = rounded_span(-8.5, 8.5, -28.0, 28.0, 33.0, 65.0, r=3.0, ch=0.0)
-    body = body - cable_tunnel - side_win
+    entry_arch = rounded_span(-18.0, -6.0, -9.0, 9.0, 23.5, 40.0, r=3.0, ch=0.0)
+    exit_arch = rounded_span(-18.0, -6.0, -9.5, 9.5, 60.0, 77.5, r=3.0, ch=0.0)
+    body = body - cable_tunnel - side_win - entry_arch - exit_arch
 
-    s3_cut = apply_mat4(servo_stator_cutout(top_m2=True, bot_m2=False, rear_cable_tunnel=14.0, front_clear=True), T_SERVO_3_LOCAL)
+    s3_cut = apply_mat4(servo_stator_cutout(top_m2=True, bot_m2=False, rear_cable_tunnel=17.0, front_clear=True), T_SERVO_3_LOCAL)
     body = (body - s3_cut) - box_xyz(-35, 35, CRADLE_HALF_Y, 35, 78.5, 140) - box_xyz(-35, 35, -35, -CRADLE_HALF_Y, 78.5, 140)
     return body
 
@@ -473,53 +521,52 @@ def build_upper_arm():
 J4_FLANGE_Z = 59.5  # Sets ID 4 passive horn at 59.5 - 37.25 = 22.25 mm (> 16.5mm J3 drum -> +5.75mm clearance!)
 T_SERVO_4_LOCAL = mat4_trans(0, 0, J4_FLANGE_Z - SERVO_Y_HORN_ACT) @ mat4_rot_z(90) @ mat4_rot_x(90)
 
-L_FOREARM_B = 58.0
+L_FOREARM_B = 64.0
 T_SERVO_5_LOCAL = mat4_trans(0, 0, L_FOREARM_B)
 
 
 def build_forearm_pair():
-    # --- 04A: Elbow Pitch Clevis + Bottom-Loading ID 4 Roll Servo Housing ---
+    # --- 04A: Elbow Pitch Clevis + Bottom-Loading ID 4 Roll Servo Housing + Rear 5264-3P Cable Trunk ---
     ears = []
     for ys in (-1, 1):
         y_in, y_out = ys * CLEVIS_Y, ys * (CLEVIS_Y + 6.2)
         ears.append(strut_xz_extrude_y((0, 0), (0, 31.0), 15.5, 14.0, min(y_in, y_out), max(y_in, y_out), ch=1.0))
 
-    housing_4 = rounded_span(-46.0, 15.0, -18.2, 18.2, 22.0, J4_FLANGE_Z - 0.6, r=3.4, ch=1.2)
-    fairing_4 = rounded_span(-44.0, -23.0, 12.5, 24.2, 22.0, J4_FLANGE_Z - 0.6, r=3.0, ch=1.0)
+    housing_4 = rounded_span(-53.5, 15.0, -18.2, 18.2, 22.0, J4_FLANGE_Z - 0.6, r=3.4, ch=1.2)
     bridge_4 = rounded_span(-14.0, 14.0, -25.0, 25.0, 20.2, 33.0, r=2.8, ch=1.0)
-    part_a = ears[0] + ears[1] + bridge_4 + housing_4 + fairing_4
+    part_a = ears[0] + ears[1] + bridge_4 + housing_4
 
     # Throat cleared up to Z = 20.0 mm (> 16.5 mm drum radius -> 3.5 mm clearance at ALL angles!)
     part_a = part_a - box_xyz(-30, 30, -CLEVIS_Y, CLEVIS_Y, -20.0, 20.0)
+    part_a = part_a + clevis_horn_pads_y(active_pos_y=True, passive_neg_y=True)
     part_a = part_a - clevis_horn_holes_y(active_pos_y=True, passive_neg_y=True)
 
     s4_cut = apply_mat4(
         servo_stator_cutout(top_m2=True, bot_m2=False, rear_cable_tunnel=0.0, front_clear=False, bottom_open=True),
         T_SERVO_4_LOCAL
     )
-    # Generous rear plug pocket (8.1mm clear) + lateral bridge + wide 14.5x8.5mm side cable duct!
-    plug_4 = box_xyz(-43.2, -14.0, -11.5, 11.5, 19.0, 38.0)
-    lat_bridge_4 = box_xyz(-41.0, -25.0, 9.0, 21.5, 19.0, 38.0)
-    duct_4 = box_xyz(-40.5, -26.0, 13.0, 21.5, 19.0, J4_FLANGE_Z + 2.0)
-    part_a = part_a - s4_cut - plug_4 - lat_bridge_4 - duct_4
+    # Spacious rear plug & thick-cable trunk (15.89mm behind servo, 23mm wide) + semi-open tuck-in window
+    plug_4 = box_xyz(-51.0, -14.0, -11.5, 11.5, 19.0, J4_FLANGE_Z + 1.0)
+    rear_win_4 = box_xyz(-55.0, -49.0, -6.5, 6.5, 26.0, 54.0)
+    part_a = part_a - s4_cut - plug_4 - rear_win_4
 
     # --- 04B: Rotating Forearm Barrel + ID 5 Wrist Pitch Coaxial Drum Cradle ---
     base_disc = chamfer_cyl(8.5, 21.5, ch=1.4, segs=48)
     cradle_5 = rounded_drum_cradle(18.0, L_FOREARM_B, r_drum=16.5, y_min=-CRADLE_HALF_Y, y_max=CRADLE_HALF_Y, ch=1.0)
     neck_5 = m.Manifold.batch_hull([
         chamfer_cyl(6.0, 21.2, ch=1.0, segs=48).translate([0, 0, 4.0]),
-        rounded_span(-16.5, 16.5, -CRADLE_HALF_Y, CRADLE_HALF_Y, 18.0, 24.0, r=2.8, ch=0.5)
+        rounded_span(-16.5, 16.5, -CRADLE_HALF_Y, CRADLE_HALF_Y, 18.0, 26.0, r=2.8, ch=0.5)
     ])
     part_b = base_disc + neck_5 + cradle_5
 
     part_b = part_b - axial_horn_holes_z(z_inner=0.0)
-    # Contained internal cavity (>=4.8mm solid walls around 360 deg!) + clean -X side cable entry slot
-    gallery_b = rounded_span(-11.2, 11.2, -11.2, 11.2, 4.7, 25.0, r=2.5, ch=0.0)
-    cable_notch_b = rounded_span(-23.0, -9.0, -7.5, 7.5, 5.2, 16.0, r=2.5, ch=0.0)
+    # Contained internal cavity (>=4.5mm solid walls) + wide -X side cable entry slot
+    gallery_b = rounded_span(-11.5, 11.5, -11.5, 11.5, 5.2, 31.0, r=2.5, ch=0.0)
+    cable_notch_b = rounded_span(-23.0, -9.0, -9.5, 9.5, 6.0, 26.0, r=3.0, ch=0.0)
     part_b = part_b - gallery_b - cable_notch_b
 
-    s5_cut = apply_mat4(servo_stator_cutout(top_m2=True, bot_m2=False, rear_cable_tunnel=10.0, front_clear=True), T_SERVO_5_LOCAL)
-    part_b = (part_b - s5_cut) - box_xyz(-35, 35, CRADLE_HALF_Y, 35, 24.0, 90) - box_xyz(-35, 35, -35, -CRADLE_HALF_Y, 24.0, 90)
+    s5_cut = apply_mat4(servo_stator_cutout(top_m2=True, bot_m2=False, rear_cable_tunnel=16.0, front_clear=True), T_SERVO_5_LOCAL)
+    part_b = (part_b - s5_cut) - box_xyz(-35, 35, CRADLE_HALF_Y, 35, 24.0, 96) - box_xyz(-35, 35, -35, -CRADLE_HALF_Y, 24.0, 96)
 
     return part_a, part_b
 
@@ -536,22 +583,21 @@ def build_wrist_pair():
         y_in, y_out = ys * CLEVIS_Y, ys * (CLEVIS_Y + 6.2)
         ears.append(strut_xz_extrude_y((0, 0), (0, 30.0), 14.8, 13.5, min(y_in, y_out), max(y_in, y_out), ch=1.0))
 
-    housing_6 = rounded_span(-46.0, 14.8, -18.0, 18.0, 22.0, J6_FLANGE_Z - 0.6, r=3.2, ch=1.2)
-    fairing_6 = rounded_span(-44.0, -23.0, 12.5, 24.2, 22.0, J6_FLANGE_Z - 0.6, r=3.0, ch=1.0)
+    housing_6 = rounded_span(-53.5, 14.8, -18.0, 18.0, 22.0, J6_FLANGE_Z - 0.6, r=3.2, ch=1.2)
     bridge_6 = rounded_span(-13.5, 13.5, -25.0, 25.0, 20.2, 32.0, r=2.6, ch=0.8)
-    wrist_a = ears[0] + ears[1] + bridge_6 + housing_6 + fairing_6
+    wrist_a = ears[0] + ears[1] + bridge_6 + housing_6
 
     wrist_a = wrist_a - box_xyz(-30, 30, -CLEVIS_Y, CLEVIS_Y, -20.0, 20.0)
+    wrist_a = wrist_a + clevis_horn_pads_y(active_pos_y=True, passive_neg_y=True)
     wrist_a = wrist_a - clevis_horn_holes_y(active_pos_y=True, passive_neg_y=True)
 
     s6_cut = apply_mat4(
         servo_stator_cutout(top_m2=True, bot_m2=False, rear_cable_tunnel=0.0, front_clear=False, bottom_open=True),
         T_SERVO_6_LOCAL
     )
-    plug_6 = box_xyz(-43.2, -14.0, -11.5, 11.5, 19.0, 38.0)
-    lat_bridge_6 = box_xyz(-41.0, -25.0, 9.0, 21.5, 19.0, 38.0)
-    duct_6 = box_xyz(-40.5, -26.0, 13.0, 21.5, 19.0, J6_FLANGE_Z + 2.0)
-    wrist_a = wrist_a - s6_cut - plug_6 - lat_bridge_6 - duct_6
+    plug_6 = box_xyz(-51.0, -14.0, -11.5, 11.5, 19.0, J6_FLANGE_Z + 1.0)
+    rear_win_6 = box_xyz(-55.0, -49.0, -6.5, 6.5, 26.0, 54.0)
+    wrist_a = wrist_a - s6_cut - plug_6 - rear_win_6
 
     # --- 05B: Female 60° V-Dovetail Quick-Swap Rotor (Z = 0 .. 12.4 mm, built-in +X end-stop) ---
     rotor = chamfer_cyl(12.4, 21.0, ch=1.2, segs=SEGS)
@@ -582,7 +628,7 @@ def build_male_dovetail_tongue():
 
 # ==================== Part 06A & 06B: Servo-Driven Claw Gripper (ID 7) ====================
 
-J7_SERVO_POS = (-6.0, 0.0, 56.5)
+J7_SERVO_POS = (-6.0, 0.0, 63.0)
 T_SERVO_7_LOCAL = mat4_trans(*J7_SERVO_POS)
 
 
@@ -590,21 +636,21 @@ def build_gripper_pair():
     base = build_male_dovetail_tongue()
     cradle_7 = rounded_drum_cradle(11.5, J7_SERVO_POS[2], r_drum=16.5, y_min=-CRADLE_HALF_Y, y_max=CRADLE_HALF_Y, ch=1.0).translate([J7_SERVO_POS[0], 0, 0])
 
-    stat_root = rounded_span(4.0, 21.5, -11.0, 11.0, 11.5, 52.0, r=2.4, ch=0.8)
-    stat_tip = rounded_span(14.0, 20.5, -8.5, 8.5, 50.0, 102.0, r=1.8, ch=0.8)
+    stat_root = rounded_span(4.0, 21.5, -11.0, 11.0, 11.5, 58.5, r=2.4, ch=0.8)
+    stat_tip = rounded_span(14.0, 20.5, -8.5, 8.5, 56.5, 108.5, r=1.8, ch=0.8)
     stat_arm = m.Manifold.batch_hull([
-        rounded_span(8.0, 21.5, -10.0, 10.0, 42.0, 50.0, r=2.0, ch=0.5),
-        rounded_span(14.0, 20.5, -8.5, 8.5, 52.0, 60.0, r=1.8, ch=0.5)
+        rounded_span(8.0, 21.5, -10.0, 10.0, 48.5, 56.5, r=2.0, ch=0.5),
+        rounded_span(14.0, 20.5, -8.5, 8.5, 58.5, 66.5, r=1.8, ch=0.5)
     ])
     body = base + cradle_7 + stat_root + stat_arm + stat_tip
 
-    body = body - cyl(46.0, 2.2, 2.2, 4).translate([14.0, 0.0, 54.0])
-    for sz in (60.0, 67.0, 74.0, 81.0, 88.0, 95.0):
+    body = body - cyl(46.0, 2.2, 2.2, 4).translate([14.0, 0.0, 60.5])
+    for sz in (66.5, 73.5, 80.5, 87.5, 94.5, 101.5):
         body = body - box_xyz(13.0, 15.0, -9.0, 9.0, sz - 0.6, sz + 0.6)
 
-    s7_cut = apply_mat4(servo_stator_cutout(top_m2=True, bot_m2=False, rear_cable_tunnel=8.5, front_clear=True), T_SERVO_7_LOCAL)
-    cable_win_7 = rounded_span(-26.0, -4.0, -8.5, 8.5, 13.5, 25.0, r=2.5, ch=0.0)
-    body = (body - s7_cut - cable_win_7) - box_xyz(-35, 12, CRADLE_HALF_Y, 30, 34.0, 85.0) - box_xyz(-35, 12, -30, -CRADLE_HALF_Y, 34.0, 85.0)
+    s7_cut = apply_mat4(servo_stator_cutout(top_m2=True, bot_m2=False, rear_cable_tunnel=15.0, front_clear=True), T_SERVO_7_LOCAL)
+    cable_win_7 = rounded_span(-26.0, -1.5, -10.5, 10.5, 13.0, 29.0, r=2.8, ch=0.0)
+    body = (body - s7_cut - cable_win_7) - box_xyz(-35, 12, CRADLE_HALF_Y, 30, 34.0, 92.0) - box_xyz(-35, 12, -30, -CRADLE_HALF_Y, 34.0, 92.0)
 
     # --- 06B: Moving Jaw ---
     jaw_ears = []
@@ -617,6 +663,7 @@ def build_gripper_pair():
     moving_jaw = jaw_ears[0] + jaw_ears[1] + jaw_bridge + jaw_finger
 
     moving_jaw = moving_jaw - box_xyz(-25, 25, -CLEVIS_Y, CLEVIS_Y, -20.0, 19.0)
+    moving_jaw = moving_jaw + clevis_horn_pads_y(active_pos_y=True, passive_neg_y=True)
     moving_jaw = moving_jaw - clevis_horn_holes_y(active_pos_y=True, passive_neg_y=True)
 
     moving_jaw = moving_jaw - cyl(28.0, 2.2, 2.2, 4).translate([12.5, 0.0, 20.0])
@@ -718,7 +765,7 @@ def build_servo_casing_and_horns():
 
 def main():
     print("=" * 100)
-    print("Building Project MK-VI V3.3 Production 3D CAD Suite (Official ST3215 Dual-Boss & Beginner-Friendly)")
+    print("Building Project MK-VI V3.4 Production 3D CAD Suite (M2 Fix + Clevis Seat Pads + 5264-3P Plug Trunks)")
     print("=" * 100)
 
     base_shell, base_lid, ballast_void = build_base_shell_and_lid()
@@ -730,6 +777,7 @@ def main():
     pen_head = build_spring_pen_plotter()
 
     servo_solid = st3215_exact_solid()
+    plug_bend_solid = st3215_plug_bend_solid()
     servo_casing, servo_horn_act, servo_horn_pas = build_servo_casing_and_horns()
     pcb_solid = waveshare_pcb_solid()
 
@@ -787,28 +835,30 @@ def main():
         assert hw_inter < 1e-4 and lk_inter < 1e-4, f"Pose interference detected in {pose_name}!"
         inter_report[pose_name] = {"hardware_mm3": round(hw_inter, 4), "link_mm3": round(lk_inter, 4)}
 
-    # [2] 3D Screw-Head & Passive-Tip Audit (Conservative 1.40mm M2 & 1.50mm M3 heads + Flush-Clamped Clevis Check)
-    print("\n[2] 3D Screw-Head & Flush-Clamped Tip Audit (M2*6 Ø4.6x1.4 + M3*6 Ø6.5x1.5)...")
+    # [2] 3D Screw-Head & Passive-Tip Audit (incl. Asymmetric Worst-Case Active-Flush Clamping)
+    print("\n[2] 3D Screw-Head, Flush-Clamped Tip & Worst-Case Passive Engagement Audit...")
     m2_heads_local = None
     for sx in (-10.25, 10.25):
-        for sz in (-8.30, -32.75):
+        for sz in (-8.30, -29.00):
             hd = cyl(1.40, 2.30, 2.30, 20).rotate([-90, 0, 0]).translate([sx, SERVO_Y_CASE_TOP + M2_WALL, sz])
             m2_heads_local = hd if m2_heads_local is None else (m2_heads_local + hd)
 
     m3_act_shafts_local, m3_act_heads_local = None, None
     m3_pas_shafts_local, m3_pas_heads_local = None, None
     for hx, hz in ((HORN_PCD_R, 0), (-HORN_PCD_R, 0), (0, HORN_PCD_R), (0, -HORN_PCD_R)):
-        sh_a = cyl(6.00, 1.50, 1.50, 16).rotate([-90, 0, 0]).translate([hx, CLEVIS_Y + M3_WALL_CLEVIS - 6.00, hz])
-        hd_a = cyl(1.50, 3.25, 3.25, 20).rotate([-90, 0, 0]).translate([hx, CLEVIS_Y + M3_WALL_CLEVIS, hz])
-        sh_p = cyl(6.00, 1.50, 1.50, 16).rotate([90, 0, 0]).translate([hx, -CLEVIS_Y - M3_WALL_PAS + 6.00, hz])
-        hd_p = cyl(1.50, 3.25, 3.25, 20).rotate([90, 0, 0]).translate([hx, -CLEVIS_Y - M3_WALL_PAS, hz])
+        sh_a = cyl(6.00, 1.50, 1.50, 16).rotate([-90, 0, 0]).translate([hx, CLEVIS_PAD_Y + M3_WALL_CLEVIS - 6.00, hz])
+        hd_a = cyl(1.50, 3.25, 3.25, 20).rotate([-90, 0, 0]).translate([hx, CLEVIS_PAD_Y + M3_WALL_CLEVIS, hz])
+        sh_p = cyl(6.00, 1.50, 1.50, 16).rotate([90, 0, 0]).translate([hx, -CLEVIS_PAD_Y - M3_WALL_PAS + 6.00, hz])
+        hd_p = cyl(1.50, 3.25, 3.25, 20).rotate([90, 0, 0]).translate([hx, -CLEVIS_PAD_Y - M3_WALL_PAS, hz])
         m3_act_shafts_local = sh_a if m3_act_shafts_local is None else (m3_act_shafts_local + sh_a)
         m3_act_heads_local = hd_a if m3_act_heads_local is None else (m3_act_heads_local + hd_a)
         m3_pas_shafts_local = sh_p if m3_pas_shafts_local is None else (m3_pas_shafts_local + sh_p)
         m3_pas_heads_local = hd_p if m3_pas_heads_local is None else (m3_pas_heads_local + hd_p)
 
-    m3_act_shafts_flush = m3_act_shafts_local.translate([0.0, -TOL_HORN_AXIAL, 0.0])
-    m3_pas_shafts_flush = m3_pas_shafts_local.translate([0.0, +TOL_HORN_AXIAL, 0.0])
+    m3_act_shafts_flush = m3_act_shafts_local.translate([0.0, -TOL_HORN_PAD, 0.0])
+    m3_pas_shafts_flush = m3_pas_shafts_local.translate([0.0, +TOL_HORN_PAD, 0.0])
+    # Worst-case asymmetric clamp: active pad pulled 100% flush onto active horn -> full 0.20mm gap pushed to passive side!
+    m3_pas_shafts_worst = m3_pas_shafts_local.translate([0.0, -TOL_HORN_PAD, 0.0])
 
     m3_axial_shafts_local, m3_axial_heads_local = None, None
     for hx, hy in ((HORN_PCD_R, 0), (-HORN_PCD_R, 0), (0, HORN_PCD_R), (0, -HORN_PCD_R)):
@@ -818,6 +868,7 @@ def main():
         m3_axial_heads_local = hd_z if m3_axial_heads_local is None else (m3_axial_heads_local + hd_z)
 
     max_screw_overlap = 0.0
+    min_pas_worst_eng = 1e9
     m2_mating_pairs = [
         ("servo_1", "02_yoke"), ("servo_2", "03_upper"), ("servo_3", "04A_elbow"),
         ("servo_4", "04B_forearm"), ("servo_5", "05A_wrist"), ("servo_6", "05B_rotor"),
@@ -844,6 +895,7 @@ def main():
             sh_p = apply_mat4(m3_pas_shafts_local, Tp[clevis_key])
             sh_a_flush = apply_mat4(m3_act_shafts_flush, Tp[clevis_key])
             sh_p_flush = apply_mat4(m3_pas_shafts_flush, Tp[clevis_key])
+            sh_p_worst = apply_mat4(m3_pas_shafts_worst, Tp[clevis_key])
             hd_a = apply_mat4(m3_act_heads_local, Tp[clevis_key])
             hd_p = apply_mat4(m3_pas_heads_local, Tp[clevis_key])
             ov_cas = (sh_a ^ w_cas).volume() + (sh_p ^ w_cas).volume()
@@ -854,8 +906,10 @@ def main():
             assert ov_cas < 1e-4 and ov_cas_flush < 1e-4 and ov_host < 1e-4 and ov_self < 1e-4, (
                 f"Clevis M3 overlap in {pose_name} {s_key}: cas={ov_cas}, flush={ov_cas_flush}, host={ov_host}, self={ov_self}"
             )
-            assert (sh_a ^ w_h_act).volume() > 45.0 and (sh_p ^ w_h_pas).volume() > 25.0, (
-                f"Insufficient M3 horn engagement on {s_key}!"
+            pas_worst_vol = (sh_p_worst ^ w_h_pas).volume()
+            min_pas_worst_eng = min(min_pas_worst_eng, pas_worst_vol)
+            assert (sh_a ^ w_h_act).volume() > 45.0 and pas_worst_vol >= 45.0, (
+                f"Insufficient M3 horn engagement on {s_key} (passive worst-case={pas_worst_vol:.2f} mm^3)!"
             )
         for s_key, rotor_key in axial_pairs:
             w_cas = apply_mat4(servo_casing, Tp[s_key])
@@ -872,26 +926,45 @@ def main():
                 ov_pen = (hd_z ^ apply_mat4(pen_head, Tp["06A_gripper_body"])).volume()
                 max_screw_overlap = max(max_screw_overlap, ov_tool, ov_pen)
                 assert ov_tool < 1e-4 and ov_pen < 1e-4, "05B M3 head collides with tool dovetail!"
-    print(f"    All M2*6 & M3*6 (nominal + flush-clamped across {len(test_poses)} poses) -> Max Collision: {max_screw_overlap:7.4f} mm^3 [PASS]")
+    print(f"    All M2*6 & M3*6 (nominal + flush + worst-case passive) -> Max Collision: {max_screw_overlap:7.4f} mm^3 | Min Passive Worst-Case: {min_pas_worst_eng:5.2f} mm^3 [PASS]")
 
-    # [3] Full 7-Servo Insertion-Path Sweep Audit (True 35.00mm Dual-Boss ST3215 Solid incl. Horns!)
-    print("\n[3] 7-Servo Insertion-Path Sweep Audit (20 steps, 0..65mm, True 35.00mm Dual-Boss ST3215 Solid)...")
+    # [2B] 3D 5264-3P Plug + Thick Cable Bend-Envelope Audit (10 Poses x 7 Servos)
+    print("\n[2B] 3D 5264-3P Plug + Thick Bus Cable Bend-Envelope Audit (14.5mm rear clearance)...")
+    max_plug_overlap = 0.0
+    for pose_name, pose_ang in test_poses.items():
+        Tp = compute_assembly_transforms(pose_ang)
+        all_p = None
+        for v in link_map.values():
+            w_v = apply_mat4(v, Tp[next(k for k, val in link_map.items() if val is v)])
+            all_p = w_v if all_p is None else (all_p + w_v)
+        for i in range(1, 8):
+            w_plug = apply_mat4(plug_bend_solid, Tp[f"servo_{i}"])
+            ov_p = (all_p ^ w_plug).volume()
+            max_plug_overlap = max(max_plug_overlap, ov_p)
+            if ov_p > 0.01:
+                print(f"      [WARN PLUG {pose_name}] ID_{i}: {ov_p:.3f} mm^3")
+            assert ov_p < 1e-4, f"5264-3P plug bend collision in {pose_name} ID_{i}: {ov_p:.3f} mm^3"
+    print(f"    All 7x 5264-3P plug + cable bend envelopes across {len(test_poses)} poses -> Max Collision: {max_plug_overlap:7.4f} mm^3 [PASS]")
+
+    # [3] Full 7-Servo Insertion-Path Sweep Audit (bottom-load joints include plugged-in 5264-3P bend solid!)
+    print("\n[3] 7-Servo Insertion-Path Sweep Audit (20 steps, 0..65mm; bottom-load includes 5264-3P plug)...")
+    servo_with_plug = servo_solid + plug_bend_solid
     sweep_specs = [
-        ("ID_1 -> 01A_base (bottom-load -Z)", base_shell, T_SERVO_1, -1.0),
-        ("ID_2 -> 02_yoke (top-load +Z)", yoke, T_SERVO_2_LOCAL, +1.0),
-        ("ID_3 -> 03_upper (top-load +Z)", upper, T_SERVO_3_LOCAL, +1.0),
-        ("ID_4 -> 04A_elbow (bottom-load -Z)", fore_a, T_SERVO_4_LOCAL, -1.0),
-        ("ID_5 -> 04B_forearm (top-load +Z)", fore_b, T_SERVO_5_LOCAL, +1.0),
-        ("ID_6 -> 05A_wrist (bottom-load -Z)", wrist_a, T_SERVO_6_LOCAL, -1.0),
-        ("ID_7 -> 06A_gripper_body (top-load +Z)", grip_a, T_SERVO_7_LOCAL, +1.0),
+        ("ID_1 -> 01A_base (bottom-load -Z +plug)", base_shell, T_SERVO_1, -1.0, servo_with_plug),
+        ("ID_2 -> 02_yoke (top-load +Z)", yoke, T_SERVO_2_LOCAL, +1.0, servo_solid),
+        ("ID_3 -> 03_upper (top-load +Z)", upper, T_SERVO_3_LOCAL, +1.0, servo_solid),
+        ("ID_4 -> 04A_elbow (bottom-load -Z +plug)", fore_a, T_SERVO_4_LOCAL, -1.0, servo_with_plug),
+        ("ID_5 -> 04B_forearm (top-load +Z)", fore_b, T_SERVO_5_LOCAL, +1.0, servo_solid),
+        ("ID_6 -> 05A_wrist (bottom-load -Z +plug)", wrist_a, T_SERVO_6_LOCAL, -1.0, servo_with_plug),
+        ("ID_7 -> 06A_gripper_body (top-load +Z)", grip_a, T_SERVO_7_LOCAL, +1.0, servo_solid),
     ]
     sweep_report = {}
-    for label, host_part, t_servo_local, z_dir in sweep_specs:
+    for label, host_part, t_servo_local, z_dir, s_model in sweep_specs:
         max_ov = 0.0
         for d in np.linspace(0.0, 65.0, 20):
-            s_moved = apply_mat4(servo_solid, mat4_trans(0.0, 0.0, z_dir * float(d)) @ t_servo_local)
+            s_moved = apply_mat4(s_model, mat4_trans(0.0, 0.0, z_dir * float(d)) @ t_servo_local)
             max_ov = max(max_ov, (s_moved ^ host_part).volume())
-        print(f"    {label:<42} -> Max Sweep Overlap: {max_ov:7.4f} mm^3 [PASS]")
+        print(f"    {label:<44} -> Max Sweep Overlap: {max_ov:7.4f} mm^3 [PASS]")
         assert max_ov < 1e-4, f"Servo insertion collision in {label}: {max_ov}"
         sweep_report[label] = round(max_ov, 4)
 
@@ -968,9 +1041,11 @@ def main():
         print(f"    {a:>4} -> {b:<4} | Straight: {dist:5.1f} mm | With Bend Slack: {route_est:5.1f} mm / 200.0 mm  [OK]")
 
     meta = {
-        "version": "V3.3",
+        "version": "V3.4",
         "multi_pose_interference": inter_report,
         "screw_head_max_overlap_mm3": round(max_screw_overlap, 4),
+        "passive_worst_engagement_mm3": round(min_pas_worst_eng, 2),
+        "plug_bend_max_overlap_mm3": round(max_plug_overlap, 4),
         "servo_insertion_sweeps_mm3": sweep_report,
         "stl_parts": stl_stats,
         "ballast_cm3": round(ballast_cm3, 1),

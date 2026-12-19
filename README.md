@@ -1,6 +1,6 @@
 [English](README.md) | [简体中文](README_CN.md)
 
-# Project MK-VI (V3.3) — Open-Source 6-DOF Desktop Robot Arm
+# Project MK-VI (V3.4) — Open-Source 6-DOF Desktop Robot Arm
 
 [![CI](https://github.com/thetrybe-bit/mk6-robot-arm/actions/workflows/ci.yml/badge.svg)](https://github.com/thetrybe-bit/mk6-robot-arm/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/thetrybe-bit/mk6-robot-arm?include_prereleases&label=CAD%20%26%20SW)](https://github.com/thetrybe-bit/mk6-robot-arm/releases)
@@ -11,23 +11,23 @@
 **A ~$100–$120 open-source 6-DOF + Gripper desktop robot arm built from pure Python Code-CAD (`manifold3d`), 7× Feetech ST-3215-C018 serial bus servos, and a zero-hardware WebGL2 Digital Twin + rigid-body physics sandbox.**
 
 <p align="center">
-  <img src="assets/hero-render.png" alt="Project MK-VI V3.3 Pure Black Knight 6-DOF Robot Arm CAD Render" width="100%">
+  <img src="assets/hero-render.png" alt="Project MK-VI V3.4 Pure Black Knight 6-DOF Robot Arm CAD Render" width="100%">
 </p>
 
 <p align="center">
   <a href="https://thetrybe-bit.github.io/mk6-robot-arm/#film">
-    <img src="assets/film-poster.png" alt="Project MK-VI V3.3 — 45s Launch Film (Click to Watch with Audio)" width="100%">
+    <img src="assets/film-poster.png" alt="Project MK-VI V3.4 — 45s Launch Film (Click to Watch with Audio)" width="100%">
   </a>
   <br><sub><em>▶ <a href="https://thetrybe-bit.github.io/mk6-robot-arm/#film">Watch the 45s Launch Film in Browser (with Audio)</a> &nbsp;·&nbsp; <a href="https://github.com/thetrybe-bit/mk6-robot-arm/releases/download/v3.3.0/MK6_Film.mp4">Download 1080p Master (36 MB)</a></em></sub>
 </p>
 
 <p align="center">
-  <img src="assets/grasp-demo.gif" alt="MK-VI V3.3 Digital Twin Grasp, Stack, and Target Delivery Demo" width="100%">
+  <img src="assets/grasp-demo.gif" alt="MK-VI V3.4 Digital Twin Grasp, Stack, and Target Delivery Demo" width="100%">
   <br><sub><em>Live WebGL2 Digital Twin + Rigid-Body Physics Sandbox: grasping, stacking (85g aluminum on 35g wood), and delivering (180g steel) into the target zone.</em></sub>
 </p>
 
 > [!NOTE]
-> **Project Status (`V3.3.1`):** All 11 watertight `.stl` parts, the official ST-3215 dual-boss CAD clearances (`0.0000 mm³` interference across 10 poses and 7 servo insertion sweeps), and the complete FastAPI + WebGL2 Digital Twin + physics sandbox are verified. Physical 3D-printed prototype assembly is now complete, and real ST-3215 hardware console OS upgrades are live in **`v3.3.1`** — including dynamic active-chain Jacobian WASD control, fixed default facing + planar WASD (`W/S/A/D` + `E/Q`), safe `+6°` per-servo direction self-check & zero-jump sign flip, a 2-step safe straighten-and-reset wizard, and hardware diagnostics / middle-position EEPROM calibration. Real-world motion demos and camera vision extensions are planned for **`v3.4`** — early builders and feedback are warmly welcome via [Build Showcase](../../issues/new?template=build_showcase.md)!
+> **Project Status (`V3.4`):** Upgraded from physical Prototype #1 build feedback! **`v3.4`** fixes all three real-world mechanical assembly traps found on the first physical build: (1) corrected swapped ST-3215 top M2 mounting holes (`-29.00 mm` instead of the factory-sealed `-32.75 mm` case screws across all 7 pockets), (2) added Ø20.4 mm coaxial clevis horn seat pads (`0.20 mm` total dual-side gap) + `M3_WALL_PAS = 4.00 mm` with worst-case asymmetric passive-side screw engagement verification (`49.60 mm³`, ~3.6 full M3 threads), and (3) expanded all servo tail bays (`≥15 mm`), deepened the `01A` base wire raceway (`7.0 mm` at `R=29.0 mm`), and replaced narrow side ducts on `04A/05A` with sleek symmetric rear `5264-3P` cable trunks backed by a new 3D plug bend-envelope interference audit (`0.0000 mm³`). Real-world motion demos and camera vision extensions are next!
 
 ---
 
@@ -36,7 +36,7 @@
 - **Pure Python Code-CAD + Automated Interference Audit:** No opaque proprietary CAD blobs. [`cad/generate_mk6_cad.py`](cad/generate_mk6_cad.py) procedurally builds all 11 watertight STLs and verifies 10 extreme poses, 7 servo slide-in insertion sweeps, and fastener head clearances against [`cad/mk6_fit_verification.json`](cad/mk6_fit_verification.json) (`0.0000 mm³` overlap).
 - **Zero-Hardware WebGL2 Digital Twin & Physics Sandbox:** Clone and run immediately without any servos. Includes real STL mesh rendering on a solid 3D workbench with arm-vs-desk collision blocking & Coulomb friction resistance, 6-DOF analytical + DLS inverse kinematics, a NumPy 3D rigid-body grasp/stacking sandbox, camera-relative jogging + a `2D Plane` top-down XY radar & Z-height/pressure rail, persistent 7-servo live telemetry dock, PS5 DualSense proportional haptic teleoperation, keyframe teach & replay, and a single-stroke vector pen plotter engine.
 - **Real-Hardware Console OS & Safety Diagnostics (`v3.3.1`):** Supports automatic online servo chain detection with weighted DLS Jacobian velocity routing (even when upper joints are disconnected or approaching joint limits), configurable fixed facing + planar WASD (`W/S/A/D` + `E/Q`), slow `+6°` per-servo direction self-check with zero-jump sign flip, a 2-step safe straighten-and-reset wizard, and ST-3215 stall/thermal/EEPROM middle (`2048`) calibration diagnostics.
-- **Low-Cost, Zero-Nut Hardware Stack (~$100–$120):** Uses 7× standardized **Feetech ST-3215-C018** (12V 30 kg·cm dual-shaft) servos, 1× **Waveshare Bus Servo Adapter (A)**, only **two screw sizes** (`M2×6` and `M3×6`), a 1.32 kg steel-ball weighted base, and a 60° **dovetail quick-change tool mount** (dual-jaw gripper & coaxial spring pen plotter).
+- **Low-Cost, Zero-Nut Hardware Stack (~$100–$120):** Uses 7× standardized **Feetech ST-3215-C018** (12V 30 kg·cm dual-shaft) servos, 1× **Waveshare Bus Servo Adapter (A)**, only **two screw sizes** (`M2×6` and `M3×6`), a 1.18 kg steel-ball weighted base, and a 60° **dovetail quick-change tool mount** (dual-jaw gripper & coaxial spring pen plotter).
 - **Collision-Safe Servo Calibration Wizard:** [`calibrate_servos.py`](software/calibration/calibrate_servos.py) detects bus ID collisions before writing EEPROM, homes to `2048 (0°)`, enforces safe torque limits, and includes a `--sim` dry-run mode.
 
 ---
@@ -50,8 +50,8 @@ Browse the interactive 3D verification tools directly in your browser:
 - **[Interactive Modular Assembly Guide (CN)](https://thetrybe-bit.github.io/mk6-robot-arm/assembly-guide.html)** — step-by-step build checklist with browser progress persistence
 
 <p align="center">
-  <img src="assets/console-preview.png" alt="MK-VI V3.3 WebGL2 Digital Twin Console" width="49%">
-  <img src="assets/xray-inspector.png" alt="MK-VI V3.3 3D X-Ray CAD Inspector" width="49%">
+  <img src="assets/console-preview.png" alt="MK-VI V3.4 WebGL2 Digital Twin Console" width="49%">
+  <img src="assets/xray-inspector.png" alt="MK-VI V3.4 3D X-Ray CAD Inspector" width="49%">
 </p>
 
 ---
@@ -91,17 +91,18 @@ python3 cad/generate_mk6_cad.py
 
 ---
 
-## V3.3 CAD Verification Summary
+## V3.4 CAD Verification Summary
 
-Verified against official Waveshare/Feetech `ST3215.dxf` / `ST3215.step` dual-boss envelopes (`35.00 mm` overall height):
+Verified against official Waveshare/Feetech `ST3215.dxf` / `ST3215.step` dual-boss envelopes (`35.00 mm` overall height) plus physical Prototype #1 feedback:
 
 | Check | Result | Details |
 | :--- | :---: | :--- |
 | **10-Pose Multi-Joint Interference** | `0.0000 mm³` | Ready, Zero, Deep Reach, Extreme Reverse, and J1/J3/J5 limits |
-| **7-Servo Insertion Sweeps (0–65 mm)** | `0.0000 mm³` | `ID_1`..`ID_7` slide cleanly into pockets with protruding 25T spline shafts |
-| **Fastener Head Clearance** | `0.0000 mm³` | Zero overlap across all 32× `M2×6` and 44× `M3×6` wafer-head bolts |
+| **7-Servo Insertion Sweeps (0–65 mm)** | `0.0000 mm³` | Bottom-load joints (`ID_1/4/6`) swept **with plugged-in 5264-3P cable bends** |
+| **3D 5264-3P Plug Bend Envelopes** | `0.0000 mm³` | `14.5 mm` rear plug + thick cable bend clearance across 10 poses × 7 servos |
+| **Fastener Head & Worst-Case Reach** | `0.0000 mm³` | 32× `M2×6` (fixed `-29.00 mm` holes) + 44× `M3×6` (passive worst-case: `49.60 mm³`) |
 | **Watertight Single-Component STLs** | `11 / 11 PASS` | 3× Base/Pen (`cad/stl/asa/`) + 8× Arm/Gripper (`cad/stl/cf/`) |
-| **Base Steel-Ball Ballast Capacity** | `272.4 cm³` (~`1.32 kg`) | 3 sealed outer chambers + 3 mm stepped anti-leak rabbet lid |
+| **Base Steel-Ball Ballast Capacity** | `244.3 cm³` (~`1.18 kg`) | 3 sealed outer chambers + lowered ceiling for `7.0 mm` deep `R=29 mm` raceway |
 | **Max Daisy-Chain Cable Span** | `139.2 mm / 200 mm` | Longest span (`ID_2 → ID_3`, including +28 mm bend slack) fits stock cables |
 
 ---
@@ -141,7 +142,8 @@ mk6-robot-arm/
 - [x] V3.3 dual-boss ST-3215 CAD clearances, 10-pose + 7-servo sweep zero-interference audit
 - [x] WebGL2 Digital Twin with real STL rendering, NumPy rigid-body physics sandbox, and PS5 DualSense control
 - [x] Dynamic active-chain Jacobian WASD, safe `+6°` direction check, 2-step straighten reset & ST-3215 diagnostics (`v3.3.1`)
-- [ ] Physical V3.3 demo videos, payload benchmarks & Camera/Vision module (overhead/wrist camera for chess, object sorting & vision-guided pen plotting) (`v3.4`)
+- [x] V3.4 physical-build hardware fixes: `-29.00 mm` top M2 holes, Ø20.4 mm clevis seat pads + worst-case passive screw audit, and `≥15 mm` 5264-3P plug & thick cable trunks (`v3.4`)
+- [ ] Physical V3.4 demo videos, payload benchmarks & Camera/Vision module (overhead/wrist camera for chess, object sorting & vision-guided pen plotting)
 - [ ] Time-synchronized S-curve trajectory interpolation & `SYNC READ (0x82)` dedicated serial thread
 - [ ] Auto-export URDF / MuJoCo XML from `generate_mk6_cad.py` + Hugging Face LeRobot dataset recording
 

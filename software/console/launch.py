@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-platform launcher for the Project MK-VI V3.3 3D Digital Twin Console."""
+"""Cross-platform launcher for the Project MK-VI V3.4 3D Digital Twin Console."""
 
 import argparse
 import json
@@ -36,7 +36,7 @@ def find_free_port(host: str, port_start: int, port_end: int) -> int | None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Launch MK-VI V3.3 3D Console")
+    parser = argparse.ArgumentParser(description="Launch MK-VI V3.4 3D Console")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port-start", type=int, default=8765)
     parser.add_argument("--port-end", type=int, default=8785)
@@ -44,7 +44,7 @@ def main() -> int:
     args = parser.parse_args()
 
     print("=" * 60)
-    print("🦾 Project MK-VI V3.3 · 3D Digital Twin Console")
+    print("🦾 Project MK-VI V3.4 · 3D Digital Twin Console")
     print("=" * 60)
 
     running_port = find_running_console(args.host, args.port_start, args.port_end)

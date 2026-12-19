@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Project MK-VI V3.3 · 3D 数字孪生控制台后端 (FastAPI + WebSocket)
+Project MK-VI V3.4 · 3D 数字孪生控制台后端 (FastAPI + WebSocket)
 支持：虚拟仿真 / 真机 ST-3215 双模式、6轴逆解、PS5手柄60Hz增量控、示教录放、同轴写字引擎与急停保护
 """
 
@@ -138,7 +138,7 @@ class TeachPlayReq(BaseModel):
 class PlotterReq(BaseModel):
     mode: str = "text"
     content: str = "MK-VI"
-    origin_x: float = 170.0
+    origin_x: float = 182.0
     origin_y: float = 0.0
     paper_z: Optional[float] = None
     lift_mm: Optional[float] = None
@@ -1971,7 +1971,7 @@ async def lifespan(app: FastAPI):
         ctrl.bus.close()
 
 
-app = FastAPI(title="MK-VI V3.3 Console", lifespan=lifespan)
+app = FastAPI(title="MK-VI V3.4 Console", lifespan=lifespan)
 
 
 @app.get("/")
@@ -2291,7 +2291,7 @@ async def websocket_endpoint(ws: WebSocket):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="MK-VI V3.3 3D 数字孪生控制台")
+    parser = argparse.ArgumentParser(description="MK-VI V3.4 3D 数字孪生控制台")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
@@ -2299,7 +2299,7 @@ def main() -> None:
 
     url = f"http://{args.host}:{args.port}"
     print("=" * 70)
-    print(f"🦾 MK-VI V3.3 控制台启动中 -> {url}")
+    print(f"🦾 MK-VI V3.4 控制台启动中 -> {url}")
     print("   支持：虚拟仿真 / ST-3215 真机直连 / PS5 手柄 / 示教录放 / 自动写字")
     print("=" * 70)
     if not args.no_browser:

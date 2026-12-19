@@ -59,5 +59,6 @@ jobs:
           for label, ov in report["servo_insertion_sweeps_mm3"].items():
               assert abs(ov) < 1e-6, f"Sweep overlap in {label}: {ov}"
           assert abs(report["screw_head_max_overlap_mm3"]) < 1e-6
-          print("All 11 printable STLs, preview STL, and V3.3 zero-interference report verified.")
+          assert abs(report["plug_bend_max_overlap_mm3"]) < 1e-6
+          print("All 11 printable STLs, preview STL, and V3.4 zero-interference report (incl. 5264-3P plug bends) verified.")
           EOF

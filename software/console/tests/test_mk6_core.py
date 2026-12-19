@@ -1,4 +1,4 @@
-"""Comprehensive unit tests for MK-VI V3.3 core kinematics, STS3215 protocol, and pen plotter."""
+"""Comprehensive unit tests for MK-VI V3.4 core kinematics, STS3215 protocol, and pen plotter."""
 
 import copy
 import json
@@ -137,7 +137,7 @@ class TestMK6Core(unittest.TestCase):
         tested = 0
         # 25 desk writing targets (pen, pitch=180)
         for _ in range(25):
-            x = float(rng.uniform(135.0, 205.0))
+            x = float(rng.uniform(150.0, 212.0))
             y = float(rng.uniform(-75.0, 75.0))
             z = float(rng.uniform(0.5, 16.0))
             res = solve_ik(x, y, z, pitch_deg=180.0, roll_deg=0.0, tool="pen")

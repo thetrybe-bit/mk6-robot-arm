@@ -1,4 +1,4 @@
-"""Modular 3D rigid-body physics sandbox for MK-VI V3.3 (NumPy-only, zero external dependencies)."""
+"""Modular 3D rigid-body physics sandbox for MK-VI V3.4 (NumPy-only, zero external dependencies)."""
 
 import math
 from dataclasses import dataclass, field
@@ -41,7 +41,7 @@ def _arm_desk_spheres(
         ("palm", p_palm, 18.0),
     ]
     if tool == "gripper":
-        p_fix_tip = p_tool + R_tool @ np.array([14.0, 0.0, 91.5], dtype=np.float64)
+        p_fix_tip = p_tool + R_tool @ np.array([14.0, 0.0, 98.0], dtype=np.float64)
         p_mov_tip = (T_j7 @ np.array([9.0, 0.0, 38.0, 1.0], dtype=np.float64))[:3]
         spheres.append(("fix_tip", p_fix_tip, 2.5))
         spheres.append(("mov_tip", p_mov_tip, 2.5))
@@ -218,7 +218,7 @@ class PhysicsWorld:
     BASE_COLLIDE_Z = 56.0
 
     # CAD jaw contact midpoints: fixed finger inner face in T_tool, moving jaw inner face in T_j7
-    P_FIX_LOCAL = np.array([14.0, 0.0, 89.0], dtype=np.float64)
+    P_FIX_LOCAL = np.array([14.0, 0.0, 95.5], dtype=np.float64)
     P_MOV_LOCAL = np.array([12.5, 0.0, 34.0], dtype=np.float64)
 
     def __init__(self) -> None:
@@ -775,9 +775,9 @@ class PhysicsWorld:
 
         # 3. Build arm collision spheres for nudging free blocks
         jxyz = fk["joints_xyz"]
-        p_fix_tip = p_tool + R_tool @ np.array([17.5, 0.0, 92.0], dtype=np.float64)
+        p_fix_tip = p_tool + R_tool @ np.array([17.5, 0.0, 98.5], dtype=np.float64)
         p_mov_tip = (T_j7 @ np.array([9.0, 0.0, 40.0, 1.0], dtype=np.float64))[:3]
-        p_palm = p_tool + R_tool @ np.array([-4.0, 0.0, 46.0], dtype=np.float64)
+        p_palm = p_tool + R_tool @ np.array([-4.0, 0.0, 52.5], dtype=np.float64)
         p_j5 = np.array(jxyz["j5"], dtype=np.float64)
         p_j3 = np.array(jxyz["j3"], dtype=np.float64)
         cur_pts = [p_palm, p_fix_tip, p_mov_tip, p_j5, p_j3]

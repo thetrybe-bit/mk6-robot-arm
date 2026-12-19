@@ -1,4 +1,4 @@
-# Assembly Guide — Project MK-VI V3.3
+# Assembly Guide — Project MK-VI V3.4
 
 > **Interactive Docs (GitHub Pages):** [X-Ray CAD Inspector](https://thetrybe-bit.github.io/mk6-robot-arm/xray-inspector.html) · [Interactive Assembly Guide (CN)](https://thetrybe-bit.github.io/mk6-robot-arm/assembly-guide.html)  
 > **中文纯文字版：** [ASSEMBLY_CN.md](./ASSEMBLY_CN.md)
@@ -42,8 +42,8 @@
 - **Module A (`01A` Base + PCB + `ID 1`):** Plug Cable 1 into PCB; mount PCB upside-down (`4× M2×6`, ports aligned to `-X` rear window). Plug Cables 1 & 2 into `ID 1`, push `ID 1` up from underneath (active horn `+Z`, cable bay toward `+X`), fasten `4× M2×6` from the top pocket, and route Cable 2 through the `35°–325°` top raceway.
 - **Module B (`02` Shoulder + `ID 2`):** Feed Cable 2 through `02`, seat empty `02` onto `ID 1` horn and fasten `4× M3×6` from above. Plug Cable 2 into `ID 2`, slide `ID 2` (active horn `+Y`) into the U-slot, fasten `4× M2×6` on `+Y`.
 - **Module C (`03` Upper Arm + `ID 3`):** Slide `ID 3` (active horn `+Y`) into top U-slot, fasten `4× M2×6`, and thread Cable 3 down the hollow arm spine.
-- **Module D (`04A` Elbow + `ID 4` + `04B` Forearm + `ID 5`):** Plug Cables 4 & 5 into `ID 4` (Cable 5 exits through the `14.5×8.5 mm` side conduit), push `ID 4` up into `04A`, fasten `4× M2×6`. Feed Cable 5 into empty `04B`, fasten `04B` onto `ID 4` horn with `4× M3×6` from top pocket, then plug Cable 5 into `ID 5`, slide `ID 5` (`+Y`) in, and fasten `4× M2×6`.
-- **Module E (`05A` Wrist + `ID 6` + `05B` Dovetail):** Plug Cables 6 & 7 into `ID 6` (Cable 7 through `05A` side conduit), insert `ID 6`, fasten `4× M2×6`. Mount `05B` onto `ID 6` (`4× M3×6`), start 1× `M3×6` set screw in the flat side pocket.
+- **Module D (`04A` Elbow + `ID 4` + `04B` Forearm + `ID 5`):** Plug Cables 4 & 5 into `ID 4` (Cable 5 exits through the `04A` symmetric rear cable trunk and semi-open tuck-in window), push `ID 4` up into `04A`, fasten `4× M2×6`. Feed Cable 5 into empty `04B`, fasten `04B` onto `ID 4` horn with `4× M3×6` from top pocket, then plug Cable 5 into `ID 5`, slide `ID 5` (`+Y`) in, and fasten `4× M2×6`.
+- **Module E (`05A` Wrist + `ID 6` + `05B` Dovetail):** Plug Cables 6 & 7 into `ID 6` (Cable 7 through `05A` rear cable trunk), insert `ID 6`, fasten `4× M2×6`. Mount `05B` onto `ID 6` (`4× M3×6`), start 1× `M3×6` set screw in the flat side pocket.
 - **Module F (Tools):**
   - *Gripper (`06A` + `06B` + `ID 7`):* Slide `ID 7` (`+Y`) into `06A`, fasten `4× M2×6`; mount `06B` jaw across `ID 7` horns (`2+2` diagonal `M3×6`).
   - *Spring Pen Plotter (`07`):* Insert click-pen spring (`Ø4.5×22 mm`), insert full gel pen barrel (`Ø7.0–10.5 mm`, ~28 mm protrusion), snug `1× M3×6` side lock screw.
@@ -56,7 +56,7 @@
 
 ### Stage 3 & 4 · Power Test First, Ballast & Seal Last
 1. **Unsealed power test:** Connect 12V 6A + USB-C. Run `python3 software/calibration/calibrate_servos.py` → `[3]` (verify IDs 1–7 online) and `[6]` (±15° jog check). Then launch `python3 software/console/launch.py`, connect serial port, and verify live telemetry & limp hand-guiding sync.
-2. **Fill ballast & seal (POWER OFF!):** Unplug 12V and USB-C. Tape over the central `ID 1` and PCB cavities, pour ~1.32 kg of `4.0 mm` steel balls into the 3 outer chambers (leave 3 mm rabbet margin), remove tape, snap in `01B`, fasten `8× M3×6`, and stick the 8 silicone feet (`Ø20×2 mm`) into the `R=48.0 mm` recesses.
+2. **Fill ballast & seal (POWER OFF!):** Unplug 12V and USB-C. Tape over the central `ID 1` and PCB cavities, pour ~1.18 kg of `4.0 mm` steel balls into the 3 outer chambers (leave 3 mm rabbet margin), remove tape, snap in `01B`, fasten `8× M3×6`, and stick the 8 silicone feet (`Ø20×2 mm`) into the `R=48.0 mm` recesses.
 
 ---
 

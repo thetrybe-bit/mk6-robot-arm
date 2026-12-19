@@ -6,7 +6,7 @@ labels: showcase
 ---
 
 **Build Configuration**
-- MK-VI Version: V3.3
+- MK-VI Version: V3.4
 - Printer & Filament (e.g., Bambu P2S, PETG-CF + ASA):
 - Servos & Driver Board:
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Project MK-VI V3.3 · 3D 结构干涉核验 · 轴位/螺丝/走线全透视图解</title>
+<title>Project MK-VI V3.4 · 3D 结构干涉核验 · 轴位/螺丝/走线全透视图解</title>
 <style>
   :root {
     --bg: #090c10;
@@ -122,8 +122,8 @@
 
 <div class="topbar">
   <div class="brand">
-    <strong style="font-size:16px;">🦾 Project MK-VI · V3.3 正式生产版 CAD 核验报告</strong>
-    <span class="badge-pass">✓ 10姿态干涉 = 0.0000 mm³ · 双凸台包络 · 7舵机装配扫掠全通 · 11件全封闭单连通流形</span>
+    <strong style="font-size:16px;">🦾 Project MK-VI · V3.4 正式生产版 CAD 核验报告</strong>
+    <span class="badge-pass">✓ 10姿态干涉 = 0.0000 mm³ · 5264-3P插头包络 = 0.0000 mm³ · M2孔位修正 · 11件全封闭单连通流形</span>
   </div>
   <div class="nav-links">
     <a href="./index.html">← 文档首页</a>
@@ -146,7 +146,7 @@
             <div><span class="dot" style="background:#ff7b54"></span><strong>橙红流光</strong>：7 根原装 <code>20cm</code> 3P 串联总线走线路径</div>
           </div>
           <div class="legend-box" style="text-align:right">
-            <div style="color:var(--green);font-weight:700">配重钢珠实测容积：285.0 cm³ (≈ 1.38 kg)</div>
+            <div style="color:var(--green);font-weight:700">配重钢珠实测容积：244.3 cm³ (≈ 1.18 kg)</div>
             <div style="color:var(--muted)">🖱️ 左键拖拽旋转 · 滚轮缩放 · 点击右侧轴卡高亮</div>
           </div>
         </div>
@@ -184,19 +184,19 @@
       </div>
 
       <div class="detail-card" style="margin-bottom:0; border-color:#264634; background:rgba(46,160,67,0.07);">
-        <h3 style="color:var(--green);">✅ V3.3 装配、紧固件与可打印性全项核验结论</h3>
+        <h3 style="color:var(--green);">✅ V3.4 实体首装三大硬伤修正 & 全项核验结论</h3>
         <ul class="kv-list" style="font-size:12.5px;">
-          <li><strong>7 舵机可装配路径核验</strong>：<code>01A/04A/05A</code> 改为底部直装封闭装甲，<code>02/03/04B/06A</code> 升级切向 U 型开口槽（兼容永久凸出的 25T 花键轴与双舵盘直接滑入），全系 <code>0–65 mm</code> 滑入扫掠重叠 = <code>0.0000 mm³</code>。</li>
-          <li><strong>70 颗螺丝零顶死核验</strong>：<code>M2*6</code> 锁紧壁厚调为 <code>2.00 mm</code>（沉头齐平于 <code>18.35 mm</code>，与双耳留 <code>0.475 mm</code> 间隙，与轴向盘留 <code>0.35 mm</code>）；<code>M3*6</code> 主动侧壁厚 <code>2.85 mm</code>，副舵盘侧加厚至 <code>3.95 mm</code>（留 <code>0.175 mm</code> 不顶壳）；<code>05B</code> 锁紧顶丝增设侧平铣槽。</li>
-          <li><strong>底面纯平 & 笔头同轴修正</strong>：<code>02 / 04B / 05B</code> 底面统一为纯平 <code>Z = 0.00 mm</code>；<code>07</code> 写字笔头改为同轴贯通孔 + <code>M3*6</code> 真实螺孔锁紧（已彻底移除 08 号照明灯舱）。</li>
-          <li><strong>走线与接口余量核验</strong>：最长一段（ID2→ID3）仅 <code>139.2 mm &lt; 200 mm</code>；底座 Type-C 窗上方留足 <code>4.5 mm</code>，顶面增设 <code>75°–285°</code> 环形避线槽，<code>04A/05A</code> 侧管出口移至 <code>R=25.8 mm</code> 避开旋转盘。</li>
+          <li><strong>修正 ①：ST-3215 顶面 M2 孔位对齐（-29.00 mm）</strong>：修复 V3.3 顶/底孔距写反的问题，全机 7 个舵机仓 <code>top_m2</code> 下排孔由 <code>-32.75 mm</code>（原厂封壳螺丝）修正为官方顶面 <code>-29.00 mm</code>（<code>20.5×20.7 mm</code>）。</li>
+          <li><strong>修正 ②：U 型双耳内凸定位台 + 副舵盘可达性</strong>：<code>03/04A/05A/06B</code> 内壁大面维持 <code>±18.975 mm</code> 零刮擦，舵盘区新增 <code>Ø20.4 mm</code> 同轴定位台至 <code>±18.725 mm</code>（总游隙仅 <code>0.20 mm</code>）并将 <code>M3_WALL_PAS</code> 调为 <code>4.00 mm</code>，最坏偏置咬合量 <code>49.60 mm³</code>（约 3.6 圈牙）。</li>
+          <li><strong>修正 ③：5264-3P 插头 + 粗线走线槽全系扩容</strong>：底座 <code>01A</code> 环槽移至 <code>R=29.0 mm</code> 并加深至 <code>7.0 mm</code>；<code>02/04A/04B/05A/06A</code> 尾舱均扩容至 <code>≥15 mm</code>；<code>04A/05A</code> 改为对称后置粗线舱（<code>X=-53.5 mm</code>）+ 半开放按压藏线窗，3D 插头包络 10 姿态干涉 = <code>0.0000 mm³</code>。</li>
+          <li><strong>7 舵机可装配扫掠核验</strong>：<code>01A/04A/05A</code> 底部直装扫掠连同 <code>5264-3P</code> 插头包络一起验证，全系 <code>0–65 mm</code> 扫掠重叠 = <code>0.0000 mm³</code>。</li>
         </ul>
       </div>
     </div>
   </div>
 
   <!-- Table 1: Complete 11 Printable Parts & Bambu Lab P2S Material Split -->
-  <div class="section-title">🖨️ V3.3 可打印 STL 清单与分盘方案（共 11 件，约耗材 700–750g）</div>
+  <div class="section-title">🖨️ V3.4 可打印 STL 清单与分盘方案（共 11 件，约耗材 730–780g）</div>
   <div class="card" style="padding:0; overflow-x:auto;">
     <table>
       <thead>
@@ -212,77 +212,77 @@
         <tr>
           <td><code>01A_Base_Weighted_Shell.stl</code></td>
           <td><strong>黑色 ASA</strong> (第 1 盘 · 建议倒扣打印)</td>
-          <td><code>148.0 × 148.0 × 52.0</code></td>
-          <td>底装 1号舵机 (J1) + 微雪驱动板 + 1.38kg 4mm钢珠</td>
+          <td><code>148.0 × 148.0 × 51.4</code></td>
+          <td>底装 1号舵机 (J1) + 微雪驱动板 + 1.18kg 4mm钢珠</td>
           <td><span class="tag-m2">M2*6 × 8</span> (4锁主板 + 4锁ID1舵机)</td>
         </tr>
         <tr>
           <td><code>01B_Base_Bottom_Seal_Lid.stl</code></td>
           <td><strong>黑色 ASA</strong> (第 1 盘 · 平放直打)</td>
-          <td><code>136.0 × 136.0 × 6.0</code></td>
+          <td><code>136.0 × 136.0 × 6.6</code></td>
           <td>3mm 子母止口封死钢珠仓 + R=48mm 贴 8 粒 20mm 硅胶垫</td>
           <td><span class="tag-m3">M3*6 × 8</span> (避开电子仓一圈锁紧)</td>
         </tr>
         <tr>
           <td><code>02_Shoulder_Turntable_Yoke.stl</code></td>
           <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 2 盘 · 底面Z=0)</td>
-          <td><code>94.0 × 94.0 × 60.4</code></td>
+          <td><code>94.0 × 94.0 × 68.3</code></td>
           <td>底面纯平接 ID1 舵盘；U型开口槽滑入 2号舵机 (J2)</td>
           <td><span class="tag-m3">M3*6 × 4</span> + <span class="tag-m2">M2*6 × 4</span></td>
         </tr>
         <tr>
           <td><code>03_Upper_Arm_Hollow_Exoskeleton.stl</code></td>
           <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 2 盘)</td>
-          <td><code>33.0 × 49.6 × 140.8</code></td>
-          <td>双耳接 ID2 主副舵盘；中空藏线；顶端 U槽滑入 3号舵机 (J3)</td>
+          <td><code>33.0 × 50.3 × 140.8</code></td>
+          <td>双耳内凸台接 ID2 主副舵盘；中空藏线+前后拱口；顶端滑入 ID3</td>
           <td><span class="tag-m3">M3*6 × 6</span> + <span class="tag-m2">M2*6 × 4</span></td>
         </tr>
         <tr>
           <td><code>04A_Elbow_Pitch_Hub.stl</code></td>
           <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 2 盘)</td>
-          <td><code>54.7 × 49.2 × 74.4</code></td>
-          <td>双耳接 ID3 主副舵盘；底部直装滑入 4号舵机 (J4)</td>
+          <td><code>69.0 × 50.3 × 74.4</code></td>
+          <td>双耳接 ID3 主副舵盘；底装 ID4 + 后置 5264-3P 对称理线舱</td>
           <td><span class="tag-m3">M3*6 × 6</span> + <span class="tag-m2">M2*6 × 4</span></td>
         </tr>
         <tr>
           <td><code>04B_Forearm_Roll_Clevis.stl</code></td>
           <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 2 盘 · 底面Z=0)</td>
-          <td><code>41.1 × 42.0 × 70.2</code></td>
+          <td><code>43.0 × 43.0 × 76.3</code></td>
           <td>底面纯平接 ID4 舵盘自转；U槽滑入 5号舵机 (J5)</td>
           <td><span class="tag-m3">M3*6 × 4</span> + <span class="tag-m2">M2*6 × 4</span></td>
         </tr>
         <tr>
           <td><code>05A_Wrist_Pitch_Housing.stl</code></td>
           <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 3 盘)</td>
-          <td><code>53.8 × 48.8 × 73.7</code></td>
-          <td>双耳接 ID5 主副舵盘；底部直装滑入 6号舵机 (J6)</td>
+          <td><code>68.3 × 50.3 × 73.7</code></td>
+          <td>双耳接 ID5 主副舵盘；底装 ID6 + 后置 5264-3P 对称理线舱</td>
           <td><span class="tag-m3">M3*6 × 6</span> + <span class="tag-m2">M2*6 × 4</span></td>
         </tr>
         <tr>
           <td><code>05B_Wrist_Dovetail_Rotor.stl</code></td>
           <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 3 盘 · 底面Z=0)</td>
-          <td><code>41.0 × 41.0 × 11.2</code></td>
+          <td><code>42.0 × 42.0 × 12.4</code></td>
           <td>底面纯平接 ID6 舵盘；60° 母燕尾槽 + 侧平铣槽锁紧</td>
           <td><span class="tag-m3">M3*6 × 5</span> (4锁舵盘 + 1侧锁顶丝)</td>
         </tr>
         <tr>
           <td><code>06A_Tool_Gripper_Body.stl</code></td>
           <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 3 盘)</td>
-          <td><code>43.7 × 39.0 × 92.0</code></td>
-          <td>公燕尾快拆底座 + U槽滑入 7号舵机 (ID7) + 固定防滑指</td>
+          <td><code>44.0 × 40.0 × 108.5</code></td>
+          <td>公燕尾快拆底座 + U槽滑入 7号舵机 (ID7) + 加深尾线舱</td>
           <td><span class="tag-m2">M2*6 × 4</span></td>
         </tr>
         <tr>
           <td><code>06B_Tool_Gripper_Jaw.stl</code></td>
           <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 3 盘)</td>
-          <td><code>33.5 × 48.8 × 59.0</code></td>
-          <td>加厚双耳 (24.4mm) 接 ID7 主副舵盘，微锯齿 V 型槽夹持</td>
+          <td><code>33.5 × 50.3 × 59.0</code></td>
+          <td>双耳内凸台接 ID7 主副舵盘，微锯齿 V 型槽夹持</td>
           <td><span class="tag-m3">M3*6 × 4</span></td>
         </tr>
         <tr>
           <td><code>07_Tool_Spring_Pen_Plotter.stl</code></td>
           <td><strong>黑色 ASA</strong> (第 1 盘顺手印 · 需加底托支撑)</td>
-          <td><code>39.0 × 39.0 × 52.0</code></td>
+          <td><code>40.0 × 40.0 × 52.5</code></td>
           <td>公燕尾同轴直通笔筒 + 装按动笔弹簧 (Ø4.5×22mm)</td>
           <td><span class="tag-m3">M3*6 × 1</span> (侧平面直锁画笔)</td>
         </tr>
@@ -340,7 +340,7 @@ const JOINT_DATA = [
     id: 5, tab: "J5 手腕俯仰 (ID5)",
     title: "J5 手腕俯仰轴 · 5号舵机 (ID 5 · U型槽滑入)",
     items: [
-      "<strong>舵机在哪</strong>：从 <code>04B 小臂旋转筒</code> 前端 U 型槽直接滑入（距 J4 法兰 <code>58.0 mm</code>）。",
+      "<strong>舵机在哪</strong>：从 <code>04B 小臂旋转筒</code> 前端 U 型槽直接滑入（距 J4 法兰 <code>64.0 mm</code>）。",
       "<strong>怎么拧螺丝</strong>：侧面拧入 <span class='tag-m2'>4 颗 M2*6</span>；<code>05A 腕部座</code> 双耳跨骑主/副舵盘拧入 <span class='tag-m3'>4 + 2 = 6 颗 M3*6</span>。",
       "<strong>第 6 段电线</strong>：<span class='tag-wire'>ID5 底部口 → 顺腕部内侧经 05A 敞开喉口 → 插进 ID6 尾部</span>（路径 <code>110 mm</code>）。"
     ]
@@ -503,31 +503,31 @@ function drawScene() {
   const exp = parseFloat(document.getElementById("slExplode").value) * 0.42;
   const th = [1,2,3,4,5,6].map(i => parseFloat(document.getElementById("j"+i).value));
 
-  // Kinematic chain aligned with MK-VI V3.3 CAD
+  // Kinematic chain aligned with MK-VI V3.4 CAD
   const T_base = m4Identity();
   const T_lid = m4Trans(0, 0, -exp * 1.1);
-  const T_pcb = m4Mul(m4Trans(-46.5, 0, 25.6 - exp * 0.4), m4RotX(180));
+  const T_pcb = m4Mul(m4Trans(-48.5, 0, 25.6 - exp * 0.4), m4RotX(180));
   const T_s1 = m4Mul(m4Trans(0, 0, 33.375), m4Mul(m4RotZ(-90), m4RotX(90)));
 
-  const T_j1 = m4Mul(m4Trans(0, 0, 52.05 + exp * 0.9), m4RotZ(th[0]));
-  const T_s2 = m4Mul(T_j1, m4Trans(0, 0, 48.0));
+  const T_j1 = m4Mul(m4Trans(0, 0, 52.10 + exp * 0.9), m4RotZ(th[0]));
+  const T_s2 = m4Mul(T_j1, m4Trans(0, 0, 56.0));
 
-  const T_j2 = m4Mul(T_j1, m4Mul(m4Trans(0, 0, 48.0 + exp * 0.9), m4RotY(th[1])));
+  const T_j2 = m4Mul(T_j1, m4Mul(m4Trans(0, 0, 56.0 + exp * 0.9), m4RotY(th[1])));
   const T_s3 = m4Mul(T_j2, m4Trans(0, 0, 112.0));
 
   const T_j3 = m4Mul(T_j2, m4Mul(m4Trans(0, 0, 112.0 + exp * 0.9), m4RotY(th[2])));
   const T_s4 = m4Mul(T_j3, m4Mul(m4Trans(0, 0, 40.875), m4Mul(m4RotZ(90), m4RotX(90))));
 
-  const T_j4 = m4Mul(T_j3, m4Mul(m4Trans(0, 0, 59.55 + exp * 0.9), m4RotZ(th[3])));
-  const T_s5 = m4Mul(T_j4, m4Trans(0, 0, 58.0));
+  const T_j4 = m4Mul(T_j3, m4Mul(m4Trans(0, 0, 59.60 + exp * 0.9), m4RotZ(th[3])));
+  const T_s5 = m4Mul(T_j4, m4Trans(0, 0, 64.0));
 
-  const T_j5 = m4Mul(T_j4, m4Mul(m4Trans(0, 0, 58.0 + exp * 0.9), m4RotY(th[4])));
+  const T_j5 = m4Mul(T_j4, m4Mul(m4Trans(0, 0, 64.0 + exp * 0.9), m4RotY(th[4])));
   const T_s6 = m4Mul(T_j5, m4Mul(m4Trans(0, 0, 40.875), m4Mul(m4RotZ(90), m4RotX(90))));
 
-  const T_j6 = m4Mul(T_j5, m4Mul(m4Trans(0, 0, 59.55 + exp * 0.8), m4RotZ(th[5])));
-  const T_tool = m4Mul(T_j6, m4Trans(0, 0, 4.55 + exp * 0.9));
-  const T_s7 = m4Mul(T_tool, m4Trans(-6.0, 0, 46.5));
-  const T_jaw = m4Mul(T_tool, m4Mul(m4Trans(-6.0, 0, 46.5), m4RotY(-6)));
+  const T_j6 = m4Mul(T_j5, m4Mul(m4Trans(0, 0, 59.60 + exp * 0.8), m4RotZ(th[5])));
+  const T_tool = m4Mul(T_j6, m4Trans(0, 0, 5.25 + exp * 0.9));
+  const T_s7 = m4Mul(T_tool, m4Trans(-6.0, 0, 63.0));
+  const T_jaw = m4Mul(T_tool, m4Mul(m4Trans(-6.0, 0, 63.0), m4RotY(-6)));
 
   const servoTs = [T_s1, T_s2, T_s3, T_s4, T_s5, T_s6, T_s7];
   const drawList = [];
@@ -575,18 +575,18 @@ function drawScene() {
   pushMesh([
     ...makeBoxFaces(-14, 14, -24.6, -18.8, -12, 30),
     ...makeBoxFaces(-14, 14, 18.8, 24.6, -12, 30),
-    ...makeBoxFaces(-39, 15, -18, 18, 20, 59)
+    ...makeBoxFaces(-53.5, 15, -18, 18, 20, 59)
   ], T_j3, shCol, shAlpha, shStroke, 3);
-  pushMesh([...makeCylFaces(21, 20, 0, 18, 18), ...makeBoxFaces(-16, 16, -18.3, 18.3, 18, 70)], T_j4, shCol, shAlpha, shStroke, 4);
+  pushMesh([...makeCylFaces(21, 20, 0, 18, 18), ...makeBoxFaces(-16, 16, -18.3, 18.3, 18, 76)], T_j4, shCol, shAlpha, shStroke, 4);
   pushMesh([
     ...makeBoxFaces(-13.5, 13.5, -24.4, -18.8, -12, 29),
     ...makeBoxFaces(-13.5, 13.5, 18.8, 24.4, -12, 29),
-    ...makeBoxFaces(-38.8, 14.8, -18, 18, 20, 59)
+    ...makeBoxFaces(-53.5, 14.8, -18, 18, 20, 59)
   ], T_j5, shCol, shAlpha, shStroke, 5);
   pushMesh(makeCylFaces(20.5, 20.5, 0, 11.2, 20), T_j6, [52, 60, 74], shAlpha, shStroke, 6);
   pushMesh([
-    ...makeBoxFaces(-22, 10, -18.3, 18.3, 6, 61),
-    ...makeBoxFaces(14, 20.5, -8.5, 8.5, 36, 92)
+    ...makeBoxFaces(-22, 10, -18.3, 18.3, 12.5, 67.5),
+    ...makeBoxFaces(14, 20.5, -8.5, 8.5, 42.5, 98.5)
   ], T_tool, shCol, shAlpha, shStroke, 7);
   pushMesh([
     ...makeBoxFaces(-10, 12.5, -24, 24, 18, 27),
@@ -639,7 +639,7 @@ function drawScene() {
     const m2World = [];
     [[-14,-18.5],[14,-18.5],[-14,18.5],[14,18.5]].forEach(([x,y]) => m2World.push(xfPt(T_pcb, [x, y, 0])));
     servoTs.forEach(Ts => {
-      [[-10.25,-8.3],[10.25,-8.3],[-10.25,-32.75],[10.25,-32.75]].forEach(([x,z]) => {
+      [[-10.25,-8.3],[10.25,-8.3],[-10.25,-29.0],[10.25,-29.0]].forEach(([x,z]) => {
         m2World.push(xfPt(Ts, [x, 17.875, z]));
       });
     });
@@ -659,7 +659,7 @@ function drawScene() {
     servoTs.forEach((Ts, idx) => {
       [[7,0],[-7,0],[0,7],[0,-7]].forEach(([x,z]) => m3World.push(xfPt(Ts, [x, 22.25, z])));
       if ([1,2,4].includes(idx)) {
-        [[7,0],[-7,0]].forEach(([x,z]) => m3World.push(xfPt(Ts, [x, -23.35, z])));
+        [[7,0],[-7,0]].forEach(([x,z]) => m3World.push(xfPt(Ts, [x, -22.725, z])));
       }
     });
     m3World.push(xfPt(T_j6, [0, 13.6, 7.6]));

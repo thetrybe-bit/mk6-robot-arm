@@ -1,5 +1,5 @@
 {
-  "version": "V3.3",
+  "version": "V3.4",
   "baudrate": 1000000,
   "default_speed": 600,
   "default_accel": 25,
