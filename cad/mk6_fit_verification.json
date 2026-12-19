@@ -61,7 +61,8 @@
     "ID_4 -> 04A_elbow (bottom-load -Z +plug)": 0.0,
     "ID_5 -> 04B_forearm (top-load +Z)": 0.0,
     "ID_6 -> 05A_wrist (bottom-load -Z +plug)": 0.0,
-    "ID_7 -> 06A_gripper_body (top-load +Z)": 0.0
+    "ID_7 -> 06A_gripper_body (top-load +Z)": 0.0,
+    "01C_bezel -> 01A_base + PCB (rear -X snap-in)": 0.0
   },
   "stl_parts": {
     "01A_Base_Weighted_Shell.stl": {
@@ -80,6 +81,15 @@
         6.6
       ],
       "vol_cm3": 70.8,
+      "min_z_mm": 0.0
+    },
+    "01C_Rear_IO_Bezel.stl": {
+      "bbox_mm": [
+        8.5,
+        48.1,
+        22.9
+      ],
+      "vol_cm3": 3.0,
       "min_z_mm": 0.0
     },
     "02_Shoulder_Turntable_Yoke.stl": {

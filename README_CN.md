@@ -33,7 +33,7 @@
 
 ## 核心亮点
 
-- **纯代码参数化 CAD + 自动化零干涉核验：** 拒绝不可修改的黑盒建模文件。[`cad/generate_mk6_cad.py`](cad/generate_mk6_cad.py) 一键生成全部 12 件水密 STL（含新增可选手腕背负式摄像头机甲舱 `08_Wrist_Camera_Pod.stl`），并自动完成 10 组极限姿态碰撞、360° `J6` 旋腕扫掠、7 颗舵机 0–65 mm 滑入扫掠、螺丝沉头避让核验（[`cad/mk6_fit_verification.json`](cad/mk6_fit_verification.json) 全项 `0.0000 mm³`）。
+- **纯代码参数化 CAD + 自动化零干涉核验：** 拒绝不可修改的黑盒建模文件。[`cad/generate_mk6_cad.py`](cad/generate_mk6_cad.py) 一键生成全部 13 件水密 STL（含随型弧面后窗挡板 `01C_Rear_IO_Bezel.stl` 与可选手腕背负式摄像头机甲舱 `08_Wrist_Camera_Pod.stl`），并自动完成 10 组极限姿态碰撞、360° `J6` 旋腕扫掠、7 颗舵机滑入与后窗卡入扫掠、螺丝沉头避让核验（[`cad/mk6_fit_verification.json`](cad/mk6_fit_verification.json) 全项 `0.0000 mm³`）。
 - **零硬件可玩的 WebGL2 数字孪生 + 物理沙盒：** 无需购买任何舵机，克隆仓库即可直接在浏览器加载真实 STL 网格、在带实体桌面物理阻挡与库仑摩擦阻力的三维工作台上操控、体验 6 轴解析+数值逆解、在纯 NumPy 3D 刚体物理引擎中抓取/堆叠木块与铁块、支持视角跟随移动与 `2D 平面` 俯视雷达+Z轴高度/压桌条、常驻 7 轴舵机实时遥测栏、PS5 DualSense 手柄按压震动遥控、示教录放与单线矢量自动写字。
 - **真机控制 OS 与硬件安全诊断（`v3.3.1`）：** 支持自动识别当前在线舵机链路并按加权 DLS 雅可比实时分配运动（部分串联或接近限位时自动让渡负载）、固定默认朝向 + 平面 `W/S/A/D` + `E/Q` 控制、单轴缓慢 `+6°` 安全测向与零跳变方向反转、两步防呆「扳直重设」归零向导，以及 ST-3215 堵转/温度校验与硬件中位（`2048`）EEPROM 校准。
 - **高性价比免螺母结构设计（约 ¥720–¥850）：** 全机统一采用 7 颗 **飞特 ST-3215-C018**（12V 30 kg·cm 双轴总线舵机）+ 1 块 **微雪 Bus Servo Adapter (A)**，全机仅用 **`M2×6` 和 `M3×6` 两种螺丝**，底座内置 1.18 kg 钢珠配重仓，末端标配 60° **燕尾快拆**（双指机械爪 / 同轴弹簧写字头）。
@@ -102,7 +102,7 @@ python3 cad/generate_mk6_cad.py
 | **3D 插头与粗总线弯折包络** | `0.0000 mm³` | 7 颗舵机尾部 `14.5 mm` 5264-3P 插头+弯折包络在 10 姿态全零干涉 |
 | **手腕摄像头舱 360° `J6` 旋腕核验** | `0.0000 mm³` | `08_Wrist_Camera_Pod.stl` + IMX415/AR0234 模组包络在 22 组 `J6`/`J7` 极限扫掠全零干涉 |
 | **螺丝沉头避让与最坏咬合** | `0.0000 mm³` | 32× `M2×6`（已修正 `-29.00 mm`）+ 44× `M3×6`（副盘最坏咬合 `49.60 mm³`）+ 2× 摄像头舱 `M3×6`（`53.00 mm³`） |
-| **水密单连通流形导出** | `12 / 12 PASS` | 底座/笔头 3 件（`cad/stl/asa/`）+ 机械臂/夹爪/摄像头舱 9 件（`cad/stl/cf/`） |
+| **水密单连通流形导出** | `13 / 13 PASS` | 底座/后窗挡板/笔头 4 件（`cad/stl/asa/`）+ 机械臂/夹爪/摄像头舱 9 件（`cad/stl/cf/`） |
 | **底座钢珠配重容积** | `244.3 cm³`（约 `1.18 kg`） | 3 格独立扇形仓 + 下调顶板为 `7.0 mm` 深 `R=29 mm` 环槽留足 2.4 mm 隔层 |
 | **最长总线走线跨度** | `139.2 mm / 200 mm` | 最长段 `ID_2 → ID_3`（含 +28 mm 弯曲余量）完全兼容原装 20cm 线 |
 
@@ -128,7 +128,7 @@ mk6-robot-arm/
 │   ├── generate_mk6_cad.py   # manifold3d 参数化建模与干涉校验脚本
 │   ├── mk6_fit_verification.json
 │   ├── requirements-cad.txt
-│   └── stl/                  # 11 件可打印 STL（asa/ + cf/）与整机预览 preview/
+│   └── stl/                  # 13 件可打印 STL（asa/ + cf/）与整机预览 preview/
 ├── docs/                     # GitHub Pages 静态站、X-Ray 检查器、BOM/打印/拼装文档
 └── software/
     ├── requirements.txt      # FastAPI, Uvicorn, WebSockets, NumPy, SciPy, PySerial

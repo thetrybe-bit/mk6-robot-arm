@@ -340,6 +340,7 @@ def axial_horn_holes_z(z_inner=0.0):
 
 T_SERVO_1 = mat4_trans(0, 0, 52.00 - SERVO_Y_HORN_ACT) @ mat4_rot_z(-90) @ mat4_rot_x(90)
 T_PCB_MOUNTED = mat4_trans(-48.5, 0.0, 25.6) @ mat4_rot_x(180)
+BEZEL_Z_BASE = 7.80
 
 
 def build_base_shell_and_lid():
@@ -460,6 +461,40 @@ def build_base_shell_and_lid():
         lid = lid - cyl(1.8, 10.3, 10.3, 32).translate([px, py, -1.0])
 
     return outer, lid, ballast
+
+
+def build_rear_io_bezel():
+    """
+    01C_Rear_IO_Bezel.stl (Curved Flush Snap-In Rear Window Cover — USB-C + DC 5.5x2.1):
+      - Outer face matches 01A's conical drum contour seamlessly (zero flat-patch look).
+      - Symmetric 38x13mm dark stadium recessed trough hides height asymmetry, green PCB & terminal.
+      - Generous vertical port cutouts (USB-C 7.0mm tall, DC 12.5mm tall) for real-board tolerance.
+      - Post-PCB rear (-X) snap-in tabs clear PCB (Z=25.6) by 0.70mm & DC jack (Z=13.0) by 0.80mm.
+    """
+    shell_01a = (
+        cyl(6.0, 72.0, 74.0, SEGS)
+        + cyl(34.0, 74.0, 71.0, SEGS).translate([0, 0, 6.0])
+        + cyl(11.4, 71.0, 59.0, SEGS).translate([0, 0, 40.0])
+    )
+    face = rounded_span(-76.0, -68.08, -24.15, 24.15, 7.80, 30.65, r=2.3, ch=0.0) ^ shell_01a
+    core = rounded_span(-68.50, -66.75, -20.20, 20.20, 9.80, 29.20, r=1.9, ch=0.0)
+    tab_top = rounded_span(-67.20, -65.25, -14.5, 14.5, 26.30, 29.22, r=0.8, ch=0.0)
+    tab_bot = rounded_span(-67.20, -65.25, -14.5, 14.5, 9.78, 12.20, r=0.8, ch=0.0)
+
+    trough = m.Manifold.batch_hull([
+        cyl(8.8, 6.5, 6.5, 32).rotate([0, 90, 0]).translate([-78.0, -12.5, 19.0]),
+        cyl(8.8, 6.5, 6.5, 32).rotate([0, 90, 0]).translate([-78.0, 12.5, 19.0]),
+    ])
+    usbc_cut = m.Manifold.batch_hull([
+        cyl(13.5, 3.5, 3.5, 28).rotate([0, 90, 0]).translate([-78.0, 9.3, 22.0]),
+        cyl(13.5, 3.5, 3.5, 28).rotate([0, 90, 0]).translate([-78.0, 14.7, 22.0]),
+    ])
+    dc_cut = m.Manifold.batch_hull([
+        cyl(13.5, 3.5, 3.5, 24).rotate([0, 90, 0]).translate([-78.0, cy, cz])
+        for cy in (-14.5, -9.5) for cz in (16.0, 21.5)
+    ])
+    pry_notch = box_xyz(-76.0, -68.0, -6.0, 6.0, 7.5, 9.0)
+    return ((face + core + tab_top + tab_bot) - trough - usbc_cut - dc_cut - pry_notch).translate([0.0, 0.0, -BEZEL_Z_BASE])
 
 
 # ==================== Part 02: J1-J2 Shoulder Turntable Yoke ====================
@@ -773,6 +808,7 @@ def compute_assembly_transforms(angles_deg=(16.0, 15.0, 58.0, 0.0, 62.0, 0.0, -6
 
     T["01A_base"] = np.eye(4)
     T["01B_lid"] = mat4_trans(0, 0, -0.05)
+    T["01C_bezel"] = mat4_trans(0.0, 0.0, BEZEL_Z_BASE)
     T["pcb"] = T_PCB_MOUNTED
     T["servo_1"] = T_SERVO_1
 
@@ -847,6 +883,7 @@ def main():
     print("=" * 100)
 
     base_shell, base_lid, ballast_void = build_base_shell_and_lid()
+    rear_bezel = build_rear_io_bezel()
     yoke = build_shoulder_yoke()
     upper = build_upper_arm()
     fore_a, fore_b = build_forearm_pair()
@@ -864,6 +901,7 @@ def main():
     link_map = {
         "01A_base": base_shell,
         "01B_lid": base_lid,
+        "01C_bezel": rear_bezel,
         "02_yoke": yoke,
         "03_upper": upper,
         "04A_elbow": fore_a,
@@ -1097,6 +1135,17 @@ def main():
         assert max_ov < 1e-4, f"Servo insertion collision in {label}: {max_ov}"
         sweep_report[label] = round(max_ov, 4)
 
+    # Post-PCB rear (-X) snap-in sweep audit for 01C_Rear_IO_Bezel.stl
+    bezel_host = base_shell + apply_mat4(pcb_solid, T_PCB_MOUNTED)
+    bezel_max_ov = 0.0
+    for d in np.linspace(0.0, 45.0, 20):
+        b_moved = apply_mat4(rear_bezel, mat4_trans(-float(d), 0.0, 0.0) @ mat4_trans(0.0, 0.0, BEZEL_Z_BASE))
+        bezel_max_ov = max(bezel_max_ov, (b_moved ^ bezel_host).volume())
+    bezel_label = "01C_bezel -> 01A_base + PCB (rear -X snap-in)"
+    print(f"    {bezel_label:<44} -> Max Sweep Overlap: {bezel_max_ov:7.4f} mm^3 [PASS]")
+    assert bezel_max_ov < 1e-4, f"01C_Rear_IO_Bezel snap-in collision: {bezel_max_ov}"
+    sweep_report[bezel_label] = round(bezel_max_ov, 4)
+
     # [4] Export ready-stance assembly + individual printable STLs + Printability Audit
     T = compute_assembly_transforms()
     world_links = {k: apply_mat4(v, T[k]) for k, v in link_map.items()}
@@ -1115,6 +1164,7 @@ def main():
     export_specs = [
         (base_shell, "01A_Base_Weighted_Shell.stl", True, PRINT_ASA_DIR),
         (base_lid,   "01B_Base_Bottom_Seal_Lid.stl", True, PRINT_ASA_DIR),
+        (rear_bezel, "01C_Rear_IO_Bezel.stl", True, PRINT_ASA_DIR),
         (yoke,       "02_Shoulder_Turntable_Yoke.stl", True, PRINT_CF_DIR),
         (upper,      "03_Upper_Arm_Hollow_Exoskeleton.stl", False, PRINT_CF_DIR),
         (fore_a,     "04A_Elbow_Pitch_Hub.stl", False, PRINT_CF_DIR),
@@ -1191,7 +1241,7 @@ def main():
     }
     with open(os.path.join(OUT_DIR, "mk6_fit_verification.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2, ensure_ascii=False)
-    print("\nAll 12 printable .stl models + 00 preview + mk6_fit_verification.json verified with ZERO defects!")
+    print("\nAll 13 printable .stl models + 00 preview + mk6_fit_verification.json verified with ZERO defects!")
 
 
 if __name__ == "__main__":
