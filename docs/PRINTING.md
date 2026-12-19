@@ -1,6 +1,6 @@
 # 3D Printing Guide — Project MK-VI V3.4
 
-All 11 printable `.stl` files in [`cad/stl/`](../cad/stl/) are exported at **1:1 millimeter (mm)** scale and verified to be watertight, single-component manifolds (`mk6_fit_verification.json`). Print **1 copy** of each file.
+All 12 printable `.stl` files in [`cad/stl/`](../cad/stl/) are exported at **1:1 millimeter (mm)** scale and verified to be watertight, single-component manifolds (`mk6_fit_verification.json`). Print **1 copy** of each file (`08_Wrist_Camera_Pod.stl` is optional for wrist vision).
 
 - **Estimated total filament**: **~730–780 g** (with 4 wall loops, 25% Gyroid infill, and tree supports). Prepare a 1 kg spool.
 
@@ -9,7 +9,7 @@ All 11 printable `.stl` files in [`cad/stl/`](../cad/stl/) are exported at **1:1
 ## 1. Material Recommendations
 
 - **Base & Pen Plotter** ([`cad/stl/asa/`](../cad/stl/asa/) — 3 parts): **Matte Black ASA** or **PETG** (PLA also works indoors).
-- **Arm Skeleton & Gripper** ([`cad/stl/cf/`](../cad/stl/cf/) — 8 parts): **PETG-CF**, **PETG**, or **ASA** for best heat resistance and dimensional stability.
+- **Arm Skeleton, Gripper & Camera Pod** ([`cad/stl/cf/`](../cad/stl/cf/) — 9 parts): **PETG-CF**, **PETG**, or **ASA** for best heat resistance and dimensional stability.
   > [!WARNING]
   > **Thermal creep warning:** PLA and PLA-CF begin softening around **~55°C**. Under sustained high-torque loads, servos `ID 2` and `ID 3` can warm up and cause screw pockets in `02`, `03`, and `04A` to creep. Use PETG, PETG-CF, or ASA for load-bearing arm links if you plan long sessions.
 
@@ -38,10 +38,11 @@ All 11 printable `.stl` files in [`cad/stl/`](../cad/stl/) are exported at **1:1
 | `03_Upper_Arm_Hollow_Exoskeleton.stl` | `cf/` | `33.0 × 50.3 × 140.8` | `61.9` | **Lay on side** (outer clevis ear flat on bed) so layer lines run along bending stress. Enable support interface on upper ear inner face. |
 | `04A_Elbow_Pitch_Hub.stl` | `cf/` | `69.0 × 50.3 × 74.4` | `54.3` | **Print UPSIDE-DOWN** (flat servo pocket roof on bed) for minimal supports and clean vertical clevis ears. |
 | `04B_Forearm_Roll_Clevis.stl` | `cf/` | `43.0 × 43.0 × 76.3` | `35.2` | Flat as-is (`Z=0`). |
-| `05A_Wrist_Pitch_Housing.stl` | `cf/` | `68.3 × 50.3 × 73.7` | `51.6` | **Print UPSIDE-DOWN** (same as `04A`). |
+| `05A_Wrist_Pitch_Housing.stl` | `cf/` | `68.3 × 50.3 × 73.7` | `51.5` | **Print UPSIDE-DOWN** (same as `04A`); includes twin side M3×6 mounts for `08` camera pod. |
 | `05B_Wrist_Dovetail_Rotor.stl` | `cf/` | `42.0 × 42.0 × 12.4` | `10.9` | Flat as-is (`Z=0`), `0.16 mm` layer height recommended. |
 | `06A_Tool_Gripper_Body.stl` | `cf/` | `44.0 × 40.0 × 108.5` | `48.3` | Flat as-is (`Z=0`); support under overhang above male dovetail. |
 | `06B_Tool_Gripper_Jaw.stl` | `cf/` | `33.5 × 50.3 × 59.0` | `16.6` | **Lay on side** (outer clevis ear flat on bed, same as `03`). |
+| `08_Wrist_Camera_Pod.stl` *(optional)* | `cf/` | `42.8 × 42.8 × 45.0` | `13.6` | **Lay flat on saddle side flank or front visor**; tree supports (`On build plate only`). Bolts onto `05A` with 2× `M3×6` **or** clamps via twin zip-tie grooves without reprinting `05A`. |
 
 ---
 

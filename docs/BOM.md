@@ -37,11 +37,22 @@ All 76 screw positions use only **two** unified fastener sizes (`M2×6` and `M3�
 | Group | Parts | Recommended Filament | Notes |
 | :--- | :---: | :--- | :--- |
 | **Base & Pen Tool** (`cad/stl/asa/`) | 3 parts (`01A`, `01B`, `07`) | **Matte Black ASA** or **PETG** (PLA works for indoor light use) | `01A` accounts for ~335.6 cm³ volume |
-| **Arm Skeleton & Gripper** (`cad/stl/cf/`) | 8 parts (`02`–`06B`) | **PETG-CF**, **PETG**, or **ASA** (PLA / PLA-CF okay for light demos) | **Thermal note:** PLA/PLA-CF softens around ~55°C; use PETG/PETG-CF/ASA for `02`/`03`/`04A` if running heavy sustained holds |
+| **Arm Skeleton, Gripper & Camera Pod** (`cad/stl/cf/`) | 9 parts (`02`–`06B`, optional `08`) | **PETG-CF**, **PETG**, or **ASA** (PLA / PLA-CF okay for light demos) | **Thermal note:** PLA/PLA-CF softens around ~55°C; use PETG/PETG-CF/ASA for `02`/`03`/`04A` if running heavy sustained holds |
 
 ---
 
-## 4. Required Tools
+## 4. Optional Wrist Vision Upgrade (`08_Wrist_Camera_Pod.stl`)
+
+Mount an ultra-light eye-in-hand camera directly on `05A` (upstream of `J6` roll and the dovetail tool swapper):
+
+| Qty | Item | Key Spec / Notes | Est. Cost |
+| :---: | :--- | :--- | :---: |
+| **1** | **32×32 mm USB-C UVC Bare-PCB Camera Module** | **Sony IMX415 4K** (sharp color/detail) or **AR0234 Global Shutter** (motion-blur-free), `28×28 mm` M2 hole pattern, `20×20 mm` M12 lens base, `90°–100°` low-distortion lens, soft 1.5 m silicone USB cable (plugs straight into host PC/Mac) | ~$22–$38 / ¥160–¥280 |
+| **4 + 2** | **M2×6 + M3×6 Wafer-Head Hex Screws** | Reuses spare fasteners from Section 2 (`4× M2×6` for PCB corner bosses + `2× M3×6` lateral pod clamps, **or** 2 small zip-ties for zero-reprint retrofit on an existing V3.4 `05A`) | Included |
+
+---
+
+## 5. Required Tools
 - `1.3 mm` hex driver (for M2×6)
 - `2.0 mm` hex driver (for M3×6)
 - Small Phillips screwdriver (for servo horn center screws)

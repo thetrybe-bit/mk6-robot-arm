@@ -970,6 +970,15 @@ class TestMK6Core(unittest.TestCase):
             goal_written = mock_port.mem[i + 1][REG_GOAL_POS] | (mock_port.mem[i + 1][REG_GOAL_POS + 1] << 8)
             self.assertEqual(goal_written, straight_ticks[i + 1])
 
+    def test_v34_camera_pod_stl_and_fit_verification(self) -> None:
+        import server as srv
+        self.assertIn("08", srv.STL_PARTS)
+        self.assertTrue(os.path.isfile(srv.STL_PARTS["08"]), f"Missing 08 STL: {srv.STL_PARTS['08']}")
+        json_path = os.path.join(REPO_ROOT, "cad", "mk6_fit_verification.json")
+        with open(json_path, "r", encoding="utf-8") as f:
+            ver = json.load(f)
+        self.assertEqual(ver.get("camera_pod_j6_sweep_max_overlap_mm3", 1.0), 0.0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

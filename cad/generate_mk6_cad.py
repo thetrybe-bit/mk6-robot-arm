@@ -598,6 +598,9 @@ def build_wrist_pair():
     plug_6 = box_xyz(-51.0, -14.0, -11.5, 11.5, 19.0, J6_FLANGE_Z + 1.0)
     rear_win_6 = box_xyz(-55.0, -49.0, -6.5, 6.5, 26.0, 54.0)
     wrist_a = wrist_a - s6_cut - plug_6 - rear_win_6
+    # Twin lateral M3x6 self-tapping mounts for dorsal wrist camera pod (08_Wrist_Camera_Pod.stl)
+    for ys in (-1, 1):
+        wrist_a = wrist_a - cyl(5.5, M3_TAP_R, M3_TAP_R, 20).rotate([90 * ys, 0, 0]).translate([-40.0, ys * 18.5, 50.5])
 
     # --- 05B: Female 60° V-Dovetail Quick-Swap Rotor (Z = 0 .. 12.4 mm, built-in +X end-stop) ---
     rotor = chamfer_cyl(12.4, 21.0, ch=1.2, segs=SEGS)
@@ -688,6 +691,80 @@ def build_spring_pen_plotter():
     return body - spring_seat - pen_bore - view_slot - clamp_flat - clamp_tap
 
 
+# ==================== Part 08: Dorsal Wrist Camera Pod (32x32mm 4K / GS USB-C) ====================
+
+CAM_TILT_DEG = 14.0
+T_CAM_LOCAL = mat4_trans(-49.0, 0.0, 76.5) @ mat4_rot_y(CAM_TILT_DEG)
+
+
+def camera_imx415_solid():
+    """Envelope of Option A 32x32mm Sony IMX415 4K / AR0234 PCB + M12 lens + rear USB-C plug."""
+    pcb = box_xyz(-16.0, 16.0, -16.0, 16.0, -1.6, 0.0)
+    holder = box_xyz(-10.0, 10.0, -10.0, 10.0, 0.0, 5.5)
+    barrel = cyl(16.0, 9.0, 9.0, 32).translate([0.0, 0.0, 5.5])
+    rear_plug = box_xyz(-11.0, 11.0, -11.0, 11.0, -10.0, -1.6)
+    return apply_mat4(pcb + holder + barrel + rear_plug, T_CAM_LOCAL)
+
+
+def build_wrist_camera_pod():
+    """
+    08_Wrist_Camera_Pod.stl (Single-Piece Watertight Black-Knight Dorsal Mecha Pod):
+      - Mounts onto 05A_Wrist_Pitch_Housing dorsal rear deck (upstream of J6 roll & 05B dovetail quick-swap)
+      - Dual retrofit: bolts natively with 2x M3x6 (X=-40.0, Z=50.5) OR clamps via twin zip-tie grooves
+        onto an already-printed V3.4 05A without reprinting!
+      - Houses standard 32x32mm USB-C UVC bare PCB (Sony IMX415 4K / AR0234 Global Shutter, 28x28mm M2x6)
+        at 14° forward tilt toward fingertips, with 21x21mm M12 mount pocket, flared Ø22->23.2mm anti-vignette
+        visor hood, rear USB-C bay, and lower cable chute draining straight into 05A's rear trunk.
+    """
+    saddle_outer = rounded_span(-54.2, -26.5, -21.4, 21.4, 44.0, 62.5, r=2.4, ch=0.8)
+    rear_lip = rounded_span(-56.2, -52.5, -17.0, 17.0, 54.6, 62.5, r=1.6, ch=0.5)
+    saddle = saddle_outer + rear_lip
+
+    head_main = rounded_span(-18.8, 18.8, -18.8, 18.8, -9.5, 4.8, r=3.0, ch=1.0)
+    hood_outer = chamfer_cyl(6.2, 13.6, ch=1.2, segs=48).translate([0.0, 0.0, 3.6])
+    head_local = head_main + hood_outer
+
+    pcb_cav = rounded_span(-16.3, 16.3, -16.3, 16.3, -12.5, 0.15, r=1.0, ch=0.0)
+    holder_cav = rounded_span(-10.5, 10.5, -10.5, 10.5, -0.5, 5.8, r=1.2, ch=0.0)
+    lens_bore = cyl(16.0, 11.0, 11.6, 48).translate([0.0, 0.0, -1.0])
+    rear_open = rounded_span(-14.5, 14.5, -14.5, 14.5, -18.0, -1.5, r=2.0, ch=0.0)
+    cable_exit = rounded_span(-21.0, -10.0, -6.5, 6.5, -15.0, -1.8, r=2.0, ch=0.0)
+
+    bosses = None
+    m2_taps = None
+    for sx in (-14.0, 14.0):
+        for sy in (-14.0, 14.0):
+            b = cyl(4.6, 2.75, 2.75, 24).translate([sx, sy, 0.05])
+            t = cyl(6.5, M2_TAP_R, M2_TAP_R, 18).translate([sx, sy, -0.8])
+            bosses = b if bosses is None else (bosses + b)
+            m2_taps = t if m2_taps is None else (m2_taps + t)
+
+    neck = m.Manifold.batch_hull([
+        rounded_span(-52.5, -33.5, -18.2, 18.2, 59.3, 62.5, r=2.2, ch=0.4),
+        apply_mat4(rounded_span(-17.8, 13.0, -18.0, 18.0, -9.2, -5.0, r=2.4, ch=0.4), T_CAM_LOCAL),
+    ])
+
+    pod = saddle + neck + apply_mat4(head_local, T_CAM_LOCAL)
+    pod = pod - apply_mat4(pcb_cav + holder_cav + lens_bore + rear_open + cable_exit, T_CAM_LOCAL)
+    pod = pod + apply_mat4(bosses, T_CAM_LOCAL)
+    pod = pod - apply_mat4(m2_taps + lens_bore + holder_cav, T_CAM_LOCAL)
+
+    saddle_cut = box_xyz(-53.75, -20.0, -18.25, 18.25, 38.0, 59.15)
+    pod = pod - saddle_cut
+
+    for ys in (-1, 1):
+        pod = pod - cyl(12.0, M3_THRU_R, M3_THRU_R, 20).rotate([-90 * ys, 0, 0]).translate([-40.0, ys * 16.0, 50.5])
+        pod = pod - cyl(4.0, M3_HEAD_R, M3_HEAD_R, 24).rotate([-90 * ys, 0, 0]).translate([-40.0, ys * 20.55, 50.5])
+    for zx in (-47.5, -32.5):
+        for ys in (-1, 1):
+            y1, y2 = min(ys * 20.2, ys * 23.0), max(ys * 20.2, ys * 23.0)
+            pod = pod - box_xyz(zx - 1.7, zx + 1.7, y1, y2, 45.0, 58.0)
+
+    # Full-360° high-zone J6 rotor/gripper keepout cylinder (keeps saddle front chamfer clean below Z=72)
+    pod = pod - cyl(60.0, 29.0, 29.0, 64).translate([0.0, 0.0, 72.0])
+    return pod
+
+
 # ==================== Full Kinematic Assembly & Multi-Pose Fit Audit ====================
 
 def compute_assembly_transforms(angles_deg=(16.0, 15.0, 58.0, 0.0, 62.0, 0.0, -6.0)):
@@ -717,6 +794,7 @@ def compute_assembly_transforms(angles_deg=(16.0, 15.0, 58.0, 0.0, 62.0, 0.0, -6
 
     T_j5 = T_j4 @ mat4_trans(0, 0, L_FOREARM_B) @ mat4_rot_y(th5)
     T["05A_wrist"] = T_j5
+    T["08_cam_pod"] = T_j5
     T["servo_6"] = T_j5 @ T_SERVO_6_LOCAL
 
     T_j6 = T_j5 @ mat4_trans(0, 0, J6_FLANGE_Z + 0.10) @ mat4_rot_z(th6)
@@ -775,6 +853,8 @@ def main():
     wrist_a, wrist_b = build_wrist_pair()
     grip_a, grip_b = build_gripper_pair()
     pen_head = build_spring_pen_plotter()
+    cam_pod = build_wrist_camera_pod()
+    cam_hw_solid = camera_imx415_solid()
 
     servo_solid = st3215_exact_solid()
     plug_bend_solid = st3215_plug_bend_solid()
@@ -792,6 +872,7 @@ def main():
         "05B_rotor": wrist_b,
         "06A_gripper_body": grip_a,
         "06B_gripper_jaw": grip_b,
+        "08_cam_pod": cam_pod,
     }
 
     # [1] Multi-Pose 3D Boolean Interference Audit (10 poses incl. J1/J3/J5 limits + pen tool)
@@ -820,7 +901,11 @@ def main():
         for p in w_links.values():
             all_p = p if all_p is None else (all_p + p)
 
-        hw_inter = sum((all_p ^ sm).volume() for sm in w_servos.values()) + (all_p ^ w_pcb).volume()
+        hw_inter = (
+            sum((all_p ^ sm).volume() for sm in w_servos.values())
+            + (all_p ^ w_pcb).volume()
+            + (all_p ^ apply_mat4(cam_hw_solid, Tp["05A_wrist"])).volume()
+        )
         keys = list(w_links.keys())
         lk_inter = 0.0
         for i in range(len(keys)):
@@ -829,7 +914,7 @@ def main():
                 lk_inter += v_ij
                 if v_ij > 0.01:
                     print(f"      [WARN {pose_name}] {keys[i]} <-> {keys[j]}: {v_ij:.3f} mm^3")
-        pen_inter = (apply_mat4(pen_head, Tp["06A_gripper_body"]) ^ w_links["05B_rotor"]).volume()
+        pen_inter = (apply_mat4(pen_head, Tp["06A_gripper_body"]) ^ (w_links["05B_rotor"] + w_links["08_cam_pod"])).volume()
         lk_inter += pen_inter
         print(f"    Pose {pose_name:<46} -> HW: {hw_inter:7.4f} mm^3 | Link+Pen: {lk_inter:7.4f} mm^3")
         assert hw_inter < 1e-4 and lk_inter < 1e-4, f"Pose interference detected in {pose_name}!"
@@ -928,6 +1013,28 @@ def main():
                 assert ov_tool < 1e-4 and ov_pen < 1e-4, "05B M3 head collides with tool dovetail!"
     print(f"    All M2*6 & M3*6 (nominal + flush + worst-case passive) -> Max Collision: {max_screw_overlap:7.4f} mm^3 | Min Passive Worst-Case: {min_pas_worst_eng:5.2f} mm^3 [PASS]")
 
+    # Check twin lateral M3x6 clamping bolts for 08_Wrist_Camera_Pod on 05A
+    pod_m3_bolts = (
+        cyl(6.0, 1.50, 1.50, 16).rotate([90, 0, 0]).translate([-40.0, 20.55, 50.5])
+        + cyl(6.0, 1.50, 1.50, 16).rotate([-90, 0, 0]).translate([-40.0, -20.55, 50.5])
+    )
+    pod_m3_heads = (
+        cyl(1.50, 3.25, 3.25, 20).rotate([-90, 0, 0]).translate([-40.0, 20.55, 50.5])
+        + cyl(1.50, 3.25, 3.25, 20).rotate([90, 0, 0]).translate([-40.0, -20.55, 50.5])
+    )
+    s6_local_all = apply_mat4(servo_solid + plug_bend_solid, T_SERVO_6_LOCAL)
+    pod_bolt_hw_ov = ((pod_m3_bolts + pod_m3_heads) ^ (s6_local_all + cam_pod)).volume()
+    # Check engagement against un-tapped solid wall envelope of 05A (using wrist_a + tap plug check)
+    tap_plugs = (
+        cyl(5.5, M3_TAP_R, M3_TAP_R, 20).rotate([90, 0, 0]).translate([-40.0, 18.5, 50.5])
+        + cyl(5.5, M3_TAP_R, M3_TAP_R, 20).rotate([-90, 0, 0]).translate([-40.0, -18.5, 50.5])
+    )
+    pod_bolt_eng = (pod_m3_bolts ^ (wrist_a + tap_plugs)).volume()
+    assert pod_bolt_hw_ov < 1e-4, f"08_cam_pod M3x6 bolt collision: {pod_bolt_hw_ov}"
+    assert pod_bolt_eng >= 40.0, f"08_cam_pod M3x6 bolt engagement too low: {pod_bolt_eng:.2f} mm^3"
+    max_screw_overlap = max(max_screw_overlap, pod_bolt_hw_ov)
+    print(f"    08_Wrist_Camera_Pod twin M3*6 bolts -> Collision: {pod_bolt_hw_ov:7.4f} mm^3 | Engagement (2 bolts): {pod_bolt_eng:5.2f} mm^3 [PASS]")
+
     # [2B] 3D 5264-3P Plug + Thick Cable Bend-Envelope Audit (10 Poses x 7 Servos)
     print("\n[2B] 3D 5264-3P Plug + Thick Bus Cable Bend-Envelope Audit (14.5mm rear clearance)...")
     max_plug_overlap = 0.0
@@ -945,6 +1052,28 @@ def main():
                 print(f"      [WARN PLUG {pose_name}] ID_{i}: {ov_p:.3f} mm^3")
             assert ov_p < 1e-4, f"5264-3P plug bend collision in {pose_name} ID_{i}: {ov_p:.3f} mm^3"
     print(f"    All 7x 5264-3P plug + cable bend envelopes across {len(test_poses)} poses -> Max Collision: {max_plug_overlap:7.4f} mm^3 [PASS]")
+
+    # [2C] Wrist Camera Pod + IMX415 Full 360° J6 Roll & J7 Open/Close Audit
+    print("\n[2C] Wrist Camera Pod + IMX415 Full 360° J6 Roll & J7 Open/Close Audit (22 Poses)...")
+    cam_assy_local = cam_pod + cam_hw_solid + pod_m3_bolts + pod_m3_heads
+    max_cam_j6_ov = 0.0
+    for j6_ang in range(-150, 151, 30):
+        for j7_ang in (-42.0, 5.0):
+            Tp = compute_assembly_transforms((0.0, 20.0, 40.0, 0.0, 60.0, float(j6_ang), j7_ang))
+            Ti = np.linalg.inv(Tp["05A_wrist"])
+            tool_obs = (
+                apply_mat4(wrist_b, Ti @ Tp["05B_rotor"])
+                + apply_mat4(grip_a, Ti @ Tp["06A_gripper_body"])
+                + apply_mat4(grip_b, Ti @ Tp["06B_gripper_jaw"])
+                + apply_mat4(pen_head, Ti @ Tp["06A_gripper_body"])
+                + apply_mat4(servo_solid + plug_bend_solid, Ti @ Tp["servo_7"])
+            )
+            ov_c = (cam_assy_local ^ tool_obs).volume()
+            max_cam_j6_ov = max(max_cam_j6_ov, ov_c)
+            if ov_c > 0.01:
+                print(f"      [WARN CAM J6={j6_ang}, J7={j7_ang}]: {ov_c:.3f} mm^3")
+            assert ov_c < 1e-4, f"Camera pod J6 sweep collision at J6={j6_ang}, J7={j7_ang}: {ov_c:.3f} mm^3"
+    print(f"    08_Wrist_Camera_Pod + IMX415 vs 05B/06A/06B/07/ID_7 -> Max Collision: {max_cam_j6_ov:7.4f} mm^3 [PASS]")
 
     # [3] Full 7-Servo Insertion-Path Sweep Audit (bottom-load joints include plugged-in 5264-3P bend solid!)
     print("\n[3] 7-Servo Insertion-Path Sweep Audit (20 steps, 0..65mm; bottom-load includes 5264-3P plug)...")
@@ -977,7 +1106,7 @@ def main():
     all_printed = None
     for p in world_links.values():
         all_printed = p if all_printed is None else (all_printed + p)
-    full_asm = all_printed + world_pcb
+    full_asm = all_printed + world_pcb + apply_mat4(cam_hw_solid, T["05A_wrist"])
     for s_man in world_servos.values():
         full_asm = full_asm + s_man
 
@@ -995,6 +1124,7 @@ def main():
         (grip_a,     "06A_Tool_Gripper_Body.stl", True, PRINT_CF_DIR),
         (grip_b,     "06B_Tool_Gripper_Jaw.stl", False, PRINT_CF_DIR),
         (pen_head,   "07_Tool_Spring_Pen_Plotter.stl", True, PRINT_ASA_DIR),
+        (cam_pod,    "08_Wrist_Camera_Pod.stl", False, PRINT_CF_DIR),
     ]
     stl_stats = {}
     for part, fname, require_z0, target_dir in export_specs:
@@ -1046,6 +1176,8 @@ def main():
         "screw_head_max_overlap_mm3": round(max_screw_overlap, 4),
         "passive_worst_engagement_mm3": round(min_pas_worst_eng, 2),
         "plug_bend_max_overlap_mm3": round(max_plug_overlap, 4),
+        "camera_pod_j6_sweep_max_overlap_mm3": round(max_cam_j6_ov, 4),
+        "camera_pose_05a_local": {"xyz_mm": [-49.0, 0.0, 76.5], "tilt_y_deg": CAM_TILT_DEG},
         "servo_insertion_sweeps_mm3": sweep_report,
         "stl_parts": stl_stats,
         "ballast_cm3": round(ballast_cm3, 1),
@@ -1059,7 +1191,7 @@ def main():
     }
     with open(os.path.join(OUT_DIR, "mk6_fit_verification.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2, ensure_ascii=False)
-    print("\nAll 11 printable .stl models + 00 preview + mk6_fit_verification.json verified with ZERO defects!")
+    print("\nAll 12 printable .stl models + 00 preview + mk6_fit_verification.json verified with ZERO defects!")
 
 
 if __name__ == "__main__":

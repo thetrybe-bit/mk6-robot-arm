@@ -2761,7 +2761,7 @@ let staticLineVao = null, staticLineCount = 0;
 let dynLineVao = null, dynLineBuf = null, dynLineCount = 0;
 const stlMeshes = {};
 let stlLoadedCount = 0;
-const STL_IDS = ['01A', '01B', '02', '03', '04A', '04B', '05A', '05B', '06A', '06B', '07'];
+const STL_IDS = ['01A', '01B', '02', '03', '04A', '04B', '05A', '05B', '06A', '06B', '07', '08'];
 
 function compileShader(type, src) {
   const s = gl.createShader(type);
@@ -3255,6 +3255,12 @@ function buildAssemblyDrawList(ang) {
 
   const Tj5 = m4Mul(Tj4, m4Mul(m4Trans(0, 0, 64.0), m4RotY(th5)));
   pushMesh(stlMeshes['05A'], Tj5, cCF, 0.56, 0.08);
+  if (stlMeshes['08']) {
+    pushMesh(stlMeshes['08'], Tj5, cCF, 0.48, 0.14);
+    const Tcam = m4Mul(Tj5, m4Mul(m4Trans(-49.0, 0.0, 76.5), m4RotY(14.0 * Math.PI / 180.0)));
+    pushMesh(cylMesh, m4Mul(Tcam, m4Mul(m4Trans(0, 0, 5.5), m4Scale(9.0, 9.0, 14.5))), [0.09, 0.10, 0.12], 0.28, 0.72);
+    pushMesh(cylMesh, m4Mul(Tcam, m4Mul(m4Trans(0, 0, 19.6), m4Scale(6.6, 6.6, 1.2))), [0.10, 0.24, 0.46], 0.08, 0.90);
+  }
   pushServo(m4Mul(Tj5, m4Mul(m4Trans(0, 0, 59.5 - Y_HORN), m4Mul(m4RotZ(Math.PI*0.5), m4RotX(Math.PI*0.5)))));
 
   const Tj6 = m4Mul(Tj5, m4Mul(m4Trans(0, 0, 59.60), m4RotZ(th6)));

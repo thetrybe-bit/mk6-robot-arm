@@ -65,6 +65,7 @@ STL_PARTS: Dict[str, str] = {
     "06A": os.path.join(_STL_CF, "06A_Tool_Gripper_Body.stl"),
     "06B": os.path.join(_STL_CF, "06B_Tool_Gripper_Jaw.stl"),
     "07": os.path.join(_STL_ASA, "07_Tool_Spring_Pen_Plotter.stl"),
+    "08": os.path.join(_STL_CF, "08_Wrist_Camera_Pod.stl"),
 }
 
 

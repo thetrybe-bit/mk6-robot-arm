@@ -33,7 +33,7 @@
 
 ## Why MK-VI?
 
-- **Pure Python Code-CAD + Automated Interference Audit:** No opaque proprietary CAD blobs. [`cad/generate_mk6_cad.py`](cad/generate_mk6_cad.py) procedurally builds all 11 watertight STLs and verifies 10 extreme poses, 7 servo slide-in insertion sweeps, and fastener head clearances against [`cad/mk6_fit_verification.json`](cad/mk6_fit_verification.json) (`0.0000 mm³` overlap).
+- **Pure Python Code-CAD + Automated Interference Audit:** No opaque proprietary CAD blobs. [`cad/generate_mk6_cad.py`](cad/generate_mk6_cad.py) procedurally builds all 12 watertight STLs (incl. optional dorsal wrist camera pod `08_Wrist_Camera_Pod.stl`) and verifies 10 extreme poses, full-360° `J6` wrist roll clearance, 7 servo slide-in insertion sweeps, and fastener head clearances against [`cad/mk6_fit_verification.json`](cad/mk6_fit_verification.json) (`0.0000 mm³` overlap).
 - **Zero-Hardware WebGL2 Digital Twin & Physics Sandbox:** Clone and run immediately without any servos. Includes real STL mesh rendering on a solid 3D workbench with arm-vs-desk collision blocking & Coulomb friction resistance, 6-DOF analytical + DLS inverse kinematics, a NumPy 3D rigid-body grasp/stacking sandbox, camera-relative jogging + a `2D Plane` top-down XY radar & Z-height/pressure rail, persistent 7-servo live telemetry dock, PS5 DualSense proportional haptic teleoperation, keyframe teach & replay, and a single-stroke vector pen plotter engine.
 - **Real-Hardware Console OS & Safety Diagnostics (`v3.3.1`):** Supports automatic online servo chain detection with weighted DLS Jacobian velocity routing (even when upper joints are disconnected or approaching joint limits), configurable fixed facing + planar WASD (`W/S/A/D` + `E/Q`), slow `+6°` per-servo direction self-check with zero-jump sign flip, a 2-step safe straighten-and-reset wizard, and ST-3215 stall/thermal/EEPROM middle (`2048`) calibration diagnostics.
 - **Low-Cost, Zero-Nut Hardware Stack (~$100–$120):** Uses 7× standardized **Feetech ST-3215-C018** (12V 30 kg·cm dual-shaft) servos, 1× **Waveshare Bus Servo Adapter (A)**, only **two screw sizes** (`M2×6` and `M3×6`), a 1.18 kg steel-ball weighted base, and a 60° **dovetail quick-change tool mount** (dual-jaw gripper & coaxial spring pen plotter).
@@ -100,8 +100,9 @@ Verified against official Waveshare/Feetech `ST3215.dxf` / `ST3215.step` dual-bo
 | **10-Pose Multi-Joint Interference** | `0.0000 mm³` | Ready, Zero, Deep Reach, Extreme Reverse, and J1/J3/J5 limits |
 | **7-Servo Insertion Sweeps (0–65 mm)** | `0.0000 mm³` | Bottom-load joints (`ID_1/4/6`) swept **with plugged-in 5264-3P cable bends** |
 | **3D 5264-3P Plug Bend Envelopes** | `0.0000 mm³` | `14.5 mm` rear plug + thick cable bend clearance across 10 poses × 7 servos |
-| **Fastener Head & Worst-Case Reach** | `0.0000 mm³` | 32× `M2×6` (fixed `-29.00 mm` holes) + 44× `M3×6` (passive worst-case: `49.60 mm³`) |
-| **Watertight Single-Component STLs** | `11 / 11 PASS` | 3× Base/Pen (`cad/stl/asa/`) + 8× Arm/Gripper (`cad/stl/cf/`) |
+| **Wrist Camera Pod 360° `J6` Roll** | `0.0000 mm³` | `08_Wrist_Camera_Pod.stl` + IMX415/AR0234 envelope across 22 `J6`/`J7` sweep poses |
+| **Fastener Head & Worst-Case Reach** | `0.0000 mm³` | 32× `M2×6` (fixed `-29.00 mm` holes) + 44× `M3×6` (passive worst-case: `49.60 mm³`) + 2× pod `M3×6` (`53.00 mm³`) |
+| **Watertight Single-Component STLs** | `12 / 12 PASS` | 3× Base/Pen (`cad/stl/asa/`) + 9× Arm/Gripper/Camera Pod (`cad/stl/cf/`) |
 | **Base Steel-Ball Ballast Capacity** | `244.3 cm³` (~`1.18 kg`) | 3 sealed outer chambers + lowered ceiling for `7.0 mm` deep `R=29 mm` raceway |
 | **Max Daisy-Chain Cable Span** | `139.2 mm / 200 mm` | Longest span (`ID_2 → ID_3`, including +28 mm bend slack) fits stock cables |
 

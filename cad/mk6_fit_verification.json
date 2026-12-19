@@ -45,6 +45,15 @@
   "screw_head_max_overlap_mm3": 0.0,
   "passive_worst_engagement_mm3": 49.6,
   "plug_bend_max_overlap_mm3": 0.0,
+  "camera_pod_j6_sweep_max_overlap_mm3": 0.0,
+  "camera_pose_05a_local": {
+    "xyz_mm": [
+      -49.0,
+      0.0,
+      76.5
+    ],
+    "tilt_y_deg": 14.0
+  },
   "servo_insertion_sweeps_mm3": {
     "ID_1 -> 01A_base (bottom-load -Z +plug)": 0.0,
     "ID_2 -> 02_yoke (top-load +Z)": 0.0,
@@ -115,7 +124,7 @@
         50.3,
         73.7
       ],
-      "vol_cm3": 51.6,
+      "vol_cm3": 51.5,
       "min_z_mm": -14.8
     },
     "05B_Wrist_Dovetail_Rotor.stl": {
@@ -153,6 +162,15 @@
       ],
       "vol_cm3": 19.1,
       "min_z_mm": 0.0
+    },
+    "08_Wrist_Camera_Pod.stl": {
+      "bbox_mm": [
+        42.8,
+        42.8,
+        45.0
+      ],
+      "vol_cm3": 13.6,
+      "min_z_mm": 44.0
     }
   },
   "ballast_cm3": 244.3,
