@@ -642,6 +642,80 @@
     overflow-y: auto;
   }
   .mini-act-btn { padding: 2px 5px; font-size: 10px; border-radius: 4px; }
+  .ps5-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600; padding: 4px 8px;
+    color: var(--ink-muted); border-color: var(--border);
+  }
+  .ps5-chip.on { color: #15803d; border-color: #86efac; background: #f0fdf4; }
+  .ps5-chip.fine { color: #b45309; border-color: #fcd34d; background: #fffbeb; }
+  .ps5-chip.cam { color: #1d4ed8; border-color: #93c5fd; background: #eff6ff; }
+  .ps5-panel {
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 9px;
+  }
+  .ps5-status {
+    font-size: 11px; line-height: 1.4; color: var(--ink-muted);
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 8px; margin-bottom: 8px;
+  }
+  .ps5-status strong { color: var(--ink); }
+  .ps5-badge {
+    display: inline-block; font-size: 9.5px; font-weight: 700;
+    padding: 1px 5px; border-radius: 4px; margin-left: 4px;
+    background: #e5e7eb; color: #374151;
+    font-family: "SF Mono", Menlo, monospace;
+  }
+  .ps5-badge.ok { background: #dcfce7; color: #166534; }
+  .ps5-badge.fine { background: #fef3c7; color: #92400e; }
+  .ps5-badge.cam { background: #dbeafe; color: #1e40af; }
+  .ps5-viz-row {
+    display: grid; grid-template-columns: auto auto 1fr; gap: 8px; align-items: center;
+    margin-bottom: 8px;
+  }
+  .ps5-stick-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--ink-muted); }
+  .ps5-stick-box {
+    position: relative; width: 54px; height: 54px; border-radius: 50%;
+    background: var(--surface); border: 1px solid var(--border-strong);
+  }
+  .ps5-stick-box::before, .ps5-stick-box::after {
+    content: ""; position: absolute; background: rgba(0,0,0,0.08);
+  }
+  .ps5-stick-box::before { left: 50%; top: 2px; bottom: 2px; width: 1px; transform: translateX(-0.5px); }
+  .ps5-stick-box::after { top: 50%; left: 2px; right: 2px; height: 1px; transform: translateY(-0.5px); }
+  .ps5-dz-ring {
+    position: absolute; left: 50%; top: 50%; border-radius: 50%;
+    border: 1px dashed rgba(37,99,235,0.45);
+    transform: translate(-50%, -50%); pointer-events: none;
+  }
+  .ps5-dot {
+    position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; border-radius: 50%;
+    background: #111315; border: 1.5px solid #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    transform: translate(-50%, -50%); pointer-events: none;
+  }
+  .ps5-dot.active { background: #2563eb; }
+  .ps5-trigs { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .ps5-trig-row { display: grid; grid-template-columns: 20px 1fr 30px; gap: 5px; align-items: center; font-size: 10.5px; color: var(--ink-muted); }
+  .ps5-trig-bar { height: 7px; border-radius: 4px; background: #e5e7eb; overflow: hidden; }
+  .ps5-trig-fill { height: 100%; width: 0%; background: #2563eb; border-radius: 4px; transition: width 0.04s linear; }
+  .ps5-trig-fill.r2 { background: #ea580c; }
+  .ps5-opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; font-size: 11px; color: var(--ink-muted); margin-bottom: 8px; align-items: center; }
+  .ps5-opt-grid label { display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--ink); }
+  .ps5-map-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3px 6px;
+    font-size: 10.5px; color: var(--ink-muted);
+    padding-top: 6px; border-top: 1px solid var(--border);
+  }
+  .ps5-map-grid div { display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ps5-key {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 24px; padding: 1px 4px; border-radius: 4px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    font-family: "SF Mono", Menlo, monospace; font-size: 9.5px; font-weight: 700; color: var(--ink);
+  }
   input[type="range"] { width: 100%; accent-color: var(--ink); cursor: pointer; height: 4px; }
 
   details.ik-fold summary {
@@ -710,6 +784,7 @@
 
       <button class="btn" id="btnTorque" onclick="toggleTorque()">已上力</button>
       <button class="btn" id="btnStraightenReset" data-i18n="resetStraightBtn" onclick="startStraightenReset()" title="两步安全重设：先松劲 → 手动掰直 → 锁定为默认 0°">扳直重设</button>
+      <button class="btn ps5-chip" id="ps5Chip" onclick="focusPs5Panel()" title="PS5 DualSense 手柄状态与设置">🎮 PS5</button>
       <button class="btn" id="btnLang" onclick="toggleLanguage()" style="min-width:44px;font-weight:700;">EN</button>
       <button class="btn estop" data-i18n="estop" onclick="triggerEstop()">急停 Space</button>
     </div>
@@ -917,6 +992,71 @@
               </div>
               <div style="font-size:11px; color:var(--ink-muted);" id="kbHint" data-i18n="kbHint">快捷键: WASD/QE 移动 · Z/X 夹爪 · 按住 Shift 精调</div>
             </div>
+
+            <details class="ik-fold ps5-panel" id="ps5PanelDetails">
+              <summary>
+                <span data-i18n="ps5PanelTitle">🎮 PS5 DualSense 手柄适配与设置</span>
+                <span class="mono" id="ps5SummaryState" style="float:right;font-size:10.5px;">未连接</span>
+              </summary>
+              <div class="ps5-status" id="ps5StatusBox">
+                <span id="ps5GuideText" data-i18n="ps5Guide">蓝牙配对：同时按住 PS + Create 约 3 秒至灯条快闪，在 Mac 蓝牙中连接 DualSense（或直插 USB-C），连上后按任意键激活。</span>
+                <span id="ps5ConnMeta" style="display:none;">
+                  <strong id="ps5DevName">DualSense</strong>
+                  <span class="ps5-badge ok" id="ps5MapBadge">STD</span>
+                  <span class="ps5-badge" id="ps5ModBadge" style="display:none;"></span>
+                </span>
+              </div>
+              <div class="ps5-viz-row">
+                <div class="ps5-stick-wrap">
+                  <div class="ps5-stick-box"><div class="ps5-dz-ring" id="gpDzRingL"></div><div class="ps5-dot" id="gpDotL"></div></div>
+                  <span class="mono">L</span>
+                </div>
+                <div class="ps5-stick-wrap">
+                  <div class="ps5-stick-box"><div class="ps5-dz-ring" id="gpDzRingR"></div><div class="ps5-dot" id="gpDotR"></div></div>
+                  <span class="mono">R</span>
+                </div>
+                <div class="ps5-trigs">
+                  <div class="ps5-trig-row"><span class="mono">L2</span><div class="ps5-trig-bar"><div class="ps5-trig-fill" id="gpBarL2"></div></div><span class="mono" id="gpValL2">0%</span></div>
+                  <div class="ps5-trig-row"><span class="mono">R2</span><div class="ps5-trig-bar"><div class="ps5-trig-fill r2" id="gpBarR2"></div></div><span class="mono" id="gpValR2">0%</span></div>
+                  <div style="display:flex;gap:4px;margin-top:2px;">
+                    <button class="btn mini-act-btn" style="flex:1;" data-i18n="ps5TestRumble" onclick="testPs5Rumble()">测震动</button>
+                    <button class="btn mini-act-btn" style="flex:1;" data-i18n="ps5ZeroStick" onclick="calibratePs5Center()">校准中位</button>
+                  </div>
+                </div>
+              </div>
+              <div class="ps5-opt-grid">
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <span data-i18n="ps5LayoutLabel">布局</span>
+                  <select id="gpLayoutSel" onchange="onPs5PrefChange()" style="flex:1;padding:2px 4px;font-size:10.5px;">
+                    <option value="planar" data-i18n="ps5LayoutPlanar">桌面 XY</option>
+                    <option value="vertical" data-i18n="ps5LayoutVert">上下左右</option>
+                  </select>
+                </div>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <span data-i18n="ps5DzLabel">死区</span>
+                  <input type="range" id="gpDzSlider" min="0.06" max="0.25" step="0.01" value="0.13" oninput="onPs5PrefChange()" style="flex:1;">
+                  <span class="mono" id="gpDzVal" style="min-width:28px;text-align:right;">0.13</span>
+                </div>
+                <label><input type="checkbox" id="gpExpoChk" checked onchange="onPs5PrefChange()"> <span data-i18n="ps5ExpoLabel">微调柔顺曲线</span></label>
+                <label><input type="checkbox" id="gpRumbleChk" checked onchange="onPs5PrefChange()"> <span data-i18n="ps5RumbleLabel">力反馈震动</span></label>
+                <label><input type="checkbox" id="gpInvFwdChk" onchange="onPs5PrefChange()"> <span data-i18n="ps5InvFwd">反转前后</span></label>
+                <label><input type="checkbox" id="gpInvZChk" onchange="onPs5PrefChange()"> <span data-i18n="ps5InvZ">反转上下</span></label>
+              </div>
+              <div class="ps5-map-grid">
+                <div><span class="ps5-key">L</span><span data-i18n="ps5MapLStick">前后/左右</span></div>
+                <div><span class="ps5-key">R</span><span data-i18n="ps5MapRStick">升降 · 旋腕 J6</span></div>
+                <div><span class="ps5-key">L2/R2</span><span data-i18n="ps5MapTrig">夹爪张开/闭合</span></div>
+                <div><span class="ps5-key">L1</span><span data-i18n="ps5MapL1">按住 0.3× 精调</span></div>
+                <div><span class="ps5-key">R1</span><span data-i18n="ps5MapR1">按住转 3D 视角</span></div>
+                <div><span class="ps5-key">十字</span><span data-i18n="ps5MapDpad">↑↓俯仰 ←→速度</span></div>
+                <div><span class="ps5-key">○</span><span data-i18n="ps5MapCircle">急停卸力</span></div>
+                <div><span class="ps5-key">×</span><span data-i18n="ps5MapCross">录制示教点</span></div>
+                <div><span class="ps5-key">△</span><span data-i18n="ps5MapTri">待机姿态</span></div>
+                <div><span class="ps5-key">□</span><span data-i18n="ps5MapSq">切爪子朝向</span></div>
+                <div><span class="ps5-key">Opt</span><span data-i18n="ps5MapOpt">卸力时恢复上力</span></div>
+                <div><span class="ps5-key">Cre</span><span data-i18n="ps5MapCreate">固定/跟随视角</span></div>
+              </div>
+            </details>
           </div>
 
           <!-- PANE B: JOINT PENDANT -->
@@ -1154,6 +1294,18 @@ const I18N = {
     calNorm: '正向 +1', calInv: '反向 -1', calSave: '保存标定配置', cfgSaved: '配置已保存',
     mapBase: '底座', mapFwd: '前 +X', mapLeft: '左 +Y', mapRight: '右 -Y', railDesk: '桌面 0',
     cadLoading: '加载 3D 实体模型...',
+    ps5PanelTitle: '🎮 PS5 DualSense 手柄适配与设置',
+    ps5Guide: '蓝牙配对：同时按住 PS + Create 约 3 秒至灯条快闪，在 Mac 蓝牙中连接 DualSense（或直插 USB-C），连上后按任意键激活。',
+    ps5LayoutLabel: '布局', ps5LayoutPlanar: '桌面 XY', ps5LayoutVert: '上下左右',
+    ps5DzLabel: '死区', ps5ExpoLabel: '微调柔顺曲线', ps5RumbleLabel: '力反馈震动',
+    ps5InvFwd: '反转前后', ps5InvZ: '反转上下',
+    ps5TestRumble: '测震动', ps5ZeroStick: '校准中位',
+    ps5MapLStick: '前后/左右', ps5MapRStick: '升降 · 旋腕 J6',
+    ps5MapTrig: '夹爪张开/闭合', ps5MapL1: '按住 0.3× 精调',
+    ps5MapR1: '按住转 3D 视角', ps5MapDpad: '↑↓俯仰 ←→速度',
+    ps5MapCircle: '急停卸力', ps5MapCross: '录制示教点',
+    ps5MapTri: '待机姿态', ps5MapSq: '切爪子朝向',
+    ps5MapOpt: '卸力时恢复上力', ps5MapCreate: '固定/跟随视角',
   },
   en: {
     pageTitle: 'MK-VI V3.4 · 3D Robot Arm Digital Twin Console',
@@ -1210,6 +1362,18 @@ const I18N = {
     calNorm: 'Normal +1', calInv: 'Invert -1', calSave: 'Save Calibration', cfgSaved: 'Config saved',
     mapBase: 'Base', mapFwd: 'Fwd +X', mapLeft: 'L +Y', mapRight: 'R -Y', railDesk: 'Desk 0',
     cadLoading: 'Loading 3D CAD meshes...',
+    ps5PanelTitle: '🎮 PS5 DualSense Controller & Setup',
+    ps5Guide: 'Bluetooth: hold PS + Create for ~3s until lightbar flashes, pair DualSense in macOS Bluetooth (or plug USB-C), then press any button.',
+    ps5LayoutLabel: 'Layout', ps5LayoutPlanar: 'Planar XY', ps5LayoutVert: 'Up/Dn/L/R',
+    ps5DzLabel: 'Deadzone', ps5ExpoLabel: 'Fine Curve', ps5RumbleLabel: 'Haptics',
+    ps5InvFwd: 'Inv Fwd', ps5InvZ: 'Inv Z',
+    ps5TestRumble: 'Rumble', ps5ZeroStick: 'Zero Drift',
+    ps5MapLStick: 'Fwd/Bk · L/R', ps5MapRStick: 'Height · J6 Roll',
+    ps5MapTrig: 'Grip Open/Close', ps5MapL1: 'Hold 0.3× Fine',
+    ps5MapR1: 'Hold Orbit Cam', ps5MapDpad: '↑↓Pitch ←→Speed',
+    ps5MapCircle: 'E-STOP Limp', ps5MapCross: 'Record Pose',
+    ps5MapTri: 'Ready Pose', ps5MapSq: 'Cycle Pitch',
+    ps5MapOpt: 'Re-Enable Torque', ps5MapCreate: 'Fixed/Cam Dir',
   },
 };
 
@@ -3314,55 +3478,457 @@ function drawSolidItem(mesh, M, color, rough, metal, emissive) {
 
 const glReady = initGL();
 
+const PS5_PREFS_KEY = 'mk6_ps5_prefs';
+const gpPrefs = loadPs5Prefs();
 let lastGpSend = 0;
 let lastGpRumble = 0;
+let lastGpHudMs = 0;
+let lastGpConnected = false;
+let lastGpId = '';
+let lastGpSig = '';
 const gpPrevBtns = {};
-function pollGamepad(now) {
-  if (!navigator.getGamepads) return;
-  const gps = navigator.getGamepads();
-  let gp = null;
-  for (const g of gps) {
-    if (g && g.connected) { gp = g; break; }
-  }
-  if (!gp) return;
 
+function loadPs5Prefs() {
+  const def = { layout: 'planar', deadzone: 0.13, expo: true, rumble: true, invFwd: false, invZ: false, bias: [0, 0, 0, 0] };
+  try {
+    const raw = JSON.parse(localStorage.getItem(PS5_PREFS_KEY) || 'null');
+    if (!raw || typeof raw !== 'object') return def;
+    const bias = Array.isArray(raw.bias) && raw.bias.length === 4 ? raw.bias.map(v => Math.max(-0.3, Math.min(0.3, Number(v) || 0))) : [0, 0, 0, 0];
+    return {
+      layout: raw.layout === 'vertical' ? 'vertical' : 'planar',
+      deadzone: Math.max(0.06, Math.min(0.25, Number(raw.deadzone) || 0.13)),
+      expo: raw.expo !== false,
+      rumble: raw.rumble !== false,
+      invFwd: Boolean(raw.invFwd),
+      invZ: Boolean(raw.invZ),
+      bias,
+    };
+  } catch (e) {
+    return def;
+  }
+}
+
+function savePs5Prefs() {
+  try { localStorage.setItem(PS5_PREFS_KEY, JSON.stringify(gpPrefs)); } catch (e) {}
+}
+
+function syncPs5PrefUI() {
+  const lay = document.getElementById('gpLayoutSel');
+  const dzEl = document.getElementById('gpDzSlider');
+  const dzVal = document.getElementById('gpDzVal');
+  const expoEl = document.getElementById('gpExpoChk');
+  const rmbEl = document.getElementById('gpRumbleChk');
+  const invF = document.getElementById('gpInvFwdChk');
+  const invZ = document.getElementById('gpInvZChk');
+  if (lay) lay.value = gpPrefs.layout;
+  if (dzEl) dzEl.value = String(gpPrefs.deadzone.toFixed(2));
+  if (dzVal) dzVal.textContent = gpPrefs.deadzone.toFixed(2);
+  if (expoEl) expoEl.checked = gpPrefs.expo;
+  if (rmbEl) rmbEl.checked = gpPrefs.rumble;
+  if (invF) invF.checked = gpPrefs.invFwd;
+  if (invZ) invZ.checked = gpPrefs.invZ;
+  const ringPx = Math.round(gpPrefs.deadzone * 54);
+  ['gpDzRingL', 'gpDzRingR'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.style.width = `${ringPx}px`; el.style.height = `${ringPx}px`; }
+  });
+}
+
+function onPs5PrefChange() {
+  const lay = document.getElementById('gpLayoutSel');
+  const dzEl = document.getElementById('gpDzSlider');
+  const expoEl = document.getElementById('gpExpoChk');
+  const rmbEl = document.getElementById('gpRumbleChk');
+  const invF = document.getElementById('gpInvFwdChk');
+  const invZ = document.getElementById('gpInvZChk');
+  if (lay) gpPrefs.layout = lay.value === 'vertical' ? 'vertical' : 'planar';
+  if (dzEl) gpPrefs.deadzone = Math.max(0.06, Math.min(0.25, Number(dzEl.value) || 0.13));
+  if (expoEl) gpPrefs.expo = expoEl.checked;
+  if (rmbEl) gpPrefs.rumble = rmbEl.checked;
+  if (invF) gpPrefs.invFwd = invF.checked;
+  if (invZ) gpPrefs.invZ = invZ.checked;
+  savePs5Prefs();
+  syncPs5PrefUI();
+}
+
+function focusPs5Panel() {
+  if (activeTabIdx !== 0) {
+    const t0 = document.querySelectorAll('.tab-btn')[0];
+    if (t0) switchTab(0, t0);
+  }
+  const det = document.getElementById('ps5PanelDetails');
+  if (det) {
+    det.open = true;
+    det.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function pickBestGamepad() {
+  if (!navigator.getGamepads) return null;
+  const gps = navigator.getGamepads();
+  let fallback = null;
+  for (const g of gps) {
+    if (!g || !g.connected) continue;
+    const idLow = String(g.id || '').toLowerCase();
+    if (idLow.includes('dualsense') || idLow.includes('054c') || idLow.includes('0ce6') || idLow.includes('wireless controller')) {
+      return g;
+    }
+    if (!fallback) fallback = g;
+  }
+  return fallback;
+}
+
+function triggerGpRumble(gp, durationMs = 70, weak = 0.35, strong = 0.25) {
+  if (!gpPrefs.rumble || !gp || !gp.vibrationActuator || !gp.vibrationActuator.playEffect) return;
+  gp.vibrationActuator.playEffect('dual-rumble', {
+    startDelay: 0,
+    duration: durationMs,
+    weakMagnitude: Math.max(0, Math.min(1, weak)),
+    strongMagnitude: Math.max(0, Math.min(1, strong)),
+  }).catch(() => {});
+}
+
+function testPs5Rumble() {
+  const gp = pickBestGamepad();
+  if (!gp) {
+    showToast(uiLang === 'en' ? 'No PS5 controller detected — press any button first' : '未检测到 PS5 手柄，请先连接并按任意键激活', 'warn');
+    return;
+  }
+  const prev = gpPrefs.rumble;
+  gpPrefs.rumble = true;
+  triggerGpRumble(gp, 180, 0.75, 0.65);
+  gpPrefs.rumble = prev;
+  showToast(uiLang === 'en' ? 'Haptic pulse sent!' : '已发送震动测试脉冲', 'ok', 1800);
+}
+
+function readRawDualSenseAxes(gp) {
+  const ax = gp.axes || [];
+  const isStd = gp.mapping === 'standard';
+  if (isStd || ax.length < 6) {
+    const l2b = gp.buttons && gp.buttons[6] ? Number(gp.buttons[6].value || 0) : 0;
+    const r2b = gp.buttons && gp.buttons[7] ? Number(gp.buttons[7].value || 0) : 0;
+    return {
+      lx: ax[0] || 0,
+      ly: ax[1] || 0,
+      rx: ax[2] || 0,
+      ry: ax[3] || 0,
+      l2: Math.max(0, Math.min(1, l2b)),
+      r2: Math.max(0, Math.min(1, r2b)),
+      modeTag: isStd ? 'STD' : 'GEN',
+    };
+  }
+  // Non-standard macOS DualSense raw HID layout: axes[3]/axes[4] are L2/R2 resting at -1.0, RY sits on axes[5]
+  return {
+    lx: ax[0] || 0,
+    ly: ax[1] || 0,
+    rx: ax[2] || 0,
+    ry: ax[5] || 0,
+    l2: Math.max(0, Math.min(1, ((ax[3] ?? -1) + 1) * 0.5)),
+    r2: Math.max(0, Math.min(1, ((ax[4] ?? -1) + 1) * 0.5)),
+    modeTag: 'RAW-HID',
+  };
+}
+
+function shapeStickAxis(raw, bias, dz, expo) {
+  const c = Math.max(-1, Math.min(1, (raw || 0) - (bias || 0)));
+  const mag = Math.abs(c);
+  if (mag < dz) return 0;
+  const u = Math.min(1, (mag - dz) / Math.max(0.05, 1 - dz));
+  const curved = expo ? (0.35 * u + 0.65 * u * u) : u;
+  return Math.sign(c) * curved;
+}
+
+function calibratePs5Center() {
+  const gp = pickBestGamepad();
+  if (!gp) {
+    showToast(uiLang === 'en' ? 'Connect PS5 controller first' : '请先连接 PS5 手柄再校准中位', 'warn');
+    return;
+  }
+  const r = readRawDualSenseAxes(gp);
+  gpPrefs.bias = [
+    Math.max(-0.3, Math.min(0.3, r.lx)),
+    Math.max(-0.3, Math.min(0.3, r.ly)),
+    Math.max(-0.3, Math.min(0.3, r.rx)),
+    Math.max(-0.3, Math.min(0.3, r.ry)),
+  ];
+  savePs5Prefs();
+  triggerGpRumble(gp, 60, 0.4, 0.2);
+  showToast(
+    uiLang === 'en'
+      ? `Center drift zeroed (${gpPrefs.bias.map(v => v.toFixed(2)).join(', ')})`
+      : `已记录当前摇杆中位零偏 (${gpPrefs.bias.map(v => v.toFixed(2)).join(', ')})`,
+    'ok',
+    2600
+  );
+}
+
+function updatePs5Hud(gp, norm, shaped, fineHeld, camHeld, now) {
+  const chip = document.getElementById('ps5Chip');
+  const sumEl = document.getElementById('ps5SummaryState');
+  const guide = document.getElementById('ps5GuideText');
+  const meta = document.getElementById('ps5ConnMeta');
+  const devName = document.getElementById('ps5DevName');
+  const mapBadge = document.getElementById('ps5MapBadge');
+  const modBadge = document.getElementById('ps5ModBadge');
+  const isEn = uiLang === 'en';
+
+  if (!gp) {
+    const sig = `off:${uiLang}`;
+    if (lastGpSig !== sig) {
+      lastGpSig = sig;
+      if (chip) { chip.className = 'btn ps5-chip'; chip.textContent = '🎮 PS5'; }
+      if (sumEl) sumEl.textContent = isEn ? 'Offline' : '未连接';
+      if (guide) guide.style.display = '';
+      if (meta) meta.style.display = 'none';
+      const dotL = document.getElementById('gpDotL');
+      const dotR = document.getElementById('gpDotR');
+      if (dotL) { dotL.style.left = '50%'; dotL.style.top = '50%'; dotL.classList.remove('active'); }
+      if (dotR) { dotR.style.left = '50%'; dotR.style.top = '50%'; dotR.classList.remove('active'); }
+      const b2 = document.getElementById('gpBarL2'), b3 = document.getElementById('gpBarR2');
+      const v2 = document.getElementById('gpValL2'), v3 = document.getElementById('gpValR2');
+      if (b2) b2.style.width = '0%'; if (b3) b3.style.width = '0%';
+      if (v2) v2.textContent = '0%'; if (v3) v3.textContent = '0%';
+    }
+    return;
+  }
+
+  const modeKey = camHeld ? 'cam' : (fineHeld ? 'fine' : 'on');
+  const sig = `${modeKey}:${gp.id}:${norm.modeTag}:${uiLang}`;
+  if (lastGpSig !== sig) {
+    lastGpSig = sig;
+    if (chip) {
+      chip.className = `btn ps5-chip ${modeKey}`;
+      chip.textContent = camHeld
+        ? (isEn ? '🎮 Cam R1' : '🎮 视角 R1')
+        : (fineHeld ? (isEn ? '🎮 Fine L1' : '🎮 精调 L1') : '🎮 PS5');
+    }
+    if (sumEl) {
+      sumEl.textContent = camHeld
+        ? (isEn ? 'Cam Orbit' : '视角模式')
+        : (fineHeld ? (isEn ? 'Fine 0.3×' : '精调 0.3×') : (isEn ? `Connected (${norm.modeTag})` : `已连接 (${norm.modeTag})`));
+    }
+    if (guide) guide.style.display = 'none';
+    if (meta) meta.style.display = '';
+    if (devName) {
+      const cleanName = String(gp.id || 'PS5 DualSense').replace(/\(.*\)/g, '').trim();
+      devName.textContent = cleanName.slice(0, 26) || 'DualSense';
+    }
+    if (mapBadge) mapBadge.textContent = norm.modeTag;
+    if (modBadge) {
+      if (camHeld) {
+        modBadge.style.display = '';
+        modBadge.className = 'ps5-badge cam';
+        modBadge.textContent = isEn ? 'R1 CAM' : 'R1 视角';
+      } else if (fineHeld) {
+        modBadge.style.display = '';
+        modBadge.className = 'ps5-badge fine';
+        modBadge.textContent = isEn ? 'L1 0.3×' : 'L1 精调';
+      } else {
+        modBadge.style.display = 'none';
+      }
+    }
+  }
+
+  if (now - lastGpHudMs < 33) return;
+  lastGpHudMs = now;
+  const det = document.getElementById('ps5PanelDetails');
+  if (!det || !det.open) return;
+
+  const dotL = document.getElementById('gpDotL');
+  const dotR = document.getElementById('gpDotR');
+  if (dotL) {
+    dotL.style.left = `${50 + Math.max(-1, Math.min(1, norm.lx - gpPrefs.bias[0])) * 40}%`;
+    dotL.style.top = `${50 + Math.max(-1, Math.min(1, norm.ly - gpPrefs.bias[1])) * 40}%`;
+    dotL.classList.toggle('active', Math.abs(shaped.lx) + Math.abs(shaped.ly) > 0.01);
+  }
+  if (dotR) {
+    dotR.style.left = `${50 + Math.max(-1, Math.min(1, norm.rx - gpPrefs.bias[2])) * 40}%`;
+    dotR.style.top = `${50 + Math.max(-1, Math.min(1, norm.ry - gpPrefs.bias[3])) * 40}%`;
+    dotR.classList.toggle('active', Math.abs(shaped.rx) + Math.abs(shaped.ry) > 0.01);
+  }
+  const l2Pct = Math.round(norm.l2 * 100);
+  const r2Pct = Math.round(norm.r2 * 100);
+  const b2 = document.getElementById('gpBarL2'), b3 = document.getElementById('gpBarR2');
+  const v2 = document.getElementById('gpValL2'), v3 = document.getElementById('gpValR2');
+  if (b2) b2.style.width = `${l2Pct}%`;
+  if (b3) b3.style.width = `${r2Pct}%`;
+  if (v2) v2.textContent = `${l2Pct}%`;
+  if (v3) v3.textContent = `${r2Pct}%`;
+}
+
+syncPs5PrefUI();
+window.addEventListener('gamepadconnected', (e) => {
+  Object.keys(gpPrevBtns).forEach(k => delete gpPrevBtns[k]);
+  lastGpSig = '';
+  const name = (e.gamepad && e.gamepad.id) ? e.gamepad.id.split('(')[0].trim() : 'DualSense';
+  showToast(uiLang === 'en' ? `🎮 Controller connected: ${name}` : `🎮 手柄已连接：${name}`, 'ok', 2800);
+  triggerGpRumble(e.gamepad, 85, 0.45, 0.30);
+});
+window.addEventListener('gamepaddisconnected', () => {
+  Object.keys(gpPrevBtns).forEach(k => delete gpPrevBtns[k]);
+  lastGpConnected = false;
+  lastGpId = '';
+  lastGpSig = '';
+  showToast(uiLang === 'en' ? '🎮 Controller disconnected' : '🎮 手柄已断开连接', 'warn', 2400);
+});
+
+function pollGamepad(now) {
+  const gp = pickBestGamepad();
+  if (!gp) {
+    if (lastGpConnected) {
+      lastGpConnected = false;
+      lastGpId = '';
+      Object.keys(gpPrevBtns).forEach(k => delete gpPrevBtns[k]);
+    }
+    updatePs5Hud(null, null, null, false, false, now);
+    return;
+  }
+  if (!lastGpConnected || lastGpId !== gp.id) {
+    lastGpConnected = true;
+    lastGpId = gp.id;
+    Object.keys(gpPrevBtns).forEach(k => delete gpPrevBtns[k]);
+  }
+
+  const norm = readRawDualSenseAxes(gp);
+  const dzValCfg = gpPrefs.deadzone;
+  const expo = gpPrefs.expo;
+  const shaped = {
+    lx: shapeStickAxis(norm.lx, gpPrefs.bias[0], dzValCfg, expo),
+    ly: shapeStickAxis(norm.ly, gpPrefs.bias[1], dzValCfg, expo),
+    rx: shapeStickAxis(norm.rx, gpPrefs.bias[2], dzValCfg, expo),
+    ry: shapeStickAxis(norm.ry, gpPrefs.bias[3], dzValCfg, expo),
+  };
+  const btnDown = idx => Boolean(gp.buttons && gp.buttons[idx] && gp.buttons[idx].pressed);
   const btnEdge = (idx, fn) => {
-    const down = Boolean(gp.buttons[idx] && gp.buttons[idx].pressed);
+    const down = btnDown(idx);
     if (down && !gpPrevBtns[idx]) fn();
     gpPrevBtns[idx] = down;
   };
-  btnEdge(1, triggerEstop);
-  btnEdge(0, teachRecord);
-  btnEdge(3, () => applyPreset('ready'));
+  const fineHeld = btnDown(4); // L1
+  const camHeld = btnDown(5);  // R1
+  const wizActive = Boolean(latestState && latestState.reset_wizard_active);
 
-  if (latestState && latestState.limit_rumble && now - lastGpRumble > 180 && gp.vibrationActuator && gp.vibrationActuator.playEffect) {
+  updatePs5Hud(gp, norm, shaped, fineHeld, camHeld, now);
+
+  // Circle (1): Emergency stop ALWAYS stays live even during reset wizard
+  btnEdge(1, () => {
+    triggerEstop();
+    triggerGpRumble(gp, 160, 1.0, 0.95);
+    showToast(uiLang === 'en' ? '🛑 PS5 E-STOP: Torque OFF' : '🛑 PS5 急停已触发（已卸力）', 'err', 2600);
+  });
+
+  if (wizActive) return;
+
+  btnEdge(0, () => {
+    teachRecord();
+    triggerGpRumble(gp, 55, 0.40, 0.20);
+  });
+  btnEdge(2, () => {
+    const curP = latestState ? Number(latestState.cart_pitch || 135) : 135;
+    const nextP = Math.abs(curP - 180) < 18 ? 135 : (Math.abs(curP - 135) < 18 ? 90 : 180);
+    lockOrientation(nextP);
+    triggerGpRumble(gp, 50, 0.32, 0.16);
+    showToast(uiLang === 'en' ? `Tool pitch → ${nextP}°` : `爪子朝向 → ${nextP}°`, 'info', 1600);
+  });
+  btnEdge(3, () => {
+    applyPreset('ready');
+    triggerGpRumble(gp, 55, 0.35, 0.18);
+  });
+  btnEdge(14, () => {
+    if (contSpeedIdx > 0) {
+      contSpeedIdx -= 1;
+      const spdBtn = document.getElementById('spdToggleBtn');
+      if (spdBtn) spdBtn.textContent = CONT_SPEEDS[contSpeedIdx].label[uiLang] || CONT_SPEEDS[contSpeedIdx].label.zh;
+      triggerGpRumble(gp, 45, 0.26, 0.12);
+      showToast(CONT_SPEEDS[contSpeedIdx].label[uiLang] || CONT_SPEEDS[contSpeedIdx].label.zh, 'info', 1200);
+    }
+  });
+  btnEdge(15, () => {
+    if (contSpeedIdx < CONT_SPEEDS.length - 1) {
+      contSpeedIdx += 1;
+      const spdBtn = document.getElementById('spdToggleBtn');
+      if (spdBtn) spdBtn.textContent = CONT_SPEEDS[contSpeedIdx].label[uiLang] || CONT_SPEEDS[contSpeedIdx].label.zh;
+      triggerGpRumble(gp, 45, 0.36, 0.20);
+      showToast(CONT_SPEEDS[contSpeedIdx].label[uiLang] || CONT_SPEEDS[contSpeedIdx].label.zh, 'info', 1200);
+    }
+  });
+  // Options (9): Safe torque RE-ENABLE only (never drops torque accidentally while elevated)
+  btnEdge(9, () => {
+    if (latestState && !latestState.torque_enabled) {
+      postJSON('/api/torque', { enabled: true }).then(() => {
+        triggerGpRumble(gp, 75, 0.45, 0.35);
+        showToast(uiLang === 'en' ? '⚡ PS5 Torque re-enabled' : '⚡ PS5 已恢复上力保持', 'ok', 2000);
+      }).catch(() => {});
+    }
+  });
+  // Create (8): Toggle Fixed Facing <-> Follow 3D Camera
+  btnEdge(8, () => {
+    followCamDir = !followCamDir;
+    const sel = document.getElementById('facingSel');
+    if (sel) sel.value = followCamDir ? 'cam' : String(Math.round(controlFacingDeg));
+    updateControlModeLabels();
+    persistControlPrefs();
+    triggerGpRumble(gp, 45, 0.30, 0.15);
+    showToast(
+      followCamDir
+        ? (uiLang === 'en' ? 'Direction: Follow Camera' : '摇杆方向：跟随 3D 视角')
+        : (uiLang === 'en' ? `Direction: Fixed ${controlFacingDeg}°` : `摇杆方向：固定 ${controlFacingDeg}°`),
+      'info',
+      1800
+    );
+  });
+
+  if (latestState && latestState.limit_rumble && now - lastGpRumble > 180) {
     lastGpRumble = now;
     const str = Math.max(0.2, Math.min(1.0, Number(latestState.rumble_strength || 0.45)));
-    gp.vibrationActuator.playEffect('dual-rumble', {
-      startDelay: 0,
-      duration: 95,
-      weakMagnitude: Math.min(1.0, 0.22 + str * 0.72),
-      strongMagnitude: Math.min(1.0, 0.12 + str * 0.65),
-    }).catch(() => {});
+    triggerGpRumble(gp, 95, Math.min(1.0, 0.22 + str * 0.72), Math.min(1.0, 0.12 + str * 0.65));
   }
 
   if (now - lastGpSend < 33) return;
   const gpDt = lastGpSend > 0 ? Math.min(0.08, Math.max(0.016, (now - lastGpSend) / 1000)) : 0.033;
   lastGpSend = now;
 
-  const dz = v => (Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85);
-  const spd = CONT_SPEEDS[contSpeedIdx];
-  const dx = dz(-(gp.axes[1] || 0)) * spd.pos * gpDt;
-  const dy = dz(-(gp.axes[0] || 0)) * spd.pos * gpDt;
-  const dzVal = dz(-(gp.axes[3] || 0)) * spd.pos * gpDt;
-  const d_roll = dz(gp.axes[2] || 0) * spd.rot * gpDt;
-  const d_pitch = ((gp.buttons[12] && gp.buttons[12].pressed ? 1 : 0) - (gp.buttons[13] && gp.buttons[13].pressed ? 1 : 0)) * spd.rot * gpDt;
-  const l2 = gp.buttons[6] ? gp.buttons[6].value : 0;
-  const r2 = gp.buttons[7] ? gp.buttons[7].value : 0;
-  const d_grip = Math.abs(l2 - r2) > 0.08 ? (l2 - r2) * spd.grip * gpDt : 0;
+  // Hold R1: 3D Viewport Camera Orbit & Zoom (never moves the robot arm)
+  if (camHeld) {
+    camYaw -= shaped.rx * 2.2 * gpDt;
+    camPitch = Math.max(-0.45, Math.min(1.48, camPitch + shaped.ry * 1.6 * gpDt));
+    camDist = Math.max(180, Math.min(1200, camDist + shaped.ly * 280 * gpDt));
+    return;
+  }
 
-  if (Math.abs(dx) + Math.abs(dy) + Math.abs(dzVal) + Math.abs(d_pitch) + Math.abs(d_roll) + Math.abs(d_grip) > 1e-3) {
-    wsSend({ type: 'gamepad_delta', dx, dy, dz: dzVal, d_pitch, d_roll, d_grip: d_grip || null, speed: spd.srv });
+  const spd = CONT_SPEEDS[contSpeedIdx];
+  const scale = fineHeld ? 0.30 : 1.0;
+  const cmdSrv = fineHeld ? Math.max(160, Math.round(spd.srv * 0.45)) : spd.srv;
+  const fwdSign = gpPrefs.invFwd ? -1 : 1;
+  const zSign = gpPrefs.invZ ? -1 : 1;
+
+  let inFwd = 0, inLeft = 0, dzVal = 0;
+  if (gpPrefs.layout === 'vertical') {
+    inLeft = -shaped.lx * spd.pos * scale * gpDt;
+    dzVal = (-shaped.ly * zSign) * spd.pos * scale * gpDt;
+    inFwd = (-shaped.ry * fwdSign) * spd.pos * scale * gpDt;
+  } else {
+    inFwd = (-shaped.ly * fwdSign) * spd.pos * scale * gpDt;
+    inLeft = -shaped.lx * spd.pos * scale * gpDt;
+    dzVal = (-shaped.ry * zSign) * spd.pos * scale * gpDt;
+  }
+
+  const xyWorld = mapScreenXYToWorld(inFwd, inLeft);
+  const d_roll = shaped.rx * spd.rot * scale * gpDt;
+  const d_pitch = ((btnDown(12) ? 1 : 0) - (btnDown(13) ? 1 : 0)) * spd.rot * scale * gpDt;
+  const d_grip = Math.abs(norm.l2 - norm.r2) > 0.06 ? (norm.l2 - norm.r2) * spd.grip * scale * gpDt : 0;
+
+  if (Math.abs(xyWorld.vx) + Math.abs(xyWorld.vy) + Math.abs(dzVal) + Math.abs(d_pitch) + Math.abs(d_roll) + Math.abs(d_grip) > 1e-3) {
+    wsSend({
+      type: 'gamepad_delta',
+      dx: xyWorld.vx,
+      dy: xyWorld.vy,
+      dz: dzVal,
+      d_pitch,
+      d_roll,
+      d_grip: d_grip || null,
+      speed: cmdSrv,
+    });
   }
 }
 

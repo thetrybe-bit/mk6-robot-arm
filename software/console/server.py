@@ -1800,6 +1800,17 @@ class ArmController:
                             t_alerts.append(f"⚠️ ID {t['id']} 温度偏高 ({t['temp_c']}°C)，建议折叠休息")
                         if 0.0 < t["voltage_v"] < 10.5:
                             t_alerts.append(f"⚠️ 供电电压偏低 ({t['voltage_v']}V)，请检查 12V 电源")
+                    if self.torque_enabled:
+                        max_hw_load = max(
+                            (abs(float(t.get("load_pct", 0.0))) for t in self.telemetry if t.get("online")),
+                            default=0.0,
+                        )
+                        if max_hw_load >= 60.0:
+                            self.limit_rumble_flag = True
+                            self.rumble_strength = max(
+                                self.rumble_strength,
+                                min(1.0, 0.22 + (max_hw_load - 60.0) / 45.0),
+                            )
                     self._thermal_alerts = t_alerts
                     self._rebuild_hw_alerts()
                 finally:

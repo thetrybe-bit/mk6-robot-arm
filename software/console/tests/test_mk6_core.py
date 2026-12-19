@@ -979,6 +979,44 @@ class TestMK6Core(unittest.TestCase):
             ver = json.load(f)
         self.assertEqual(ver.get("camera_pod_j6_sweep_max_overlap_mm3", 1.0), 0.0)
 
+    def test_hw_high_load_triggers_ps5_haptic_rumble(self) -> None:
+        import server as srv
+        from mk6_core.sts3215 import REG_PRESENT_LOAD
+
+        c = srv.ArmController()
+        c.cfg = copy.deepcopy(DEFAULT_CONFIG)
+        mock_port = MockSerialPort()
+        for sid in (1, 2, 3):
+            mock_port.mem[sid] = bytearray(mock_port.mem[1])
+            mock_port.mem[sid][REG_ID] = sid
+            mock_port.mem[sid][REG_TORQUE_ENABLE] = 1
+        # Low load (15.0% -> raw 150) should NOT trigger rumble
+        mock_port.mem[2][REG_PRESENT_LOAD] = 150 & 0xFF
+        mock_port.mem[2][REG_PRESENT_LOAD + 1] = (150 >> 8) & 0xFF
+
+        c.bus = STS3215Bus(serial_obj=mock_port)
+        c.mode = "hardware"
+        c.port = "mock"
+        c.torque_enabled = True
+        for i in range(3):
+            c.telemetry[i]["online"] = True
+        for i in range(3, 7):
+            c.telemetry[i]["online"] = False
+
+        c._hw_poll_idx = 1  # read ID 2 first
+        c.step_50hz(0.02)
+        p_low = c.build_state_payload()
+        self.assertFalse(p_low["limit_rumble"])
+
+        # High load (78.0% -> raw 780) SHOULD trigger proportional PS5 haptic rumble
+        mock_port.mem[2][REG_PRESENT_LOAD] = 780 & 0xFF
+        mock_port.mem[2][REG_PRESENT_LOAD + 1] = (780 >> 8) & 0xFF
+        c._hw_poll_idx = 1
+        c.step_50hz(0.02)
+        p_high = c.build_state_payload()
+        self.assertTrue(p_high["limit_rumble"])
+        self.assertGreaterEqual(p_high["rumble_strength"], 0.5)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
