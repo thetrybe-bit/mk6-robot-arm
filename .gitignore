@@ -9,5 +9,6 @@ env/
 .DS_Store
 Thumbs.db
 software/console/recordings.json
+software/console/macos_ps5/mk6_ps5_autolaunch
 *.zip
 _tmp*/

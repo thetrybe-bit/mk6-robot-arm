@@ -26,6 +26,7 @@ if APP_DIR not in sys.path:
     sys.path.insert(0, APP_DIR)
 
 from mk6_core import (
+    DualSenseManager,
     JOINT_LIMITS,
     PRESETS,
     PhysicsWorld,
@@ -108,6 +109,15 @@ class ServoTestJogReq(BaseModel):
 
 class ResetConfirmReq(BaseModel):
     burn_eeprom: bool = False
+
+
+class PS5ConfigReq(BaseModel):
+    layout: Optional[str] = None
+    deadzone: Optional[float] = None
+    expo: Optional[bool] = None
+    rumble: Optional[bool] = None
+    inv_fwd: Optional[bool] = None
+    inv_z: Optional[bool] = None
 
 
 class IKReq(BaseModel):
@@ -232,6 +242,12 @@ class ArmController:
         }
         self.reset_wizard_active: bool = False
         self._refresh_dynamic_chain_info()
+
+        self.ps5 = DualSenseManager()
+        self.ps5_speed_idx: int = 1
+        self._ps5_cam_orbit: List[float] = [0.0, 0.0, 0.0]
+        self._ps5_lightbar_rgb: Tuple[int, int, int] = (0, 125, 255)
+        self._ps5_r2_resist: float = 0.0
 
         self.ws_clients: Set[WebSocket] = set()
         self.ws_client_vers: Dict[WebSocket, Dict[str, int]] = {}
@@ -1555,8 +1571,132 @@ class ArmController:
         step = self.traj_queue[self.traj_idx]
         self.set_joints(step["angles"], speed=int(step.get("speed", 450)), sync_cart=True)
 
+    def _process_ps5_native(self, dt: float) -> None:
+        ev = self.ps5.consume_step(dt)
+        if not ev.get("connected"):
+            self._ps5_cam_orbit = [0.0, 0.0, 0.0]
+            self._ps5_r2_resist = 0.0
+            return
+
+        edges = ev.get("edges", set())
+        if "circle" in edges:
+            self.emergency_stop()
+            self.ps5.trigger_rumble_pulse(0.18, 1.0, 0.95)
+            self.status_msg = "🛑 PS5 急停卸力"
+            self._ps5_lightbar_rgb = (255, 25, 25)
+            self.ps5.set_feedback(rgb=self._ps5_lightbar_rgb, rumble_weak=0.0, rumble_strong=0.0, r2_resistance=0.0)
+            self._ps5_cam_orbit = [0.0, 0.0, 0.0]
+            return
+
+        if self.reset_wizard_active:
+            self._ps5_lightbar_rgb = (255, 25, 25)
+            self.ps5.set_feedback(rgb=self._ps5_lightbar_rgb, rumble_weak=0.0, rumble_strong=0.0, r2_resistance=0.0)
+            self._ps5_cam_orbit = [0.0, 0.0, 0.0]
+            return
+
+        if "cross" in edges:
+            self.teach_record(TeachRecordReq())
+            self.ps5.trigger_rumble_pulse(0.06, 0.40, 0.20)
+        if "square" in edges:
+            cur_p = float(self.cart_pitch)
+            next_p = 135.0 if abs(cur_p - 180.0) < 18.0 else (90.0 if abs(cur_p - 135.0) < 18.0 else 180.0)
+            self.set_orientation(next_p, self.cart_roll)
+            self.ps5.trigger_rumble_pulse(0.05, 0.32, 0.16)
+        if "triangle" in edges:
+            self.apply_preset("ready")
+            self.ps5.trigger_rumble_pulse(0.06, 0.35, 0.18)
+        if "dpad_left" in edges and self.ps5_speed_idx > 0:
+            self.ps5_speed_idx -= 1
+            self.ps5.trigger_rumble_pulse(0.045, 0.26, 0.12)
+        if "dpad_right" in edges and self.ps5_speed_idx < 2:
+            self.ps5_speed_idx += 1
+            self.ps5.trigger_rumble_pulse(0.045, 0.36, 0.20)
+        # Options: SAFE torque re-enable only (never drops torque while elevated)
+        if "options" in edges and not self.torque_enabled:
+            self.set_torque(True)
+            self.ps5.trigger_rumble_pulse(0.08, 0.45, 0.35)
+            self.status_msg = "⚡ PS5 已恢复上力保持"
+        if "create" in edges:
+            self.cfg["follow_cam_dir"] = not bool(self.cfg.get("follow_cam_dir", False))
+            self._cfg_ver += 1
+            save_servo_config(self.cfg)
+            self.ps5.trigger_rumble_pulse(0.045, 0.30, 0.15)
+
+        fine_held = bool(ev.get("fine_held", False))
+        cam_held = bool(ev.get("cam_held", False))
+        if cam_held:
+            self._ps5_cam_orbit = [round(float(ev["rx"]), 3), round(float(ev["ry"]), 3), round(float(ev["ly"]), 3)]
+        else:
+            self._ps5_cam_orbit = [0.0, 0.0, 0.0]
+            spd_tiers = (
+                (28.0, 26.0, 32.0, 420),
+                (62.0, 54.0, 64.0, 780),
+                (112.0, 88.0, 95.0, 1150),
+            )
+            pos_v, rot_v, grip_v, srv_spd = spd_tiers[max(0, min(2, self.ps5_speed_idx))]
+            scale = 0.30 if fine_held else 1.0
+            cmd_srv = max(160, int(round(srv_spd * 0.45))) if fine_held else srv_spd
+            prefs = ev.get("prefs", {})
+            fwd_sign = -1.0 if prefs.get("inv_fwd") else 1.0
+            z_sign = -1.0 if prefs.get("inv_z") else 1.0
+
+            if prefs.get("layout") == "vertical":
+                in_left = -float(ev["lx"]) * pos_v * scale * dt
+                dz_val = (-float(ev["ly"]) * z_sign) * pos_v * scale * dt
+                in_fwd = (-float(ev["ry"]) * fwd_sign) * pos_v * scale * dt
+            else:
+                in_fwd = (-float(ev["ly"]) * fwd_sign) * pos_v * scale * dt
+                in_left = -float(ev["lx"]) * pos_v * scale * dt
+                dz_val = (-float(ev["ry"]) * z_sign) * pos_v * scale * dt
+
+            facing_rad = math.radians(float(self.cfg.get("control_facing_deg", 0.0)))
+            cy, sy = math.cos(facing_rad), math.sin(facing_rad)
+            dx = in_fwd * cy - in_left * sy
+            dy = in_fwd * sy + in_left * cy
+            d_roll = float(ev["rx"]) * rot_v * scale * dt
+            d_pitch = ((1.0 if ev.get("dpad_up") else 0.0) - (1.0 if ev.get("dpad_down") else 0.0)) * rot_v * scale * dt
+            l2 = float(ev.get("l2", 0.0))
+            r2 = float(ev.get("r2", 0.0))
+            d_grip = (l2 - r2) * grip_v * scale * dt if abs(l2 - r2) > 0.06 else 0.0
+
+            if abs(dx) + abs(dy) + abs(dz_val) + abs(d_pitch) + abs(d_roll) + abs(d_grip) > 1e-3:
+                self.apply_gamepad_delta({
+                    "dx": dx,
+                    "dy": dy,
+                    "dz": dz_val,
+                    "d_pitch": d_pitch,
+                    "d_roll": d_roll,
+                    "d_grip": d_grip if abs(d_grip) > 1e-4 else None,
+                    "speed": cmd_srv,
+                })
+
+        if not self.torque_enabled:
+            rgb = (255, 25, 25)
+        elif cam_held:
+            rgb = (90, 90, 255)
+        elif fine_held:
+            rgb = (255, 140, 0)
+        elif self.mode == "hardware":
+            rgb = (0, 210, 80)
+        else:
+            rgb = (0, 125, 255)
+        self._ps5_lightbar_rgb = rgb
+
+        j7_load = abs(float(self.telemetry[6].get("load_pct", 0.0))) if len(self.telemetry) >= 7 else 0.0
+        r2_res = min(1.0, max(0.0, (j7_load - 18.0) / 68.0)) if self.torque_enabled else 0.0
+        self._ps5_r2_resist = r2_res
+
+        if self.limit_rumble_flag:
+            strength = max(0.2, min(1.0, self.rumble_strength if self.rumble_strength > 0.0 else 0.5))
+            wk = min(1.0, 0.22 + strength * 0.72)
+            st = min(1.0, 0.12 + strength * 0.65)
+        else:
+            wk, st = 0.0, 0.0
+        self.ps5.set_feedback(rgb=rgb, rumble_weak=wk, rumble_strong=st, r2_resistance=r2_res)
+
     def step_50hz(self, dt: float) -> None:
         now = time.monotonic()
+        self._process_ps5_native(dt)
 
         # 0. Advance continuous velocity streaming jog
         vj = self.vel_jog
@@ -1905,6 +2045,13 @@ class ArmController:
             "status_msg": self.status_msg,
             "limit_rumble": rumble,
             "rumble_strength": rumble_strength,
+            "ps5_native": {
+                **self.ps5.get_status_payload(),
+                "speed_idx": self.ps5_speed_idx,
+                "cam_orbit": list(self._ps5_cam_orbit),
+                "lightbar_rgb": list(self._ps5_lightbar_rgb),
+                "r2_resistance": round(self._ps5_r2_resist, 2),
+            },
             "physics": self.physics.get_state_payload(active=phys_active),
             "traj": {
                 "active": self.traj_active,
@@ -1975,11 +2122,13 @@ async def control_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    ctrl.ps5.start()
     task = asyncio.create_task(control_loop())
     try:
         yield
     finally:
         task.cancel()
+        ctrl.ps5.stop()
         ctrl.bus.close()
 
 
@@ -2124,6 +2273,26 @@ def api_reset_pose_confirm(req: ResetConfirmReq):
 @app.post("/api/reset_pose/cancel")
 def api_reset_pose_cancel():
     return ctrl.cancel_straighten_reset()
+
+
+@app.post("/api/ps5/config")
+def api_ps5_config(req: PS5ConfigReq):
+    prefs = ctrl.ps5.update_prefs(req.model_dump(exclude_none=True))
+    return {"ok": True, "prefs": prefs}
+
+
+@app.post("/api/ps5/test_rumble")
+def api_ps5_test_rumble():
+    st = ctrl.ps5.get_status_payload()
+    if not st.get("connected"):
+        return {"ok": False, "message": "未检测到原生 DualSense 手柄"}
+    ctrl.ps5.trigger_rumble_pulse(0.18, 0.78, 0.68, force=True)
+    return {"ok": True, "message": "已发送原生震动测试脉冲"}
+
+
+@app.post("/api/ps5/calibrate_center")
+def api_ps5_calibrate_center():
+    return ctrl.ps5.calibrate_center()
 
 
 @app.post("/api/ik")

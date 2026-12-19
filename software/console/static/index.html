@@ -716,6 +716,29 @@
     background: var(--surface); border: 1px solid var(--border-strong);
     font-family: "SF Mono", Menlo, monospace; font-size: 9.5px; font-weight: 700; color: var(--ink);
   }
+  .ps5-cockpit {
+    position: absolute; left: 16px; bottom: 52px; z-index: 16;
+    display: none; align-items: center; gap: 8px;
+    padding: 6px 11px; border-radius: 999px;
+    background: rgba(17, 19, 21, 0.86); color: #f8fafc;
+    border: 1px solid rgba(255,255,255,0.16);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+    font-size: 11.5px; font-weight: 600;
+    cursor: pointer; user-select: none;
+  }
+  .ps5-cockpit.show { display: inline-flex; }
+  .ps5-led {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: rgb(0, 125, 255);
+    box-shadow: 0 0 8px rgb(0, 125, 255);
+    flex-shrink: 0;
+  }
+  .ps5-cockpit .sub {
+    color: rgba(248,250,252,0.72);
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 10.5px; font-weight: 500;
+  }
   input[type="range"] { width: 100%; accent-color: var(--ink); cursor: pointer; height: 4px; }
 
   details.ik-fold summary {
@@ -817,6 +840,13 @@
           <div class="sub" id="torqueLine">J2 负载 0.0 / 30 kg·cm &nbsp;|&nbsp; 夹爪 48%</div>
           <div class="sub" id="contactLine">桌面接触: 悬空 · Z 净空</div>
           <div class="sub" id="cadStatus">加载 3D 实体模型...</div>
+        </div>
+
+        <div class="vp-cockpit-wrap"></div>
+        <div class="ps5-cockpit" id="ps5CockpitHud" onclick="focusPs5Panel()" title="点击展开 PS5 设置">
+          <span class="ps5-led" id="ps5CockpitLed"></span>
+          <span id="ps5CockpitTitle">PS5 手柄驾驶舱</span>
+          <span class="sub" id="ps5CockpitMeta">等待手柄...</span>
         </div>
 
         <div class="vp-cam-wrap">
@@ -3479,6 +3509,7 @@ function drawSolidItem(mesh, M, color, rough, metal, emissive) {
 const glReady = initGL();
 
 const PS5_PREFS_KEY = 'mk6_ps5_prefs';
+const _urlPs5Mode = new URLSearchParams(location.search).get('ps5') === '1';
 const gpPrefs = loadPs5Prefs();
 let lastGpSend = 0;
 let lastGpRumble = 0;
@@ -3486,6 +3517,10 @@ let lastGpHudMs = 0;
 let lastGpConnected = false;
 let lastGpId = '';
 let lastGpSig = '';
+let lastNativePs5Conn = false;
+let lastNativeCamMs = 0;
+let ps5PrefsPushed = false;
+let ps5CockpitBannerShown = false;
 const gpPrevBtns = {};
 
 function loadPs5Prefs() {
@@ -3534,6 +3569,18 @@ function syncPs5PrefUI() {
   });
 }
 
+function pushPs5PrefsToBackend() {
+  if (!wsConnected) return;
+  postJSON('/api/ps5/config', {
+    layout: gpPrefs.layout,
+    deadzone: gpPrefs.deadzone,
+    expo: gpPrefs.expo,
+    rumble: gpPrefs.rumble,
+    inv_fwd: gpPrefs.invFwd,
+    inv_z: gpPrefs.invZ,
+  }).catch(() => {});
+}
+
 function onPs5PrefChange() {
   const lay = document.getElementById('gpLayoutSel');
   const dzEl = document.getElementById('gpDzSlider');
@@ -3549,6 +3596,7 @@ function onPs5PrefChange() {
   if (invZ) gpPrefs.invZ = invZ.checked;
   savePs5Prefs();
   syncPs5PrefUI();
+  pushPs5PrefsToBackend();
 }
 
 function focusPs5Panel() {
@@ -3588,7 +3636,13 @@ function triggerGpRumble(gp, durationMs = 70, weak = 0.35, strong = 0.25) {
   }).catch(() => {});
 }
 
-function testPs5Rumble() {
+async function testPs5Rumble() {
+  const nativePs5 = latestState && latestState.ps5_native && latestState.ps5_native.connected ? latestState.ps5_native : null;
+  if (nativePs5) {
+    const r = await postJSON('/api/ps5/test_rumble', {});
+    showToast(r.ok ? (uiLang === 'en' ? 'Native haptic pulse sent!' : '已发送原生震动测试脉冲') : (r.message || '失败'), r.ok ? 'ok' : 'warn', 1800);
+    return;
+  }
   const gp = pickBestGamepad();
   if (!gp) {
     showToast(uiLang === 'en' ? 'No PS5 controller detected — press any button first' : '未检测到 PS5 手柄，请先连接并按任意键激活', 'warn');
@@ -3638,7 +3692,24 @@ function shapeStickAxis(raw, bias, dz, expo) {
   return Math.sign(c) * curved;
 }
 
-function calibratePs5Center() {
+async function calibratePs5Center() {
+  const nativePs5 = latestState && latestState.ps5_native && latestState.ps5_native.connected ? latestState.ps5_native : null;
+  if (nativePs5) {
+    const r = await postJSON('/api/ps5/calibrate_center', {});
+    if (r.ok && Array.isArray(r.bias)) {
+      gpPrefs.bias = r.bias.slice(0, 4);
+      savePs5Prefs();
+      showToast(
+        uiLang === 'en'
+          ? `Native center drift zeroed (${gpPrefs.bias.map(v => v.toFixed(2)).join(', ')})`
+          : `已校准原生摇杆中位 (${gpPrefs.bias.map(v => v.toFixed(2)).join(', ')})`,
+        'ok', 2600
+      );
+    } else {
+      showToast(r.message || '校准失败', 'warn');
+    }
+    return;
+  }
   const gp = pickBestGamepad();
   if (!gp) {
     showToast(uiLang === 'en' ? 'Connect PS5 controller first' : '请先连接 PS5 手柄再校准中位', 'warn');
@@ -3772,7 +3843,104 @@ window.addEventListener('gamepaddisconnected', () => {
   showToast(uiLang === 'en' ? '🎮 Controller disconnected' : '🎮 手柄已断开连接', 'warn', 2400);
 });
 
+function updatePs5Cockpit(show, title, metaText, rgbArr) {
+  const hud = document.getElementById('ps5CockpitHud');
+  if (!hud) return;
+  hud.classList.toggle('show', Boolean(show));
+  if (!show) return;
+  const led = document.getElementById('ps5CockpitLed');
+  const tEl = document.getElementById('ps5CockpitTitle');
+  const mEl = document.getElementById('ps5CockpitMeta');
+  if (led && Array.isArray(rgbArr) && rgbArr.length === 3) {
+    const css = `rgb(${rgbArr[0]}, ${rgbArr[1]}, ${rgbArr[2]})`;
+    led.style.background = css;
+    led.style.boxShadow = `0 0 9px ${css}`;
+  }
+  if (tEl) tEl.textContent = title;
+  if (mEl) mEl.textContent = metaText;
+}
+
+if (_urlPs5Mode) {
+  setTimeout(() => {
+    if (activeTabIdx !== 0) {
+      const t0 = document.querySelectorAll('.tab-btn')[0];
+      if (t0) switchTab(0, t0);
+    }
+    setCtrlMode('cart');
+    updatePs5Cockpit(true, uiLang === 'en' ? 'PS5 Cockpit Ready' : 'PS5 驾驶舱模式', uiLang === 'en' ? 'Waiting for controller...' : '等待连接手柄...', [0, 125, 255]);
+    if (!ps5CockpitBannerShown) {
+      ps5CockpitBannerShown = true;
+      showToast(uiLang === 'en' ? '🎮 PS5 Cockpit Mode activated' : '🎮 已自动进入 PS5 手柄驾驶舱模式', 'ok', 3000);
+    }
+  }, 150);
+}
+
 function pollGamepad(now) {
+  // Single-source arbitration: native backend DualSense HID takes full priority (zero double-input!)
+  const nativePs5 = latestState && latestState.ps5_native && latestState.ps5_native.connected ? latestState.ps5_native : null;
+  if (nativePs5) {
+    if (!lastNativePs5Conn) {
+      lastNativePs5Conn = true;
+      lastGpSig = '';
+      if (activeTabIdx !== 0) {
+        const t0 = document.querySelectorAll('.tab-btn')[0];
+        if (t0) switchTab(0, t0);
+      }
+      setCtrlMode('cart');
+      const trLabel = nativePs5.transport === 'usb' ? 'USB' : 'BT';
+      showToast(
+        uiLang === 'en' ? `🎮 DualSense Native Connected (${trLabel})` : `🎮 PS5 手柄原生已接管 (${trLabel} 直连)`,
+        'ok', 2800
+      );
+    }
+    if (typeof nativePs5.speed_idx === 'number' && nativePs5.speed_idx !== contSpeedIdx && nativePs5.speed_idx >= 0 && nativePs5.speed_idx < CONT_SPEEDS.length) {
+      contSpeedIdx = nativePs5.speed_idx;
+      const spdBtn = document.getElementById('spdToggleBtn');
+      if (spdBtn) spdBtn.textContent = CONT_SPEEDS[contSpeedIdx].label[uiLang] || CONT_SPEEDS[contSpeedIdx].label.zh;
+    }
+    if (nativePs5.cam_held && Array.isArray(nativePs5.cam_orbit)) {
+      const cDt = lastNativeCamMs > 0 ? Math.min(0.06, Math.max(0.01, (now - lastNativeCamMs) / 1000)) : 0.016;
+      lastNativeCamMs = now;
+      camYaw -= Number(nativePs5.cam_orbit[0] || 0) * 2.2 * cDt;
+      camPitch = Math.max(-0.45, Math.min(1.48, camPitch + Number(nativePs5.cam_orbit[1] || 0) * 1.6 * cDt));
+      camDist = Math.max(180, Math.min(1200, camDist + Number(nativePs5.cam_orbit[2] || 0) * 280 * cDt));
+    } else {
+      lastNativeCamMs = now;
+    }
+    const modeTag = nativePs5.transport === 'usb' ? 'NATIVE-USB' : 'NATIVE-BT';
+    const norm = {
+      lx: Number(nativePs5.lx || 0), ly: Number(nativePs5.ly || 0),
+      rx: Number(nativePs5.rx || 0), ry: Number(nativePs5.ry || 0),
+      l2: Number(nativePs5.l2 || 0), r2: Number(nativePs5.r2 || 0),
+      modeTag,
+    };
+    const shaped = {
+      lx: Math.abs(norm.lx) >= gpPrefs.deadzone ? norm.lx : 0,
+      ly: Math.abs(norm.ly) >= gpPrefs.deadzone ? norm.ly : 0,
+      rx: Math.abs(norm.rx) >= gpPrefs.deadzone ? norm.rx : 0,
+      ry: Math.abs(norm.ry) >= gpPrefs.deadzone ? norm.ry : 0,
+    };
+    const fakeGp = { id: nativePs5.product || 'DualSense' };
+    updatePs5Hud(fakeGp, norm, shaped, Boolean(nativePs5.fine_held), Boolean(nativePs5.cam_held), now);
+    const spdLbl = (CONT_SPEEDS[contSpeedIdx] && (CONT_SPEEDS[contSpeedIdx].label[uiLang] || CONT_SPEEDS[contSpeedIdx].label.zh)) || '';
+    const r2Pct = Math.round(Number(nativePs5.r2_resistance || 0) * 100);
+    const modeTxt = nativePs5.cam_held
+      ? (uiLang === 'en' ? 'R1 Cam Orbit' : 'R1 视角')
+      : (nativePs5.fine_held ? (uiLang === 'en' ? 'L1 0.3× Fine' : 'L1 精调 0.3×') : (uiLang === 'en' ? 'Drive Ready' : '直控中'));
+    updatePs5Cockpit(
+      true,
+      `PS5 · ${nativePs5.transport === 'usb' ? 'USB' : (uiLang === 'en' ? 'Bluetooth' : '蓝牙')}`,
+      `${modeTxt} · ${spdLbl} · R2 ${r2Pct}%`,
+      nativePs5.lightbar_rgb || [0, 125, 255]
+    );
+    return;
+  } else if (lastNativePs5Conn) {
+    lastNativePs5Conn = false;
+    lastGpSig = '';
+    if (!_urlPs5Mode) updatePs5Cockpit(false, '', '', null);
+    showToast(uiLang === 'en' ? '🎮 DualSense disconnected' : '🎮 PS5 手柄已断开', 'warn', 2400);
+  }
+
   const gp = pickBestGamepad();
   if (!gp) {
     if (lastGpConnected) {
@@ -3781,6 +3949,11 @@ function pollGamepad(now) {
       Object.keys(gpPrevBtns).forEach(k => delete gpPrevBtns[k]);
     }
     updatePs5Hud(null, null, null, false, false, now);
+    if (_urlPs5Mode) {
+      updatePs5Cockpit(true, uiLang === 'en' ? 'PS5 Cockpit' : 'PS5 驾驶舱模式', uiLang === 'en' ? 'Press any button...' : '等待手柄/按任意键...', [0, 125, 255]);
+    } else {
+      updatePs5Cockpit(false, '', '', null);
+    }
     return;
   }
   if (!lastGpConnected || lastGpId !== gp.id) {
@@ -3809,6 +3982,10 @@ function pollGamepad(now) {
   const wizActive = Boolean(latestState && latestState.reset_wizard_active);
 
   updatePs5Hud(gp, norm, shaped, fineHeld, camHeld, now);
+  const _spdLbl = (CONT_SPEEDS[contSpeedIdx] && (CONT_SPEEDS[contSpeedIdx].label[uiLang] || CONT_SPEEDS[contSpeedIdx].label.zh)) || '';
+  const _mTxt = camHeld ? (uiLang === 'en' ? 'R1 Cam' : 'R1 视角') : (fineHeld ? (uiLang === 'en' ? 'L1 0.3×' : 'L1 精调') : (uiLang === 'en' ? 'Browser' : '浏览器模式'));
+  const _rgb = camHeld ? [90, 90, 255] : (fineHeld ? [255, 140, 0] : [0, 200, 100]);
+  updatePs5Cockpit(true, 'PS5 · Web', `${_mTxt} · ${_spdLbl}`, _rgb);
 
   // Circle (1): Emergency stop ALWAYS stays live even during reset wizard
   btnEdge(1, () => {
@@ -4802,6 +4979,10 @@ function connectWS() {
   ws = new WebSocket(`${proto}//${location.host}/ws`);
   ws.onopen = () => {
     wsConnected = true;
+    if (!ps5PrefsPushed) {
+      ps5PrefsPushed = true;
+      pushPs5PrefsToBackend();
+    }
     if (wsBannerActive) {
       wsBannerActive = false;
       lastAlertSig = '';

@@ -1017,6 +1017,110 @@ class TestMK6Core(unittest.TestCase):
         self.assertTrue(p_high["limit_rumble"])
         self.assertGreaterEqual(p_high["rumble_strength"], 0.5)
 
+    def test_dualsense_usb_and_bt_report_parsing_and_output_crc(self) -> None:
+        import struct
+        import zlib
+        from mk6_core.dualsense import build_dualsense_output_report, parse_dualsense_report
+
+        # 1) USB 0x01 64-byte report: L-stick full forward (ly=0), R2 full (255), Cross + L1 pressed
+        usb = bytearray(64)
+        usb[0] = 0x01
+        usb[1], usb[2], usb[3], usb[4] = 128, 0, 128, 128
+        usb[5], usb[6] = 0, 255
+        usb[8] = 0x08 | 0x20  # neutral dpad + Cross
+        usb[9] = 0x01         # L1
+        pu = parse_dualsense_report(bytes(usb))
+        self.assertIsNotNone(pu)
+        self.assertEqual(pu["report_mode"], "usb")
+        self.assertLess(pu["ly"], -0.95)
+        self.assertAlmostEqual(pu["r2"], 1.0, delta=0.01)
+        self.assertTrue(pu["buttons"]["cross"])
+        self.assertTrue(pu["buttons"]["l1"])
+        self.assertFalse(pu["buttons"]["circle"])
+
+        # 2) BT 0x31 78-byte report: Circle + R1 pressed, D-pad up
+        bt = bytearray(78)
+        bt[0] = 0x31
+        bt[2], bt[3], bt[4], bt[5] = 128, 128, 255, 128
+        bt[6], bt[7] = 128, 0
+        bt[9] = 0x00 | 0x40   # dpad N + Circle
+        bt[10] = 0x02         # R1
+        pb = parse_dualsense_report(bytes(bt))
+        self.assertIsNotNone(pb)
+        self.assertEqual(pb["report_mode"], "bt_full")
+        self.assertGreater(pb["rx"], 0.95)
+        self.assertTrue(pb["buttons"]["circle"])
+        self.assertTrue(pb["buttons"]["r1"])
+        self.assertTrue(pb["buttons"]["dpad_up"])
+
+        # 3) Output report: USB (48B) & BT (78B with valid IEEE CRC-32 + R2 adaptive trigger resistance)
+        out_usb = build_dualsense_output_report("usb", rumble_weak=0.5, rumble_strong=0.8, rgb=(255, 140, 0), r2_resistance=0.7)
+        self.assertEqual(len(out_usb), 48)
+        self.assertEqual(out_usb[0], 0x02)
+        self.assertEqual(out_usb[11], 0x01)
+        self.assertEqual((out_usb[45], out_usb[46], out_usb[47]), (255, 140, 0))
+
+        out_bt = build_dualsense_output_report("bt", rumble_weak=0.2, rumble_strong=0.4, rgb=(0, 210, 80), r2_resistance=0.0)
+        self.assertEqual(len(out_bt), 78)
+        self.assertEqual(out_bt[0], 0x31)
+        self.assertEqual(out_bt[12], 0x05)  # R2 trigger off
+        expected_crc = zlib.crc32(b"\xA2" + out_bt[:74]) & 0xFFFFFFFF
+        actual_crc = struct.unpack("<I", out_bt[74:78])[0]
+        self.assertEqual(actual_crc, expected_crc)
+
+    def test_dualsense_native_backend_drives_arm_and_lightbar_without_double_drop(self) -> None:
+        import server as srv
+        from mk6_core.dualsense import parse_dualsense_report
+
+        c = srv.ArmController()
+        c.cfg = copy.deepcopy(DEFAULT_CONFIG)
+        c.mode = "sim"
+        c.torque_enabled = True
+        start_x = c.cart_target[0]
+
+        def _make_usb(ly: int = 128, btns0: int = 0x08, btns1: int = 0x00) -> dict:
+            pkt = bytearray(64)
+            pkt[0] = 0x01
+            pkt[1], pkt[2], pkt[3], pkt[4] = 128, ly, 128, 128
+            pkt[8], pkt[9] = btns0, btns1
+            return parse_dualsense_report(bytes(pkt))
+
+        # Forward push + L1 fine mode -> amber lightbar & forward X motion
+        c.ps5.inject_test_state(_make_usb(ly=0, btns1=0x01), transport="usb")
+        c.step_50hz(0.05)
+        self.assertGreater(c.cart_target[0], start_x)
+        self.assertEqual(c._ps5_lightbar_rgb, (255, 140, 0))
+
+        # R1 camera orbit mode -> indigo lightbar & NO robot motion
+        prev_x = c.cart_target[0]
+        c.ps5.inject_test_state(_make_usb(ly=0, btns1=0x02), transport="usb")
+        c.step_50hz(0.05)
+        self.assertAlmostEqual(c.cart_target[0], prev_x, delta=1e-4)
+        self.assertEqual(c._ps5_lightbar_rgb, (90, 90, 255))
+
+        # Release & press Circle -> E-Stop torque OFF & red lightbar
+        c.ps5.inject_test_state(_make_usb(), transport="usb")
+        c.step_50hz(0.02)
+        c.ps5.inject_test_state(_make_usb(btns0=0x08 | 0x40), transport="usb")
+        c.step_50hz(0.02)
+        self.assertFalse(c.torque_enabled)
+        self.assertEqual(c._ps5_lightbar_rgb, (255, 25, 25))
+
+        # Options while limp -> safely re-enables torque
+        c.ps5.inject_test_state(_make_usb(), transport="usb")
+        c.step_50hz(0.02)
+        c.ps5.inject_test_state(_make_usb(btns1=0x20), transport="usb")
+        c.step_50hz(0.02)
+        self.assertTrue(c.torque_enabled)
+
+        # Pressing Options AGAIN while torque is ON must NEVER drop torque!
+        c.ps5.inject_test_state(_make_usb(), transport="usb")
+        c.step_50hz(0.02)
+        c.ps5.inject_test_state(_make_usb(btns1=0x20), transport="usb")
+        c.step_50hz(0.02)
+        self.assertTrue(c.torque_enabled)
+        c.ps5.disconnect_test_state()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

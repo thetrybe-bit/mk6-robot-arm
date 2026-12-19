@@ -22,6 +22,7 @@ from .sts3215 import STS3215Bus, list_serial_ports
 from .simulator import SimulatedArm
 from .plotter import generate_writing_plan, PRESET_SHAPES
 from .physics import DESK_BOUNDS, PhysicsWorld, RigidBlock, evaluate_arm_desk_contacts
+from .dualsense import DualSenseManager, HAS_HID, build_dualsense_output_report, parse_dualsense_report
 
 __all__ = [
     "GEOM",
@@ -47,4 +48,8 @@ __all__ = [
     "PhysicsWorld",
     "RigidBlock",
     "evaluate_arm_desk_contacts",
+    "DualSenseManager",
+    "HAS_HID",
+    "build_dualsense_output_report",
+    "parse_dualsense_report",
 ]
