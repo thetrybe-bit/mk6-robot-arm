@@ -974,10 +974,13 @@ class TestMK6Core(unittest.TestCase):
         import server as srv
         self.assertIn("08", srv.STL_PARTS)
         self.assertTrue(os.path.isfile(srv.STL_PARTS["08"]), f"Missing 08 STL: {srv.STL_PARTS['08']}")
+        self.assertIn("01C", srv.STL_PARTS)
+        self.assertTrue(os.path.isfile(srv.STL_PARTS["01C"]), f"Missing 01C STL: {srv.STL_PARTS['01C']}")
         json_path = os.path.join(REPO_ROOT, "cad", "mk6_fit_verification.json")
         with open(json_path, "r", encoding="utf-8") as f:
             ver = json.load(f)
         self.assertEqual(ver.get("camera_pod_j6_sweep_max_overlap_mm3", 1.0), 0.0)
+        self.assertEqual(ver["servo_insertion_sweeps_mm3"].get("01C_bezel -> 01A_base + PCB (rear -X snap-in)", 1.0), 0.0)
 
     def test_hw_high_load_triggers_ps5_haptic_rumble(self) -> None:
         import server as srv

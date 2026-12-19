@@ -2177,7 +2177,7 @@ function applyLanguage() {
   const cadEl = document.getElementById('cadStatus');
   if (cadEl) {
     cadEl.textContent = stlLoadedCount === STL_IDS.length
-      ? (uiLang === 'en' ? `11/11 STL CAD Loaded` : `实体 CAD 11/11 已加载`)
+      ? (uiLang === 'en' ? `${STL_IDS.length}/${STL_IDS.length} STL CAD Loaded` : `实体 CAD ${STL_IDS.length}/${STL_IDS.length} 已加载`)
       : (stlLoadedCount > 0 ? (uiLang === 'en' ? `CAD Meshes ${stlLoadedCount}/${STL_IDS.length}` : `实体 CAD ${stlLoadedCount}/${STL_IDS.length}`) : tr('cadLoading'));
   }
 
@@ -2955,7 +2955,7 @@ let staticLineVao = null, staticLineCount = 0;
 let dynLineVao = null, dynLineBuf = null, dynLineCount = 0;
 const stlMeshes = {};
 let stlLoadedCount = 0;
-const STL_IDS = ['01A', '01B', '02', '03', '04A', '04B', '05A', '05B', '06A', '06B', '07', '08'];
+const STL_IDS = ['01A', '01B', '01C', '02', '03', '04A', '04B', '05A', '05B', '06A', '06B', '07', '08'];
 
 function compileShader(type, src) {
   const s = gl.createShader(type);
@@ -3350,7 +3350,7 @@ async function loadAllSTLs() {
   }));
   const el = document.getElementById('cadStatus');
   if (el) el.textContent = stlLoadedCount === STL_IDS.length
-    ? (uiLang === 'en' ? '11/11 STL CAD Loaded' : '实体 CAD 11/11 已加载')
+    ? (uiLang === 'en' ? `${STL_IDS.length}/${STL_IDS.length} STL CAD Loaded` : `实体 CAD ${STL_IDS.length}/${STL_IDS.length} 已加载`)
     : (uiLang === 'en' ? `CAD Meshes ${stlLoadedCount}/${STL_IDS.length}` : `实体 CAD ${stlLoadedCount}/${STL_IDS.length}`);
 }
 
@@ -3429,6 +3429,9 @@ function buildAssemblyDrawList(ang) {
 
   pushMesh(stlMeshes['01A'], m4Ident(), cASA, 0.62, 0.05);
   pushMesh(stlMeshes['01B'], m4Trans(0, 0, -0.05), cLid, 0.72, 0.02);
+  if (stlMeshes['01C']) {
+    pushMesh(stlMeshes['01C'], m4Trans(0, 0, 7.80), cASA, 0.56, 0.08);
+  }
   pushServo(m4Mul(m4Trans(0, 0, 52.0 - Y_HORN), m4Mul(m4RotZ(-Math.PI*0.5), m4RotX(Math.PI*0.5))));
 
   const Tj1 = m4Mul(m4Trans(0, 0, 52.10), m4RotZ(th1));

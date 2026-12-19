@@ -57,6 +57,7 @@ _STL_CF = os.path.join(_STL_ROOT, "cf")
 STL_PARTS: Dict[str, str] = {
     "01A": os.path.join(_STL_ASA, "01A_Base_Weighted_Shell.stl"),
     "01B": os.path.join(_STL_ASA, "01B_Base_Bottom_Seal_Lid.stl"),
+    "01C": os.path.join(_STL_ASA, "01C_Rear_IO_Bezel.stl"),
     "02": os.path.join(_STL_CF, "02_Shoulder_Turntable_Yoke.stl"),
     "03": os.path.join(_STL_CF, "03_Upper_Arm_Hollow_Exoskeleton.stl"),
     "04A": os.path.join(_STL_CF, "04A_Elbow_Pitch_Hub.stl"),
