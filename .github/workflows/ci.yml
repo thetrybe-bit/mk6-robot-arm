@@ -24,11 +24,11 @@ jobs:
       - name: Install software dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r software/requirements.txt
+          pip install -r software/requirements.txt httpx
 
       - name: Syntax check Python files
         run: |
-          python -m py_compile cad/generate_mk6_cad.py software/console/launch.py software/console/server.py software/calibration/calibrate_servos.py
+          python -m py_compile cad/generate_mk6_cad.py software/console/launch.py software/console/server.py software/console/app/*.py software/console/app/routes/*.py software/calibration/calibrate_servos.py
 
       - name: Run MK-VI core unit tests
         run: |
