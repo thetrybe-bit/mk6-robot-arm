@@ -377,7 +377,7 @@ class PhysicsWorld:
 
     @classmethod
     def _solve_jaw_stop_deg(cls, target_gap_mm: float) -> float:
-        lo, hi = -42.0, 5.0
+        lo, hi = -92.0, 5.0
         for _ in range(14):
             mid = 0.5 * (lo + hi)
             if cls._jaw_gap_at_angle(mid) > target_gap_mm:
@@ -689,7 +689,7 @@ class PhysicsWorld:
         jaw_stop_deg: Optional[float] = None
         grip_squeeze_pct: float = 0.0
 
-        max_open_gap = self._jaw_gap_at_angle(-40.0)
+        max_open_gap = self._jaw_gap_at_angle(-88.0)
 
         # 1. Hold / Release currently grasped block
         held = self.held_block()

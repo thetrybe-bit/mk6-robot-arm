@@ -44,7 +44,7 @@ JOINT_LIMITS: List[Tuple[float, float]] = [
     (-150.0, 150.0),   # J4
     (-92.0, 100.0),    # J5 (link contact at -95.0 / +104.25 deg -> >=3 deg margin)
     (-150.0, 150.0),   # J6
-    (-42.0, 5.0),      # J7 (-40°=100% open, +2°=0% closed)
+    (-95.0, 5.0),      # J7 (-88°=100% wide open ~65mm, +2°=0% closed)
 ]
 
 PRESETS: Dict[str, Dict[str, Any]] = {
@@ -66,7 +66,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "gripper_force_stop_current_ma": 380,
     "gripper_force_backoff_deg": 1.2,
     "gripper_close_deg": 2.0,
-    "gripper_open_deg": -40.0,
+    "gripper_open_deg": -88.0,
     "gripper_calibrated": False,
     "hw_safe_speed": True,
     "pen_protrusion_mm": 28.0,
@@ -130,14 +130,14 @@ def clamp_joints(angles_deg: List[float], cfg: Dict[str, Any] | None = None) -> 
 def gripper_pct_to_j7(pct: float, cfg: Dict[str, Any] | None = None) -> float:
     """Map 0% (closed) .. 100% (open) to J7 angle using calibrated endpoints when available."""
     close_deg = float(cfg.get("gripper_close_deg", 2.0)) if cfg else 2.0
-    open_deg = float(cfg.get("gripper_open_deg", -40.0)) if cfg else -40.0
+    open_deg = float(cfg.get("gripper_open_deg", -88.0)) if cfg else -88.0
     p = max(0.0, min(100.0, float(pct)))
     return close_deg + (p / 100.0) * (open_deg - close_deg)
 
 
 def j7_to_gripper_pct(j7_deg: float, cfg: Dict[str, Any] | None = None) -> float:
     close_deg = float(cfg.get("gripper_close_deg", 2.0)) if cfg else 2.0
-    open_deg = float(cfg.get("gripper_open_deg", -40.0)) if cfg else -40.0
+    open_deg = float(cfg.get("gripper_open_deg", -88.0)) if cfg else -88.0
     span = open_deg - close_deg
     if abs(span) < 1e-6:
         return 0.0

@@ -252,7 +252,7 @@ const armCanvas = document.getElementById('armCanvas');
 const plotCanvas = document.getElementById('plotPreview');
 const pctx = plotCanvas.getContext('2d');
 
-const SERVO_DEFAULT_LIMITS = [[-140,140],[-75,80],[-92,100],[-150,150],[-92,100],[-150,150],[-42,5]];
+const SERVO_DEFAULT_LIMITS = [[-140,140],[-75,80],[-92,100],[-150,150],[-92,100],[-150,150],[-95,5]];
 let servoDockCollapsed = false;
 let servoCardRefs = null;
 
