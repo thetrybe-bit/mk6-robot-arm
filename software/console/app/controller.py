@@ -123,6 +123,16 @@ class ArmController(ServoToolsMixin, MotionMixin, TeachPlotMixin, PS5Mixin):
             "note": "",
         }
         self.reset_wizard_active: bool = False
+        self.gripper_cal: Dict[str, Any] = {
+            "active": False,
+            "open_ticks": None,
+            "close_ticks": None,
+            "open_deg": None,
+            "close_deg": None,
+        }
+        self.gripper_force_stopped: bool = False
+        self._grip_over_elapsed: float = 0.0
+        self._grip_last_force_msg: str = ""
         self._refresh_dynamic_chain_info()
 
         self.ps5 = DualSenseManager()
@@ -209,18 +219,24 @@ class ArmController(ServoToolsMixin, MotionMixin, TeachPlotMixin, PS5Mixin):
         self._connect_alerts = filtered
         self._rebuild_hw_alerts()
 
+    def _servo_max_torque(self, sid: int) -> int:
+        if int(sid) == 7:
+            return max(100, min(400, int(self.cfg.get("gripper_max_torque", 220))))
+        return max(200, min(1000, int(self.cfg.get("max_torque", 800))))
+
     def _prepare_and_enable_online_servos(
         self,
         online_ids: List[int],
         hold_targets: List[Tuple[int, int, int, int]],
     ) -> Tuple[List[str], List[str]]:
-        max_tq = int(self.cfg.get("max_torque", 800))
         repaired_notes: List[str] = []
         failed_notes: List[str] = []
+        grip_cal_active = bool(self.gripper_cal.get("active"))
 
         # 1. Inspect & repair EEPROM BEFORE writing hold targets (never enables torque here)
         for sid in online_ids:
-            eep = self.bus.ensure_eeprom_ready(sid, max_torque=max_tq)
+            tq = self._servo_max_torque(sid)
+            eep = self.bus.ensure_eeprom_ready(sid, max_torque=tq)
             for item in eep.get("repaired", []):
                 repaired_notes.append(f"ID {sid}: {item}")
             if not eep.get("ok"):
@@ -228,12 +244,18 @@ class ArmController(ServoToolsMixin, MotionMixin, TeachPlotMixin, PS5Mixin):
                 failed_notes.append(f"ID {sid}: {'；'.join(issues)}")
 
         # 2. Soft-start: sync current physical ticks to goal BEFORE enabling torque
-        if hold_targets:
-            self.bus.sync_write_goals(hold_targets)
+        eff_targets = [t for t in hold_targets if not (grip_cal_active and int(t[0]) == 7)]
+        if eff_targets:
+            self.bus.sync_write_goals(eff_targets)
 
-        # 3. Set torque limit, enable torque, and read back actual RAM registers to confirm
+        # 3. Set per-servo torque limit, enable torque, and read back actual RAM registers to confirm
         for sid in online_ids:
-            self.bus.write_u16(sid, REG_TORQUE_LIMIT, max_tq)
+            if grip_cal_active and int(sid) == 7:
+                self.bus.set_torque_enable(sid, False)
+                continue
+            tq = self._servo_max_torque(sid)
+            min_ok = min(200, max(80, tq - 20))
+            self.bus.write_u16(sid, REG_TORQUE_LIMIT, tq)
             ok_en = self.bus.set_torque_enable(sid, True)
             if not ok_en:
                 self.bus._sleep(0.01)
@@ -247,7 +269,7 @@ class ArmController(ServoToolsMixin, MotionMixin, TeachPlotMixin, PS5Mixin):
             probs: List[str] = []
             if en != 1:
                 probs.append(f"TORQUE_ENABLE={en}")
-            if tq_lim < 200:
+            if tq_lim < min_ok:
                 probs.append(f"TORQUE_LIMIT={tq_lim}")
             if err != 0:
                 probs.append("/".join(decode_status_error(err)))
@@ -639,7 +661,10 @@ class ArmController(ServoToolsMixin, MotionMixin, TeachPlotMixin, PS5Mixin):
 
                         targets = []
                         accel = int(self.cfg.get("default_accel", 25))
+                        grip_cal_active = bool(self.gripper_cal.get("active"))
                         for i, scfg in enumerate(self.cfg["servos"]):
+                            if grip_cal_active and i == 6:
+                                continue
                             if self.telemetry[i]["online"]:
                                 ticks = deg_to_ticks(
                                     self.cmd_angles[i],
@@ -657,10 +682,26 @@ class ArmController(ServoToolsMixin, MotionMixin, TeachPlotMixin, PS5Mixin):
                     online_indices = [i for i in range(7) if self.telemetry[i].get("online")]
                     offline_indices = [i for i in range(7) if not self.telemetry[i].get("online")]
                     if online_indices:
+                        poll_list: List[int] = []
+                        need_j7_prio = (6 in online_indices) and (
+                            bool(self.gripper_cal.get("active"))
+                            or (
+                                self.torque_enabled
+                                and (
+                                    abs(self.goal_angles[6] - self.angles[6]) > 0.8
+                                    or abs(self.vel_jog.get("v_grip", 0.0)) > 1e-4
+                                )
+                            )
+                        )
+                        if need_j7_prio:
+                            poll_list.append(6)
                         poll_count = min(len(online_indices), 4 if not self.torque_enabled else 2)
                         for _ in range(poll_count):
-                            i = online_indices[self._hw_poll_idx % len(online_indices)]
+                            cand = online_indices[self._hw_poll_idx % len(online_indices)]
                             self._hw_poll_idx = (self._hw_poll_idx + 1) % len(online_indices)
+                            if cand not in poll_list:
+                                poll_list.append(cand)
+                        for i in poll_list:
                             scfg = self.cfg["servos"][i]
                             sid = int(scfg["id"])
                             sign = int(scfg.get("sign", 1))
@@ -692,6 +733,76 @@ class ArmController(ServoToolsMixin, MotionMixin, TeachPlotMixin, PS5Mixin):
                             self.telemetry[i] = tel
                             self.angles[i] = tel["deg"]
 
+                    # Layer 2: 50Hz Gripper Force-Feedback Soft-Stop Clutch (ID 7)
+                    if self.torque_enabled and not self.gripper_cal.get("active") and self.telemetry[6].get("online"):
+                        close_deg = float(self.cfg.get("gripper_close_deg", 2.0))
+                        open_deg = float(self.cfg.get("gripper_open_deg", -40.0))
+                        close_dir = 1.0 if close_deg >= open_deg else -1.0
+                        diff_toward_close = (float(self.goal_angles[6]) - float(self.angles[6])) * close_dir
+                        cmd_closing = (
+                            (diff_toward_close > 0.8)
+                            or (self.vel_jog.get("mode") == "cart" and float(self.vel_jog.get("v_grip", 0.0)) < -1e-4)
+                            or (
+                                self.vel_jog.get("mode") == "joint"
+                                and int(self.vel_jog.get("joint_idx", -1)) == 6
+                                and float(self.vel_jog.get("joint_dps", 0.0)) * close_dir > 1e-4
+                            )
+                        )
+                        backoff = max(0.0, min(5.0, float(self.cfg.get("gripper_force_backoff_deg", 1.2))))
+                        cmd_opening = (
+                            (diff_toward_close < -(backoff + 0.8))
+                            or (self.vel_jog.get("mode") == "cart" and float(self.vel_jog.get("v_grip", 0.0)) > 1e-4)
+                            or (
+                                self.vel_jog.get("mode") == "joint"
+                                and int(self.vel_jog.get("joint_idx", -1)) == 6
+                                and float(self.vel_jog.get("joint_dps", 0.0)) * close_dir < -1e-4
+                            )
+                        )
+                        if cmd_opening:
+                            self._grip_over_elapsed = 0.0
+                            self.gripper_force_stopped = False
+                        elif cmd_closing:
+                            load_lim = float(self.cfg.get("gripper_force_stop_load_pct", 18.0))
+                            curr_lim = int(self.cfg.get("gripper_force_stop_current_ma", 380))
+                            j7_load = abs(float(self.telemetry[6].get("load_pct", 0.0)))
+                            j7_curr = int(self.telemetry[6].get("current_ma", 0))
+                            if j7_load >= load_lim or j7_curr >= curr_lim:
+                                self._grip_over_elapsed += dt
+                                if self._grip_over_elapsed >= 0.12:
+                                    backoff = max(0.0, min(5.0, float(self.cfg.get("gripper_force_backoff_deg", 1.2))))
+                                    scfg7 = self.cfg["servos"][6]
+                                    lo7 = float(scfg7.get("min_deg", -42.0))
+                                    hi7 = float(scfg7.get("max_deg", 5.0))
+                                    safe_deg = round(max(lo7, min(hi7, float(self.angles[6]) - close_dir * backoff)), 2)
+                                    self.goal_angles[6] = safe_deg
+                                    self.cmd_angles[6] = safe_deg
+                                    if self.vel_jog.get("mode") == "cart" and float(self.vel_jog.get("v_grip", 0.0)) < 0.0:
+                                        self.vel_jog["v_grip"] = 0.0
+                                    if self.vel_jog.get("mode") == "joint" and int(self.vel_jog.get("joint_idx", -1)) == 6:
+                                        self.clear_vel_jog()
+                                    safe_ticks = deg_to_ticks(
+                                        safe_deg,
+                                        sign=int(scfg7.get("sign", 1)),
+                                        offset_deg=float(scfg7.get("offset_deg", 0.0)),
+                                    )
+                                    try:
+                                        self.bus.sync_write_goals([(7, safe_ticks, 260, int(self.cfg.get("default_accel", 25)))])
+                                    except Exception:
+                                        pass
+                                    self.gripper_force_stopped = True
+                                    self._grip_over_elapsed = 0.0
+                                    self.limit_rumble_flag = True
+                                    self.rumble_strength = max(self.rumble_strength, 0.55)
+                                    self.status_msg = f"🤏 夹爪力反馈软停：已停止闭合并微退 {backoff:.1f}°（负载 {j7_load:.1f}% · {j7_curr}mA）"
+                                    self._grip_last_force_msg = self.status_msg
+                                    self._reset_stall_watch(6)
+                            else:
+                                self._grip_over_elapsed = max(0.0, self._grip_over_elapsed - dt * 2.0)
+                        else:
+                            self._grip_over_elapsed = 0.0
+                    else:
+                        self._grip_over_elapsed = 0.0
+
                     self._hw_offline_tick += 1
                     if offline_indices and self._hw_offline_tick >= 50:
                         self._hw_offline_tick = 0
@@ -714,8 +825,8 @@ class ArmController(ServoToolsMixin, MotionMixin, TeachPlotMixin, PS5Mixin):
                                 if self.torque_enabled:
                                     self.bus.ensure_position_mode_ready(
                                         sid,
-                                        max_torque=int(self.cfg.get("max_torque", 800)),
-                                        enable_torque=True,
+                                        max_torque=self._servo_max_torque(sid),
+                                        enable_torque=not (sid == 7 and bool(self.gripper_cal.get("active"))),
                                     )
                                 self._refresh_missing_alert()
 
@@ -858,7 +969,9 @@ class ArmController(ServoToolsMixin, MotionMixin, TeachPlotMixin, PS5Mixin):
             "torque_enabled": self.torque_enabled,
             "angles": [round(a, 2) for a in self.angles],
             "goal_angles": [round(a, 2) for a in self.goal_angles],
-            "gripper_pct": round(j7_to_gripper_pct(self.angles[6]), 1),
+            "gripper_pct": round(j7_to_gripper_pct(self.angles[6], self.cfg), 1),
+            "gripper_cal": dict(self.gripper_cal),
+            "gripper_force_stopped": bool(self.gripper_force_stopped),
             "fk": fk,
             "cart_target": [round(v, 2) for v in self.cart_target],
             "cart_pitch": round(self.cart_pitch, 2),

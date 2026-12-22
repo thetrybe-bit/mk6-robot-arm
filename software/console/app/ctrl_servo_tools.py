@@ -49,7 +49,13 @@ class ServoToolsMixin:
             return {"ok": False, "message": f"舵机 ID 必须在 1~7 之间 (收到 {sid})", "servos": []}
         with self._hw_lock:
             target_ids = [int(sid)] if sid is not None else [int(s["id"]) for s in self.cfg["servos"]]
-            servos = [self.bus.read_servo_diagnostics(s) for s in target_ids]
+            servos = [
+                self.bus.read_servo_diagnostics(
+                    s,
+                    min_torque_ok=min(200, max(80, self._servo_max_torque(s) - 20)),
+                )
+                for s in target_ids
+            ]
             online_list = [d for d in servos if d.get("online")]
             unhealthy = [d for d in online_list if not d.get("healthy")]
             summary = f"在线 {len(online_list)}/{len(target_ids)} 颗 · 异常 {len(unhealthy)} 颗"
@@ -63,16 +69,16 @@ class ServoToolsMixin:
             return {"ok": False, "message": f"舵机 ID 必须在 1~7 之间 (收到 {sid})"}
         with self._hw_lock:
             self.clear_vel_jog()
-            max_tq = int(self.cfg.get("max_torque", 800))
             target_ids = self._hw_target_ids(sid)
             results: List[Dict[str, Any]] = []
             repaired_count = 0
             failed_msgs: List[str] = []
             for s in target_ids:
+                max_tq = self._servo_max_torque(s)
                 res = self.bus.ensure_position_mode_ready(
                     s,
                     max_torque=max_tq,
-                    enable_torque=self.torque_enabled,
+                    enable_torque=(self.torque_enabled and not (s == 7 and bool(self.gripper_cal.get("active")))),
                 )
                 results.append(res)
                 if res.get("repaired"):
@@ -130,8 +136,8 @@ class ServoToolsMixin:
                 off_deg = 0.0
                 self._save_cfg()
                 self._cfg_ver += 1
-            max_tq = int(self.cfg.get("max_torque", 800))
-            if self.torque_enabled:
+            max_tq = self._servo_max_torque(sid)
+            if self.torque_enabled and not (int(sid) == 7 and bool(self.gripper_cal.get("active"))):
                 ready_res = self.bus.ensure_position_mode_ready(sid, max_torque=max_tq, enable_torque=True)
             else:
                 ready_res = self.bus.ensure_eeprom_ready(sid, max_torque=max_tq)
@@ -182,7 +188,7 @@ class ServoToolsMixin:
             off_deg = float(scfg.get("offset_deg", 0.0))
             lo = float(scfg.get("min_deg", JOINT_LIMITS[idx][0]))
             hi = float(scfg.get("max_deg", JOINT_LIMITS[idx][1]))
-            max_tq = int(self.cfg.get("max_torque", 800))
+            max_tq = self._servo_max_torque(sid)
 
             ready_res = self.bus.ensure_position_mode_ready(sid, max_torque=max_tq, enable_torque=True)
             if not ready_res.get("diag", {}).get("online"):
@@ -282,7 +288,7 @@ class ServoToolsMixin:
             off_deg = float(scfg.get("offset_deg", 0.0))
             lo = float(scfg.get("min_deg", JOINT_LIMITS[idx][0]))
             hi = float(scfg.get("max_deg", JOINT_LIMITS[idx][1]))
-            max_tq = int(self.cfg.get("max_torque", 800))
+            max_tq = self._servo_max_torque(sid)
 
             ready_res = self.bus.ensure_position_mode_ready(sid, max_torque=max_tq, enable_torque=True)
             if not ready_res.get("diag", {}).get("online"):
@@ -415,7 +421,7 @@ class ServoToolsMixin:
                 self.sim.set_torque(False)
 
             self._rebuild_hw_alerts()
-            self.status_msg = "已全机松劲：请用手把机械臂完全掰直，扶稳后点【掰直了，设为默认 0° 并上力】"
+            self.status_msg = "已松劲：请用手把机械臂本体 (J1~J6) 掰直，扶稳后点【确认设为 0° 并上力】（顶部 ID 7 夹爪将自动跳过，无需掰开）"
             return {
                 "ok": True,
                 "active": True,
@@ -449,17 +455,18 @@ class ServoToolsMixin:
             self._thermal_alerts.clear()
 
             if self.mode != "hardware":
-                self.sim.angles = [0.0] * 7
-                self.sim.goal_angles = [0.0] * 7
+                keep_j7 = float(self.sim.angles[6])
+                self.sim.angles = [0.0] * 6 + [keep_j7]
+                self.sim.goal_angles = [0.0] * 6 + [keep_j7]
                 self.sim.set_torque(True)
                 self.torque_enabled = True
-                self.angles = [0.0] * 7
-                self.goal_angles = [0.0] * 7
-                self.cmd_angles = [0.0] * 7
+                self.angles = [0.0] * 6 + [keep_j7]
+                self.goal_angles = [0.0] * 6 + [keep_j7]
+                self.cmd_angles = [0.0] * 6 + [keep_j7]
                 self.reset_wizard_active = False
                 self._refresh_dynamic_chain_info()
                 self._sync_cart_from_angles(self.angles)
-                self.status_msg = "仿真臂已重设为笔直 0° 并上力"
+                self.status_msg = "仿真臂 J1~J6 已重设为笔直 0° 并上力（ID 7 夹爪已跳过保持原位）"
                 return {"ok": True, "mode": "sim", "message": self.status_msg}
 
             if not self.bus.is_open:
@@ -467,9 +474,10 @@ class ServoToolsMixin:
                 self.status_msg = "真机串口未打开，请先连接串口"
                 return {"ok": False, "message": self.status_msg}
 
-            max_tq = int(self.cfg.get("max_torque", 800))
             accel = int(self.cfg.get("default_accel", 25))
             online_ids: List[int] = []
+            arm_zeroed_ids: List[int] = []
+            skipped_id7 = False
             repaired_notes: List[str] = []
             failed_notes: List[str] = []
             hold_targets: List[Tuple[int, int, int, int]] = []
@@ -481,18 +489,33 @@ class ServoToolsMixin:
                         "id": sid, "online": False, "pos_ticks": 2048, "deg": 0.0,
                         "load_pct": 0.0, "voltage_v": 0.0, "temp_c": 0, "current_ma": 0,
                     }
-                    self.angles[i] = 0.0
-                    self.goal_angles[i] = 0.0
-                    self.cmd_angles[i] = 0.0
+                    if sid != 7:
+                        self.angles[i] = 0.0
+                        self.goal_angles[i] = 0.0
+                        self.cmd_angles[i] = 0.0
                     continue
 
                 online_ids.append(sid)
                 self._hw_miss_count[i] = 0
-                eep = self.bus.ensure_eeprom_ready(sid, max_torque=max_tq)
+                eep = self.bus.ensure_eeprom_ready(sid, max_torque=self._servo_max_torque(sid))
                 for item in eep.get("repaired", []):
                     repaired_notes.append(f"ID {sid}: {item}")
 
                 sign = int(scfg.get("sign", 1))
+                if sid == 7:
+                    # NEVER zero/overwrite ID 7 gripper during arm straighten-reset!
+                    skipped_id7 = True
+                    tel = self.bus.read_telemetry(sid, sign=sign, offset_deg=float(scfg.get("offset_deg", 0.0)))
+                    self.telemetry[i] = tel
+                    if tel["online"]:
+                        deg = float(tel["deg"])
+                        self.angles[i] = deg
+                        self.goal_angles[i] = deg
+                        self.cmd_angles[i] = deg
+                        hold_targets.append((sid, int(tel["pos_ticks"]), 260, accel))
+                    continue
+
+                arm_zeroed_ids.append(sid)
                 if burn_eeprom:
                     cal_ok = self.bus.calibrate_middle(sid)
                     if cal_ok:
@@ -540,17 +563,228 @@ class ServoToolsMixin:
             self._sync_cart_from_angles(clamp_joints(self.angles, self.cfg))
 
             rep_tag = f"（已自动修复 {len(repaired_notes)} 项）" if repaired_notes else ""
+            skip_tag = "；ID 7 夹爪已跳过保持原位" if skipped_id7 else ""
             if failed_notes:
                 self.status_msg = f"部分重设完成，但存在异常：{'；'.join(failed_notes)}"
             else:
                 mode_tag = "已写硬件 2048 并" if burn_eeprom else "已设为默认 0° 并"
-                self.status_msg = f"扳直重设完成：J{', J'.join(str(x) for x in online_ids)} {mode_tag}原地稳固上力{rep_tag}"
+                arm_lbl = ", J".join(str(x) for x in arm_zeroed_ids) if arm_zeroed_ids else "无"
+                self.status_msg = f"扳直重设完成：J{arm_lbl} {mode_tag}原地稳固上力{skip_tag}{rep_tag}"
             return {
                 "ok": len(failed_notes) == 0,
                 "online_ids": online_ids,
+                "arm_zeroed_ids": arm_zeroed_ids,
+                "skipped_id7": skipped_id7,
                 "repaired": repaired_notes,
                 "failed": failed_notes,
                 "torque_enabled": self.torque_enabled,
                 "config": self.cfg,
                 "message": self.status_msg,
             }
+
+    # ==================== Independent 2-Point Gripper Calibration (ID 7) ====================
+
+    def begin_gripper_cal(self) -> Dict[str, Any]:
+        """Step 1: relax ONLY ID 7 gripper while keeping J1-J6 energized & rigid."""
+        with self._hw_lock:
+            self.clear_vel_jog()
+            self.stop_trajectory()
+            self.gripper_force_stopped = False
+            self._grip_over_elapsed = 0.0
+            self.gripper_cal = {
+                "active": True,
+                "open_ticks": None,
+                "close_ticks": None,
+                "open_deg": None,
+                "close_deg": None,
+            }
+            if self.mode == "hardware" and self.bus.is_open:
+                self.bus.set_torque_enable(7, False)
+                scfg7 = self.cfg["servos"][6]
+                tel = self.bus.read_telemetry(7, sign=int(scfg7.get("sign", 1)), offset_deg=float(scfg7.get("offset_deg", 0.0)))
+                if tel["online"]:
+                    self.telemetry[6] = tel
+                    self.angles[6] = float(tel["deg"])
+                    self.goal_angles[6] = float(tel["deg"])
+                    self.cmd_angles[6] = float(tel["deg"])
+            self.status_msg = "夹爪标定中：已仅对 ID 7 卸力（大臂保持上力稳固），请手拨或轻力点动设定张开/闭合位"
+            return {"ok": True, "gripper_cal": dict(self.gripper_cal), "message": self.status_msg}
+
+    def nudge_gripper_cal(self, delta_deg: float = 3.0) -> Dict[str, Any]:
+        """Gently nudge ID 7 at ultra-low 14% torque (140) and immediately relax again."""
+        step = max(-6.0, min(6.0, float(delta_deg)))
+        if abs(step) < 0.5:
+            step = 3.0 if float(delta_deg) >= 0.0 else -3.0
+        with self._hw_lock:
+            if not self.gripper_cal.get("active"):
+                self.begin_gripper_cal()
+            if self.mode != "hardware" or not self.bus.is_open:
+                nxt = max(-85.0, min(45.0, float(self.angles[6]) + step))
+                self.angles[6] = nxt
+                self.goal_angles[6] = nxt
+                self.cmd_angles[6] = nxt
+                self.sim.angles[6] = nxt
+                self.sim.targets[6] = nxt
+                scfg7 = self.cfg["servos"][6]
+                tk = deg_to_ticks(nxt, sign=int(scfg7.get("sign", 1)), offset_deg=float(scfg7.get("offset_deg", 0.0)))
+                self.status_msg = f"仿真夹爪微动 {step:+.1f}° (#{tk})"
+                return {"ok": True, "pos_ticks": tk, "deg": round(nxt, 2), "message": self.status_msg}
+
+            scfg7 = self.cfg["servos"][6]
+            sign = int(scfg7.get("sign", 1))
+            off_deg = float(scfg7.get("offset_deg", 0.0))
+            before = self.bus.read_telemetry(7, sign=sign, offset_deg=off_deg)
+            if not before["online"]:
+                self.status_msg = "ID 7 夹爪舵机离线，无法轻力微动"
+                return {"ok": False, "message": self.status_msg}
+            cur_ticks = int(before["pos_ticks"])
+            target_ticks = max(20, min(4075, cur_ticks + int(round(step * 4096.0 / 360.0))))
+            self.bus.write_u16(7, REG_TORQUE_LIMIT, 140)
+            self.bus.move_servo(7, target_ticks, speed=150, accel=15)
+            hit_resist = False
+            try:
+                for _ in range(7):
+                    self.bus._sleep(0.04)
+                    cur = self.bus.read_telemetry(7, sign=sign, offset_deg=off_deg)
+                    if not cur["online"]:
+                        break
+                    if abs(float(cur.get("load_pct", 0.0))) >= 13.0:
+                        hit_resist = True
+                        break
+                    if abs(int(cur["pos_ticks"]) - target_ticks) <= 4:
+                        break
+            finally:
+                self.bus.set_torque_enable(7, False)
+            after = self.bus.read_telemetry(7, sign=sign, offset_deg=off_deg)
+            if after["online"]:
+                self.telemetry[6] = after
+                self.angles[6] = float(after["deg"])
+                self.goal_angles[6] = float(after["deg"])
+                self.cmd_angles[6] = float(after["deg"])
+            note = "（已遇阻力停下并卸力）" if hit_resist else "（已自动卸力）"
+            self.status_msg = f"ID 7 轻力微动 {step:+.1f}°：#{cur_ticks} → #{after['pos_ticks']}{note}"
+            return {
+                "ok": bool(after["online"]),
+                "pos_ticks": int(after["pos_ticks"]),
+                "deg": float(after["deg"]),
+                "hit_resist": hit_resist,
+                "message": self.status_msg,
+            }
+
+    def mark_gripper_cal(self, point: str) -> Dict[str, Any]:
+        """Record current ID 7 position as either 'open' (100%) or 'close' (0%)."""
+        pt = str(point).strip().lower()
+        if pt not in ("open", "close"):
+            return {"ok": False, "message": "mark 点位只能是 'open' 或 'close'"}
+        with self._hw_lock:
+            if not self.gripper_cal.get("active"):
+                self.gripper_cal["active"] = True
+                if self.mode == "hardware" and self.bus.is_open:
+                    self.bus.set_torque_enable(7, False)
+            scfg7 = self.cfg["servos"][6]
+            sign = int(scfg7.get("sign", 1))
+            off_deg = float(scfg7.get("offset_deg", 0.0))
+            if self.mode == "hardware" and self.bus.is_open:
+                tel = self.bus.read_telemetry(7, sign=sign, offset_deg=off_deg)
+                if not tel["online"]:
+                    self.status_msg = "ID 7 离线，无法记录端点"
+                    return {"ok": False, "message": self.status_msg}
+                self.telemetry[6] = tel
+                ticks = int(tel["pos_ticks"])
+                deg = float(tel["deg"])
+            else:
+                deg = float(self.angles[6])
+                ticks = deg_to_ticks(deg, sign=sign, offset_deg=off_deg)
+            self.gripper_cal[f"{pt}_ticks"] = ticks
+            self.gripper_cal[f"{pt}_deg"] = round(deg, 2)
+            lbl = "最大张开 (100%)" if pt == "open" else "安全闭合 (0%)"
+            self.status_msg = f"已记录夹爪{lbl}：#{ticks}"
+            return {"ok": True, "point": pt, "ticks": ticks, "gripper_cal": dict(self.gripper_cal), "message": self.status_msg}
+
+    def finish_gripper_cal(self) -> Dict[str, Any]:
+        """Auto-detect ID 7 direction, add 1.0° close safety cushion, save limits, and soft-lock at low torque."""
+        with self._hw_lock:
+            open_ticks = self.gripper_cal.get("open_ticks")
+            close_ticks = self.gripper_cal.get("close_ticks")
+            if open_ticks is None or close_ticks is None:
+                self.status_msg = "请先分别记录【最大张开 100%】和【安全闭合 0%】两个点位"
+                return {"ok": False, "message": self.status_msg}
+            open_ticks = int(open_ticks)
+            close_ticks = int(close_ticks)
+            if abs(open_ticks - close_ticks) < 60:
+                self.status_msg = "张开与闭合间距过小（不足 ~5.3°），请重新标定"
+                return {"ok": False, "message": self.status_msg}
+
+            new_sign = 1 if open_ticks < close_ticks else -1
+            new_offset = round(((float(close_ticks) - 2048.0) * 360.0 / 4096.0) * new_sign, 2)
+            span_deg = round(abs(open_ticks - close_ticks) * 360.0 / 4096.0, 2)
+            cushion = 1.0 if span_deg >= 8.0 else 0.0
+            open_deg = round(-span_deg, 2)
+            close_deg = round(-cushion, 2)
+
+            scfg7 = self.cfg["servos"][6]
+            scfg7["sign"] = new_sign
+            scfg7["offset_deg"] = new_offset
+            scfg7["min_deg"] = open_deg
+            scfg7["max_deg"] = close_deg
+            self.cfg["gripper_open_deg"] = open_deg
+            self.cfg["gripper_close_deg"] = close_deg
+            self.cfg["gripper_calibrated"] = True
+            self._save_cfg()
+            self._cfg_ver += 1
+
+            self.gripper_cal["active"] = False
+            self.gripper_force_stopped = False
+            self._grip_over_elapsed = 0.0
+
+            if self.mode == "hardware" and self.bus.is_open:
+                tel = self.bus.read_telemetry(7, sign=new_sign, offset_deg=new_offset)
+                if tel["online"]:
+                    self.telemetry[6] = tel
+                    self.angles[6] = float(tel["deg"])
+                    self.goal_angles[6] = float(tel["deg"])
+                    self.cmd_angles[6] = float(tel["deg"])
+                    if self.torque_enabled:
+                        self.bus.ensure_position_mode_ready(7, max_torque=self._servo_max_torque(7), enable_torque=True)
+            else:
+                cur_deg = round(ticks_to_deg(close_ticks, sign=new_sign, offset_deg=new_offset), 2)
+                clamped = max(open_deg, min(close_deg, cur_deg))
+                self.angles[6] = clamped
+                self.goal_angles[6] = clamped
+                self.cmd_angles[6] = clamped
+                self.sim.angles[6] = clamped
+                self.sim.goal_angles[6] = clamped
+
+            tq_pct = int(round(self._servo_max_torque(7) / 10.0))
+            self.status_msg = (
+                f"夹爪标定完成：方向 sign={new_sign:+d} · 行程 {span_deg:.1f}°（已留 {cushion:.1f}° 闭合缓冲 · 限扭 {tq_pct}%）"
+            )
+            return {
+                "ok": True,
+                "sign": new_sign,
+                "offset_deg": new_offset,
+                "open_deg": open_deg,
+                "close_deg": close_deg,
+                "span_deg": span_deg,
+                "config": self.cfg,
+                "gripper_cal": dict(self.gripper_cal),
+                "message": self.status_msg,
+            }
+
+    def cancel_gripper_cal(self) -> Dict[str, Any]:
+        """Cancel gripper calibration and gently re-hold ID 7 at its current position if torque is ON."""
+        with self._hw_lock:
+            self.gripper_cal["active"] = False
+            self._grip_over_elapsed = 0.0
+            if self.mode == "hardware" and self.bus.is_open and self.telemetry[6].get("online"):
+                scfg7 = self.cfg["servos"][6]
+                tel = self.bus.read_telemetry(7, sign=int(scfg7.get("sign", 1)), offset_deg=float(scfg7.get("offset_deg", 0.0)))
+                if tel["online"]:
+                    self.telemetry[6] = tel
+                    self.angles[6] = float(tel["deg"])
+                    self.goal_angles[6] = float(tel["deg"])
+                    self.cmd_angles[6] = float(tel["deg"])
+                    if self.torque_enabled:
+                        self.bus.ensure_position_mode_ready(7, max_torque=self._servo_max_torque(7), enable_torque=True)
+            self.status_msg = "已取消夹爪标定"
+            return {"ok": True, "gripper_cal": dict(self.gripper_cal), "message": self.status_msg}

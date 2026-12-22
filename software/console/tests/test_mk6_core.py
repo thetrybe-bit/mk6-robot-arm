@@ -1124,6 +1124,172 @@ class TestMK6Core(unittest.TestCase):
         self.assertTrue(c.torque_enabled)
         c.ps5.disconnect_test_state()
 
+    def test_straighten_reset_skips_id7_and_caps_gripper_torque(self) -> None:
+        import server as srv
+        from mk6_core.sts3215 import REG_MAX_TORQUE, REG_MODE, REG_TORQUE_ENABLE, REG_TORQUE_LIMIT
+
+        c = srv.ArmController()
+        c.cfg = copy.deepcopy(DEFAULT_CONFIG)
+        c.cfg["servos"][6]["offset_deg"] = -12.5
+        mock_port = MockSerialPort()
+        for sid in (1, 2, 7):
+            mock_port.mem[sid] = bytearray(mock_port.mem[1])
+            mock_port.mem[sid][REG_ID] = sid
+            mock_port.mem[sid][REG_MODE] = 0
+            mock_port.mem[sid][REG_MIN_ANGLE:REG_MIN_ANGLE + 4] = bytes([0, 0, 0xFF, 0x0F])
+            mock_port.mem[sid][REG_MAX_TORQUE:REG_MAX_TORQUE + 2] = bytes([800 & 0xFF, 800 >> 8])
+            mock_port.mem[sid][REG_TORQUE_LIMIT:REG_TORQUE_LIMIT + 2] = bytes([800 & 0xFF, 800 >> 8])
+            mock_port.mem[sid][REG_TORQUE_ENABLE] = 1
+
+        ticks_map = {1: 2040, 2: 2070, 7: 1700}
+        for sid, tk in ticks_map.items():
+            mock_port.mem[sid][REG_PRESENT_POS] = tk & 0xFF
+            mock_port.mem[sid][REG_PRESENT_POS + 1] = (tk >> 8) & 0xFF
+
+        c.bus = STS3215Bus(serial_obj=mock_port)
+        c.mode = "hardware"
+        c.port = "mock"
+        c.torque_enabled = True
+
+        self.assertTrue(c.begin_straighten_reset()["ok"])
+        with umock.patch.object(srv, "save_servo_config"):
+            conf = c.confirm_straighten_reset(burn_eeprom=False)
+        self.assertTrue(conf["ok"], conf.get("message"))
+        self.assertEqual(conf["arm_zeroed_ids"], [1, 2])
+        self.assertTrue(conf["skipped_id7"])
+
+        # ID 1 and 2 were zeroed; ID 7 kept its saved offset & held exact 1700 ticks
+        self.assertAlmostEqual(c.angles[0], 0.0, delta=0.1)
+        self.assertAlmostEqual(c.angles[1], 0.0, delta=0.1)
+        self.assertAlmostEqual(c.cfg["servos"][6]["offset_deg"], -12.5, delta=1e-6)
+        g7 = mock_port.mem[7][REG_GOAL_POS] | (mock_port.mem[7][REG_GOAL_POS + 1] << 8)
+        self.assertEqual(g7, 1700)
+
+        # ID 7 EEPROM MAX_TORQUE and RAM TORQUE_LIMIT must be lowered from 800 to 220!
+        id7_max_tq = mock_port.mem[7][REG_MAX_TORQUE] | (mock_port.mem[7][REG_MAX_TORQUE + 1] << 8)
+        id7_ram_tq = mock_port.mem[7][REG_TORQUE_LIMIT] | (mock_port.mem[7][REG_TORQUE_LIMIT + 1] << 8)
+        self.assertEqual(id7_max_tq, 220)
+        self.assertEqual(id7_ram_tq, 220)
+
+    def test_gripper_two_point_calibration_auto_direction_and_scale(self) -> None:
+        import server as srv
+        from mk6_core.config import gripper_pct_to_j7
+        from mk6_core.sts3215 import REG_MAX_TORQUE, REG_MODE, REG_TORQUE_ENABLE, REG_TORQUE_LIMIT
+
+        c = srv.ArmController()
+        c.cfg = copy.deepcopy(DEFAULT_CONFIG)
+        mock_port = MockSerialPort()
+        for sid in (1, 2, 7):
+            mock_port.mem[sid] = bytearray(mock_port.mem[1])
+            mock_port.mem[sid][REG_ID] = sid
+            mock_port.mem[sid][REG_MODE] = 0
+            mock_port.mem[sid][REG_MIN_ANGLE:REG_MIN_ANGLE + 4] = bytes([0, 0, 0xFF, 0x0F])
+            mock_port.mem[sid][REG_MAX_TORQUE:REG_MAX_TORQUE + 2] = bytes([220 & 0xFF, 220 >> 8]) if sid == 7 else bytes([800 & 0xFF, 800 >> 8])
+            mock_port.mem[sid][REG_TORQUE_LIMIT:REG_TORQUE_LIMIT + 2] = bytes([220 & 0xFF, 220 >> 8]) if sid == 7 else bytes([800 & 0xFF, 800 >> 8])
+            mock_port.mem[sid][REG_TORQUE_ENABLE] = 1
+
+        c.bus = STS3215Bus(serial_obj=mock_port)
+        c.mode = "hardware"
+        c.port = "mock"
+        c.torque_enabled = True
+        for i in (0, 1, 6):
+            c.telemetry[i]["online"] = True
+
+        # Begin cal relaxes ONLY ID 7; ID 1 & 2 stay locked
+        beg = c.begin_gripper_cal()
+        self.assertTrue(beg["ok"])
+        self.assertEqual(mock_port.mem[7][REG_TORQUE_ENABLE], 0)
+        self.assertEqual(mock_port.mem[1][REG_TORQUE_ENABLE], 1)
+        self.assertEqual(mock_port.mem[2][REG_TORQUE_ENABLE], 1)
+
+        # Gentle nudge uses torque 140 and immediately relaxes ID 7 again
+        mock_port.mem[7][REG_PRESENT_POS] = 2000 & 0xFF
+        mock_port.mem[7][REG_PRESENT_POS + 1] = (2000 >> 8) & 0xFF
+        nud = c.nudge_gripper_cal(-3.0)
+        self.assertTrue(nud["ok"])
+        self.assertEqual(mock_port.mem[7][REG_TORQUE_ENABLE], 0)
+
+        # Record inverted endpoints (open_ticks=2650 > close_ticks=1950)
+        mock_port.mem[7][REG_PRESENT_POS] = 2650 & 0xFF
+        mock_port.mem[7][REG_PRESENT_POS + 1] = (2650 >> 8) & 0xFF
+        self.assertTrue(c.mark_gripper_cal("open")["ok"])
+
+        mock_port.mem[7][REG_PRESENT_POS] = 1950 & 0xFF
+        mock_port.mem[7][REG_PRESENT_POS + 1] = (1950 >> 8) & 0xFF
+        self.assertTrue(c.mark_gripper_cal("close")["ok"])
+
+        with umock.patch.object(srv, "save_servo_config") as m_save:
+            fin = c.finish_gripper_cal()
+            self.assertTrue(fin["ok"], fin.get("message"))
+            self.assertTrue(m_save.called)
+
+        s7 = c.cfg["servos"][6]
+        self.assertEqual(s7["sign"], -1)
+        self.assertTrue(c.cfg["gripper_calibrated"])
+        # 100% maps back to open tick ~2650; 0% maps to ~1.0° open-side cushion before 1950
+        tk_open = deg_to_ticks(gripper_pct_to_j7(100.0, c.cfg), sign=s7["sign"], offset_deg=s7["offset_deg"])
+        tk_close = deg_to_ticks(gripper_pct_to_j7(0.0, c.cfg), sign=s7["sign"], offset_deg=s7["offset_deg"])
+        self.assertLessEqual(abs(tk_open - 2650), 2)
+        self.assertGreater(tk_close, 1950)
+        self.assertLessEqual(tk_close - 1950, 20)
+        id7_ram_tq = mock_port.mem[7][REG_TORQUE_LIMIT] | (mock_port.mem[7][REG_TORQUE_LIMIT + 1] << 8)
+        self.assertEqual(id7_ram_tq, 220)
+
+    def test_gripper_force_feedback_soft_stop_backs_off_on_overload(self) -> None:
+        import server as srv
+        from mk6_core.sts3215 import REG_PRESENT_LOAD, REG_TORQUE_ENABLE
+
+        c = srv.ArmController()
+        c.cfg = copy.deepcopy(DEFAULT_CONFIG)
+        mock_port = MockSerialPort()
+        mock_port.mem[7] = bytearray(mock_port.mem[1])
+        mock_port.mem[7][REG_ID] = 7
+        mock_port.mem[7][REG_TORQUE_ENABLE] = 1
+        # Physical position at -20.0° (~1820 ticks)
+        tk_now = deg_to_ticks(-20.0, sign=1, offset_deg=0.0)
+        mock_port.mem[7][REG_PRESENT_POS] = tk_now & 0xFF
+        mock_port.mem[7][REG_PRESENT_POS + 1] = (tk_now >> 8) & 0xFF
+        # Overload at 21.0% (raw 210 >= default threshold 18.0%)
+        mock_port.mem[7][REG_PRESENT_LOAD] = 210 & 0xFF
+        mock_port.mem[7][REG_PRESENT_LOAD + 1] = (210 >> 8) & 0xFF
+
+        c.bus = STS3215Bus(serial_obj=mock_port)
+        c.mode = "hardware"
+        c.port = "mock"
+        c.torque_enabled = True
+        for i in range(7):
+            c.telemetry[i]["online"] = (i == 6)
+        c.angles[6] = -20.0
+        c.cmd_angles[6] = -20.0
+        c.goal_angles[6] = 2.0  # closing toward 0%
+        c.vel_jog.update({"mode": "cart", "v_grip": -20.0, "expires_at": 1e12})
+
+        for _ in range(8):
+            c.step_50hz(0.02)
+
+        self.assertTrue(c.gripper_force_stopped)
+        # Backed off toward open (-direction) by ~1.2°
+        self.assertAlmostEqual(c.goal_angles[6], -21.2, delta=0.25)
+        self.assertEqual(c.vel_jog["v_grip"], 0.0)
+
+        # Opening command immediately clears force-stop latch
+        c.apply_gamepad_delta({"d_grip": 10.0})
+        self.assertFalse(c.gripper_force_stopped)
+        self.assertLess(c.goal_angles[6], -21.2)
+
+    def test_hw_preset_preserves_id7_angle(self) -> None:
+        import server as srv
+
+        c = srv.ArmController()
+        c.cfg = copy.deepcopy(DEFAULT_CONFIG)
+        c.mode = "hardware"
+        c.torque_enabled = True
+        c.goal_angles = [10.0, 20.0, 30.0, 0.0, 0.0, 0.0, -27.5]
+        res = c.apply_preset("home")
+        self.assertTrue(res["ok"])
+        self.assertEqual(c.goal_angles[:6], [0.0] * 6)
+        self.assertAlmostEqual(c.goal_angles[6], -27.5, delta=1e-6)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

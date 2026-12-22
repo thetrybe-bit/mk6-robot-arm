@@ -559,6 +559,45 @@
     gap: 6px;
   }
   .grip-bar input[type="range"] { flex: 1; }
+  .grip-safety-meta {
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 3px 7px;
+  }
+  .grip-safety-meta.force-stopped {
+    color: #b45309;
+    background: #fffbeb;
+    border-color: #fcd34d;
+    font-weight: 700;
+  }
+  .grip-cal-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 7px;
+    padding: 7px 8px;
+  }
+  .grip-cal-hint {
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: #1e3a8a;
+  }
+  .grip-cal-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .grip-cal-live {
+    margin-left: auto;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #1e3a8a;
+  }
 
   .joint-row {
     display: grid;

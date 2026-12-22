@@ -191,9 +191,12 @@ class MotionMixin:
         self.tool = p["tool"]
         if not self.torque_enabled and self.mode == "hardware":
             return {"ok": False, "message": "真机卸力中，请先点击【上力】"}
-        self.set_joints(list(p["angles"]), speed=520, sync_cart=True)
+        target_angles = list(p["angles"])
+        if self.mode == "hardware":
+            target_angles[6] = float(self.goal_angles[6])
+        self.set_joints(target_angles, speed=520, sync_cart=True)
         self.status_msg = f"执行预设姿态: {p['label']}"
-        return {"ok": True, "preset": name, "angles": p["angles"], "tool": self.tool}
+        return {"ok": True, "preset": name, "angles": target_angles, "tool": self.tool}
 
     def apply_gamepad_delta(self, msg: Dict[str, Any]) -> None:
         if not self.torque_enabled or self.traj_active:
@@ -207,16 +210,22 @@ class MotionMixin:
         grip_pct = msg.get("grip_pct", None)
         jog_speed = max(120, min(1400, int(msg.get("speed", 900))))
 
-        if d_grip is not None and self.tool == "gripper":
+        grip_cal_active = bool(self.gripper_cal.get("active"))
+        if not grip_cal_active and d_grip is not None and self.tool == "gripper":
             base_deg = self.goal_angles[6]
-            if float(d_grip) > 0.0 and self.mode == "sim" and self._last_jaw_stop_deg is not None:
-                base_deg = min(base_deg, self.angles[6])
-            cur_pct = j7_to_gripper_pct(base_deg)
-            self.goal_angles[6] = gripper_pct_to_j7(max(0.0, min(100.0, cur_pct + float(d_grip))))
+            if float(d_grip) > 0.0:
+                self.gripper_force_stopped = False
+                if self.mode == "sim" and self._last_jaw_stop_deg is not None:
+                    base_deg = min(base_deg, self.angles[6])
+            cur_pct = j7_to_gripper_pct(base_deg, self.cfg)
+            self.goal_angles[6] = gripper_pct_to_j7(max(0.0, min(100.0, cur_pct + float(d_grip))), self.cfg)
             if self.mode == "sim":
                 self.sim.set_targets(self.goal_angles, jog_speed)
-        elif grip_pct is not None and self.tool == "gripper":
-            self.goal_angles[6] = gripper_pct_to_j7(float(grip_pct))
+        elif not grip_cal_active and grip_pct is not None and self.tool == "gripper":
+            cur_pct = j7_to_gripper_pct(self.goal_angles[6], self.cfg)
+            if float(grip_pct) > cur_pct + 0.5:
+                self.gripper_force_stopped = False
+            self.goal_angles[6] = gripper_pct_to_j7(float(grip_pct), self.cfg)
             if self.mode == "sim":
                 self.sim.set_targets(self.goal_angles, jog_speed)
 

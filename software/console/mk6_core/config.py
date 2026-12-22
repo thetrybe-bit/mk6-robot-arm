@@ -61,6 +61,13 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "default_speed": 600,
     "default_accel": 25,
     "max_torque": 800,
+    "gripper_max_torque": 220,
+    "gripper_force_stop_load_pct": 18.0,
+    "gripper_force_stop_current_ma": 380,
+    "gripper_force_backoff_deg": 1.2,
+    "gripper_close_deg": 2.0,
+    "gripper_open_deg": -40.0,
+    "gripper_calibrated": False,
     "hw_safe_speed": True,
     "pen_protrusion_mm": 28.0,
     "paper_z_mm": 2.0,
@@ -82,7 +89,11 @@ def load_servo_config(path: str = DEFAULT_CONFIG_PATH) -> Dict[str, Any]:
         try:
             with open(path, "r", encoding="utf-8") as f:
                 loaded = json.load(f)
-            for k in ("baudrate", "default_speed", "default_accel", "max_torque", "hw_safe_speed",
+            for k in ("baudrate", "default_speed", "default_accel", "max_torque",
+                      "gripper_max_torque", "gripper_force_stop_load_pct",
+                      "gripper_force_stop_current_ma", "gripper_force_backoff_deg",
+                      "gripper_close_deg", "gripper_open_deg", "gripper_calibrated",
+                      "hw_safe_speed",
                       "pen_protrusion_mm", "paper_z_mm", "pen_lift_mm",
                       "control_facing_deg", "wasd_layout", "follow_cam_dir"):
                 if k in loaded:
@@ -116,12 +127,19 @@ def clamp_joints(angles_deg: List[float], cfg: Dict[str, Any] | None = None) -> 
     return out
 
 
-def gripper_pct_to_j7(pct: float) -> float:
-    """0% = closed (+2.0°), 100% = wide open (-40.0°)."""
+def gripper_pct_to_j7(pct: float, cfg: Dict[str, Any] | None = None) -> float:
+    """Map 0% (closed) .. 100% (open) to J7 angle using calibrated endpoints when available."""
+    close_deg = float(cfg.get("gripper_close_deg", 2.0)) if cfg else 2.0
+    open_deg = float(cfg.get("gripper_open_deg", -40.0)) if cfg else -40.0
     p = max(0.0, min(100.0, float(pct)))
-    return 2.0 - (p / 100.0) * 42.0
+    return close_deg + (p / 100.0) * (open_deg - close_deg)
 
 
-def j7_to_gripper_pct(j7_deg: float) -> float:
-    p = (2.0 - float(j7_deg)) / 42.0 * 100.0
+def j7_to_gripper_pct(j7_deg: float, cfg: Dict[str, Any] | None = None) -> float:
+    close_deg = float(cfg.get("gripper_close_deg", 2.0)) if cfg else 2.0
+    open_deg = float(cfg.get("gripper_open_deg", -40.0)) if cfg else -40.0
+    span = open_deg - close_deg
+    if abs(span) < 1e-6:
+        return 0.0
+    p = (float(j7_deg) - close_deg) / span * 100.0
     return max(0.0, min(100.0, p))

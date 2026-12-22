@@ -7,7 +7,7 @@ from fastapi import APIRouter
 from fastapi.responses import FileResponse, JSONResponse
 
 from mk6_core import clamp_joints, list_serial_ports
-from mk6_core.sts3215 import ticks_to_deg
+from mk6_core.sts3215 import REG_TORQUE_LIMIT, ticks_to_deg
 
 from ..controller import ArmController
 from ..models import ConnectReq, STATIC_DIR, STL_PARTS, ToolReq, TorqueReq
@@ -47,7 +47,25 @@ def create_router(ctrl: ArmController) -> APIRouter:
                 ctrl.cfg["control_facing_deg"] = float(new_cfg["control_facing_deg"])
             if "wasd_layout" in new_cfg and new_cfg["wasd_layout"] in ("vertical", "planar"):
                 ctrl.cfg["wasd_layout"] = str(new_cfg["wasd_layout"])
+            if "gripper_max_torque" in new_cfg:
+                ctrl.cfg["gripper_max_torque"] = max(100, min(400, int(new_cfg["gripper_max_torque"])))
+            if "gripper_force_stop_load_pct" in new_cfg:
+                ctrl.cfg["gripper_force_stop_load_pct"] = max(10.0, min(45.0, float(new_cfg["gripper_force_stop_load_pct"])))
+            if "gripper_force_stop_current_ma" in new_cfg:
+                ctrl.cfg["gripper_force_stop_current_ma"] = max(180, min(800, int(new_cfg["gripper_force_stop_current_ma"])))
+            if "gripper_force_backoff_deg" in new_cfg:
+                ctrl.cfg["gripper_force_backoff_deg"] = max(0.0, min(5.0, float(new_cfg["gripper_force_backoff_deg"])))
             ctrl._save_cfg()
+            if (
+                ctrl.mode == "hardware"
+                and ctrl.bus.is_open
+                and ctrl.telemetry[6].get("online")
+                and "gripper_max_torque" in new_cfg
+            ):
+                try:
+                    ctrl.bus.write_u16(7, REG_TORQUE_LIMIT, ctrl._servo_max_torque(7))
+                except Exception:
+                    pass
             if ctrl.mode == "hardware" and "servos" in new_cfg:
                 for i, scfg in enumerate(ctrl.cfg.get("servos", [])[:7]):
                     tel = ctrl.telemetry[i]

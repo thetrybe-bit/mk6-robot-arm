@@ -358,8 +358,9 @@ class STS3215Bus:
         tel = self.read_telemetry(sid)
         return bool(unlocked and lock_ok and tel["online"] and abs(int(tel["pos_ticks"]) - 2048) <= 12)
 
-    def read_servo_diagnostics(self, sid: int) -> Dict[str, Any]:
+    def read_servo_diagnostics(self, sid: int, min_torque_ok: Optional[int] = None) -> Dict[str, Any]:
         """Inspect EEPROM limits/mode/torque registers and hardware error status for one servo."""
+        tq_floor = (80 if int(sid) == 7 else 200) if min_torque_ok is None else int(min_torque_ok)
         online, ping_err = self.ping_with_error(sid)
         if not online:
             return {
@@ -404,9 +405,9 @@ class STS3215Bus:
             issues.append("EEPROM 角度限位全为 0（会拒转）")
         elif min_angle >= max_angle or min_angle > 50 or max_angle < 4045:
             issues.append(f"角度限位异常 ({min_angle}~{max_angle})")
-        if max_torque is None or max_torque < 200:
+        if max_torque is None or max_torque < tq_floor:
             issues.append(f"EEPROM 最大扭矩偏低/清零 ({max_torque})")
-        if torque_limit is not None and torque_limit < 200:
+        if torque_limit is not None and torque_limit < tq_floor:
             issues.append(f"RAM 扭矩限制偏低/清零 ({torque_limit})")
         if torque_enable is not None and torque_enable != 1:
             issues.append(f"未上力 (TORQUE_ENABLE={torque_enable})")
@@ -446,7 +447,9 @@ class STS3215Bus:
 
     def ensure_eeprom_ready(self, sid: int, max_torque: int = 800) -> Dict[str, Any]:
         """Verify and repair EEPROM registers (MODE=0, MIN=0, MAX=4095, MAX_TORQUE, LOCK=1) without enabling torque."""
-        diag = self.read_servo_diagnostics(sid)
+        target_tq = int(max_torque)
+        min_ok = min(200, max(80, target_tq - 20))
+        diag = self.read_servo_diagnostics(sid, min_torque_ok=min_ok)
         if not diag["online"]:
             return {"ok": False, "id": sid, "repaired": [], "diag": diag}
 
@@ -456,27 +459,29 @@ class STS3215Bus:
             or diag["min_angle"] != 0
             or diag["max_angle"] != 4095
             or diag["max_torque"] is None
-            or diag["max_torque"] < 200
+            or diag["max_torque"] < min_ok
+            or diag["max_torque"] > target_tq + 25
         )
         if need_eeprom:
             if diag["mode"] != 0:
                 repaired.append(f"MODE {diag['mode']}->0")
             if diag["min_angle"] != 0 or diag["max_angle"] != 4095:
                 repaired.append(f"LIMIT {diag['min_angle']}~{diag['max_angle']}->0~4095")
-            if diag["max_torque"] is None or diag["max_torque"] < 200:
-                repaired.append(f"MAX_TQ {diag['max_torque']}->{int(max_torque)}")
-            self.configure_safe_eeprom(sid, min_pos=0, max_pos=4095, max_torque=int(max_torque))
+            if diag["max_torque"] is None or diag["max_torque"] < min_ok or diag["max_torque"] > target_tq + 25:
+                repaired.append(f"MAX_TQ {diag['max_torque']}->{target_tq}")
+            self.configure_safe_eeprom(sid, min_pos=0, max_pos=4095, max_torque=target_tq)
         elif diag["lock"] != 1:
             repaired.append("LOCK 0->1")
             self.write_bytes(sid, REG_LOCK, [1])
 
-        after_diag = self.read_servo_diagnostics(sid) if repaired else diag
+        after_diag = self.read_servo_diagnostics(sid, min_torque_ok=min_ok) if repaired else diag
         ok = (
             after_diag["online"]
             and after_diag["mode"] == 0
             and after_diag["min_angle"] == 0
             and after_diag["max_angle"] == 4095
-            and (after_diag["max_torque"] or 0) >= 200
+            and (after_diag["max_torque"] or 0) >= min_ok
+            and (after_diag["max_torque"] or 0) <= target_tq + 25
             and after_diag["lock"] == 1
         )
         return {"ok": ok, "id": sid, "repaired": repaired, "diag": after_diag}
@@ -490,7 +495,9 @@ class STS3215Bus:
         accel: int = 25,
     ) -> Dict[str, Any]:
         """Ensure EEPROM position-mode registers are valid, optionally soft-start & enable torque, and verify."""
-        eep_res = self.ensure_eeprom_ready(sid, max_torque=max_torque)
+        target_tq = int(max_torque)
+        min_ok = min(200, max(80, target_tq - 20))
+        eep_res = self.ensure_eeprom_ready(sid, max_torque=target_tq)
         if not eep_res["ok"]:
             return {"ok": False, "id": sid, "repaired": eep_res["repaired"], "diag": eep_res["diag"]}
 
@@ -508,16 +515,16 @@ class STS3215Bus:
                 REG_ACCEL,
                 [acc, hold_ticks & 0xFF, (hold_ticks >> 8) & 0xFF, 0, 0, spd & 0xFF, (spd >> 8) & 0xFF],
             )
-            self.write_u16(sid, REG_TORQUE_LIMIT, int(max_torque))
+            self.write_u16(sid, REG_TORQUE_LIMIT, target_tq)
             if not self.set_torque_enable(sid, True):
                 self._sleep(0.01)
                 self.set_torque_enable(sid, True)
             if diag.get("torque_enable") != 1:
                 repaired.append("TORQUE_EN->1")
-            if diag.get("torque_limit") is None or int(diag.get("torque_limit")) < 200:
-                repaired.append(f"TORQUE_LIM->{int(max_torque)}")
-            diag = self.read_servo_diagnostics(sid)
-            ok = bool(diag["online"] and diag["mode"] == 0 and diag["torque_enable"] == 1 and (diag["torque_limit"] or 0) >= 200 and diag["lock"] == 1)
+            if diag.get("torque_limit") is None or int(diag.get("torque_limit")) < min_ok or int(diag.get("torque_limit")) > target_tq + 25:
+                repaired.append(f"TORQUE_LIM->{target_tq}")
+            diag = self.read_servo_diagnostics(sid, min_torque_ok=min_ok)
+            ok = bool(diag["online"] and diag["mode"] == 0 and diag["torque_enable"] == 1 and (diag["torque_limit"] or 0) >= min_ok and diag["lock"] == 1)
         else:
             ok = True
         return {"ok": ok, "id": sid, "repaired": repaired, "diag": diag}

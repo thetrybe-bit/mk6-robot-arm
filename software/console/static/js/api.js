@@ -149,8 +149,8 @@ async function startStraightenReset() {
     return;
   }
   const promptMsg = (uiLang === 'en')
-    ? '⚠️ Please hold the arm with your hand first!\nClicking OK will immediately turn OFF torque so you can straighten every joint.'
-    : '⚠️ 请先用手扶住机械臂！\n点【确定】后全机将立刻松劲卸力，方便你亲手把它彻底掰直。';
+    ? '⚠️ Please hold the arm with your hand first!\nClicking OK will immediately turn OFF torque so you can straighten J1–J6. (ID 7 gripper will be skipped automatically.)'
+    : '⚠️ 请先用手扶住机械臂！\n点【确定】后全机将立刻松劲卸力，只需把臂身本体 (J1~J6) 掰直（顶部 ID 7 夹爪将自动跳过，无需硬掰）。';
   if (!confirm(promptMsg)) return;
   stopAllHolds();
   try {
@@ -182,6 +182,57 @@ async function cancelStraightenReset() {
     showToast(r.message || '已取消重设', r.ok ? 'info' : 'err', 3000);
   } catch (e) {
     showToast(`取消重设失败: ${e}`, 'err');
+  }
+}
+
+async function toggleGripperCal() {
+  if (latestState && latestState.gripper_cal && latestState.gripper_cal.active) {
+    await cancelGripperCal();
+    return;
+  }
+  stopAllHolds();
+  try {
+    const r = await postJSON('/api/gripper/cal/begin', {});
+    showToast(r.message || '已进入夹爪标定', r.ok ? 'info' : 'err', 4200);
+  } catch (e) {
+    showToast(`进入夹爪标定失败: ${e}`, 'err');
+  }
+}
+
+async function nudgeGripperCal(deltaDeg) {
+  try {
+    const r = await postJSON('/api/gripper/cal/nudge', { delta_deg: deltaDeg });
+    showToast(r.message || (r.ok ? '轻力微动完成' : '微动失败'), r.ok ? 'info' : 'warn', 3000);
+  } catch (e) {
+    showToast(`夹爪微动失败: ${e}`, 'err');
+  }
+}
+
+async function markGripperCal(point) {
+  try {
+    const r = await postJSON('/api/gripper/cal/mark', { point });
+    showToast(r.message || (r.ok ? '已记录点位' : '记录失败'), r.ok ? 'ok' : 'err', 3200);
+  } catch (e) {
+    showToast(`记录点位失败: ${e}`, 'err');
+  }
+}
+
+async function finishGripperCal() {
+  try {
+    const r = await postJSON('/api/gripper/cal/finish', {});
+    if (r.config && latestState) latestState.config = r.config;
+    showToast(r.message || (r.ok ? '夹爪标定完成' : '标定失败'), r.ok ? 'ok' : 'warn', 4500);
+  } catch (e) {
+    showToast(`保存夹爪标定失败: ${e}`, 'err');
+  }
+}
+
+async function cancelGripperCal() {
+  try {
+    const r = await postJSON('/api/gripper/cal/cancel', {});
+    showToast(r.message || '已取消夹爪标定', r.ok ? 'info' : 'err', 2600);
+  } catch (e) {
+    showToast(`取消夹爪标定失败: ${e}`, 'err');
   }
 }
 
@@ -438,6 +489,10 @@ async function saveConfig() {
   cfg.pen_protrusion_mm = +document.getElementById('cfgPenLen').value;
   cfg.paper_z_mm = +document.getElementById('cfgPaperZ').value;
   cfg.max_torque = +document.getElementById('cfgMaxTq').value;
+  const gTqEl = document.getElementById('cfgGripMaxTq');
+  if (gTqEl) cfg.gripper_max_torque = +gTqEl.value;
+  const gLoadEl = document.getElementById('cfgGripForceLoad');
+  if (gLoadEl) cfg.gripper_force_stop_load_pct = +gLoadEl.value;
   cfg.hw_safe_speed = document.getElementById('cfgHwSafe').checked;
   for (let i = 0; i < 7; i++) {
     cfg.servos[i].sign = +document.getElementById(`cfgSign${i}`).value;

@@ -123,6 +123,31 @@ class TestConsoleRoutes(unittest.TestCase):
             follow = ws.receive_json()
             self.assertIsInstance(follow, dict)
 
+    def test_gripper_cal_routes_and_slider_order(self) -> None:
+        html = self.client.get("/").text
+        idx_close = html.find('data-i18n="gripClose"')
+        idx_slider = html.find('id="gripSlider"')
+        idx_open = html.find('data-i18n="gripOpen"')
+        self.assertGreater(idx_close, -1)
+        self.assertGreater(idx_slider, idx_close, "Close (0%) button must sit left of gripSlider")
+        self.assertGreater(idx_open, idx_slider, "Open (100%) button must sit right of gripSlider")
+
+        r = self.client.post("/api/gripper/cal/begin")
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json().get("ok"))
+
+        r = self.client.post("/api/gripper/cal/nudge", json={"delta_deg": -3.0})
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json().get("ok"))
+
+        r = self.client.post("/api/gripper/cal/mark", json={"point": "open"})
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json().get("ok"))
+
+        r = self.client.post("/api/gripper/cal/cancel")
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json().get("ok"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

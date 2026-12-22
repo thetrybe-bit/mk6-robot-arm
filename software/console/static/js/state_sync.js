@@ -126,10 +126,53 @@ function applyState(st) {
   document.getElementById('oriBtn135').classList.toggle('active', Math.abs(st.cart_pitch - 135) < 6);
   document.getElementById('oriBtn90').classList.toggle('active', Math.abs(st.cart_pitch - 90) < 6);
 
-  // Gripper slider sync
+  // Gripper slider, safety readout, and independent 2-point calibration panel sync
   const gp = Math.round(st.gripper_pct);
   document.getElementById('gripPctLabel').textContent = st.tool === 'pen' ? tr('gripPenMounted') : `${gp}%`;
   if (!draggingGripSlider) gripSlider.value = gp;
+
+  const gCal = st.gripper_cal || { active: false };
+  const gCalBox = document.getElementById('gripCalBox');
+  const gCalBtn = document.getElementById('btnGripCalToggle');
+  if (gCalBox) gCalBox.style.display = gCal.active ? 'flex' : 'none';
+  if (gCalBtn) {
+    gCalBtn.classList.toggle('active', Boolean(gCal.active));
+    gCalBtn.textContent = gCal.active ? tr('gripCalDone') : tr('gripCalBtn');
+  }
+  const j7Tel = (st.telemetry && st.telemetry[6]) ? st.telemetry[6] : { load_pct: 0, current_ma: 0, pos_ticks: 2048 };
+  const gMeta = document.getElementById('gripSafetyMeta');
+  if (gMeta) {
+    const gTqPct = Math.round(((st.config && st.config.gripper_max_torque) || 220) / 10);
+    const j7Load = Number(j7Tel.load_pct || 0).toFixed(1);
+    const j7Curr = Math.round(Number(j7Tel.current_ma || 0));
+    if (st.gripper_force_stopped) {
+      gMeta.className = 'grip-safety-meta mono force-stopped';
+      gMeta.textContent = uiLang === 'en'
+        ? `Force soft-stop · TQ cap ${gTqPct}% · Load ${j7Load}% · ${j7Curr}mA`
+        : `力反馈软停 · 限扭 ${gTqPct}% · 负载 ${j7Load}% · ${j7Curr}mA`;
+    } else {
+      gMeta.className = 'grip-safety-meta mono';
+      gMeta.textContent = uiLang === 'en'
+        ? `TQ cap ${gTqPct}% · Load ${j7Load}% · ${j7Curr}mA`
+        : `限扭 ${gTqPct}% · 实时负载 ${j7Load}% · ${j7Curr}mA`;
+    }
+  }
+  if (gCal.active) {
+    const liveEl = document.getElementById('gripCalLive');
+    if (liveEl) liveEl.textContent = `#${j7Tel.pos_ticks ?? 2048}`;
+    const mOpen = document.getElementById('btnGripMarkOpen');
+    const mClose = document.getElementById('btnGripMarkClose');
+    if (mOpen) {
+      mOpen.textContent = gCal.open_ticks != null
+        ? (uiLang === 'en' ? `① Open 100% (#${gCal.open_ticks}) ✓` : `① 已记张开 100% (#${gCal.open_ticks})`)
+        : (uiLang === 'en' ? '① Mark Open 100%' : '① 设为最大张开 100%');
+    }
+    if (mClose) {
+      mClose.textContent = gCal.close_ticks != null
+        ? (uiLang === 'en' ? `② Close 0% (#${gCal.close_ticks}) ✓` : `② 已记闭合 0% (#${gCal.close_ticks})`)
+        : (uiLang === 'en' ? '② Mark Close 0%' : '② 设为安全闭合 0%');
+    }
+  }
 
   // Physics readout & desk contact force HUD (dirty checked)
   const dc = phys.desk_contact || {};
@@ -243,6 +286,15 @@ function applyState(st) {
       document.getElementById('cfgPenLen').value = st.config.pen_protrusion_mm;
       document.getElementById('cfgPaperZ').value = st.config.paper_z_mm;
       document.getElementById('cfgMaxTq').value = st.config.max_torque;
+      const gTqEl = document.getElementById('cfgGripMaxTq');
+      if (gTqEl) gTqEl.value = st.config.gripper_max_torque ?? 220;
+      const gLoadEl = document.getElementById('cfgGripForceLoad');
+      if (gLoadEl) gLoadEl.value = st.config.gripper_force_stop_load_pct ?? 18;
+      const s6El = document.getElementById('s6');
+      if (s6El && st.config.servos && st.config.servos[6]) {
+        s6El.min = st.config.servos[6].min_deg;
+        s6El.max = st.config.servos[6].max_deg;
+      }
       document.getElementById('cfgHwSafe').checked = (st.config.hw_safe_speed !== false);
       document.getElementById('calRows').innerHTML = st.config.servos.map((s, i) => `
         <div class="cal-row">

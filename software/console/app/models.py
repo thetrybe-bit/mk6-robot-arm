@@ -72,6 +72,14 @@ class ResetConfirmReq(BaseModel):
     burn_eeprom: bool = False
 
 
+class GripperCalNudgeReq(BaseModel):
+    delta_deg: float = 3.0
+
+
+class GripperCalMarkReq(BaseModel):
+    point: str
+
+
 class PS5ConfigReq(BaseModel):
     layout: Optional[str] = None
     deadzone: Optional[float] = None

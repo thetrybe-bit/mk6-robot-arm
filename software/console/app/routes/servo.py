@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import APIRouter
 
 from ..controller import ArmController
-from ..models import ResetConfirmReq, ServoIdReq, ServoTestJogReq
+from ..models import GripperCalMarkReq, GripperCalNudgeReq, ResetConfirmReq, ServoIdReq, ServoTestJogReq
 
 
 def create_router(ctrl: ArmController) -> APIRouter:
@@ -52,5 +52,25 @@ def create_router(ctrl: ArmController) -> APIRouter:
     @router.post("/api/reset_pose/cancel")
     def api_reset_pose_cancel():
         return ctrl.cancel_straighten_reset()
+
+    @router.post("/api/gripper/cal/begin")
+    def api_gripper_cal_begin():
+        return ctrl.begin_gripper_cal()
+
+    @router.post("/api/gripper/cal/nudge")
+    def api_gripper_cal_nudge(req: GripperCalNudgeReq):
+        return ctrl.nudge_gripper_cal(delta_deg=req.delta_deg)
+
+    @router.post("/api/gripper/cal/mark")
+    def api_gripper_cal_mark(req: GripperCalMarkReq):
+        return ctrl.mark_gripper_cal(req.point)
+
+    @router.post("/api/gripper/cal/finish")
+    def api_gripper_cal_finish():
+        return ctrl.finish_gripper_cal()
+
+    @router.post("/api/gripper/cal/cancel")
+    def api_gripper_cal_cancel():
+        return ctrl.cancel_gripper_cal()
 
     return router

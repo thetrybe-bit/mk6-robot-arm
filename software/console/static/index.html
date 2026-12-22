@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MK-VI V3.4 · 机械臂控制台</title>
-<link rel="stylesheet" href="/static/css/console.css?v=3.4.1">
+<link rel="stylesheet" href="/static/css/console.css?v=3.4.2">
 </head>
 <body>
 <div class="app">
@@ -42,7 +42,7 @@
 
   <div class="alert-strip" id="alertBanner"></div>
   <div class="reset-wizard-strip" id="resetWizardBar">
-    <span id="resetWizardMsg">🛠️ 重设中（已松劲）：请先用手把机械臂完全掰直，扶稳后再点右侧锁定</span>
+    <span id="resetWizardMsg">🛠️ 重设中（已松劲）：请用手把机械臂本体 (J1~J6) 掰直，扶稳后点右侧锁定（ID 7 夹爪将自动跳过）</span>
     <div class="reset-wizard-actions">
       <label style="display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:500;cursor:pointer;">
         <input type="checkbox" id="chkBurnEeprom">
@@ -241,11 +241,34 @@
             </div>
 
             <div class="sec">
-              <div class="sec-head"><span data-i18n="gripTitle">夹爪开合（Z / X）</span><span class="mono" id="gripPctLabel">48%</span></div>
+              <div class="sec-head">
+                <span data-i18n="gripTitle">夹爪开合（Z / X）</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span class="mono" id="gripPctLabel">48%</span>
+                  <button class="btn mini-act-btn" id="btnGripCalToggle" data-i18n="gripCalBtn" onclick="toggleGripperCal()">标定夹爪</button>
+                </div>
+              </div>
               <div class="grip-bar" id="gripControlRow">
-                <button class="btn" style="padding:4px 8px;" data-key="KeyZ" data-cart="vg:1" data-i18n="gripOpen">张开</button>
-                <input type="range" id="gripSlider" min="0" max="100" step="1" value="48">
                 <button class="btn" style="padding:4px 8px;" data-key="KeyX" data-cart="vg:-1" data-i18n="gripClose">闭合</button>
+                <input type="range" id="gripSlider" min="0" max="100" step="1" value="48">
+                <button class="btn" style="padding:4px 8px;" data-key="KeyZ" data-cart="vg:1" data-i18n="gripOpen">张开</button>
+              </div>
+              <div class="grip-safety-meta mono" id="gripSafetyMeta">限扭 22% · 实时负载 0.0% · 0mA</div>
+              <div class="grip-cal-box" id="gripCalBox" style="display:none;">
+                <div class="grip-cal-hint" data-i18n="gripCalHint">ID 7 已单独卸力，大臂保持上力稳固；卡紧时点轻力退开，无需硬掰。</div>
+                <div class="grip-cal-row">
+                  <button class="btn mini-act-btn" onclick="nudgeGripperCal(-3)" data-i18n="gripNudgeBack">轻力退 -3°</button>
+                  <button class="btn mini-act-btn" onclick="nudgeGripperCal(3)" data-i18n="gripNudgeFwd">轻力进 +3°</button>
+                  <span class="mono grip-cal-live" id="gripCalLive">#2048</span>
+                </div>
+                <div class="grip-cal-row">
+                  <button class="btn mini-act-btn" style="flex:1;" id="btnGripMarkOpen" onclick="markGripperCal('open')">① 设为最大张开 100%</button>
+                  <button class="btn mini-act-btn" style="flex:1;" id="btnGripMarkClose" onclick="markGripperCal('close')">② 设为安全闭合 0%</button>
+                </div>
+                <div class="grip-cal-row">
+                  <button class="btn primary mini-act-btn" style="flex:1;" data-i18n="gripCalSave" onclick="finishGripperCal()">✅ 保存安全行程</button>
+                  <button class="btn mini-act-btn" data-i18n="resetCancelBtn" onclick="cancelGripperCal()">取消</button>
+                </div>
               </div>
               <div style="font-size:11px; color:var(--ink-muted);" id="kbHint" data-i18n="kbHint">快捷键: WASD/QE 移动 · Z/X 夹爪 · 按住 Shift 精调</div>
             </div>
@@ -465,6 +488,8 @@
               <div class="field"><span data-i18n="calPen">笔尖伸出</span><input type="number" id="cfgPenLen" step="0.5"></div>
               <div class="field"><span data-i18n="calPZ">纸面 Z</span><input type="number" id="cfgPaperZ" step="0.5"></div>
               <div class="field"><span data-i18n="calTq">扭矩上限</span><input type="number" id="cfgMaxTq" step="50" min="200" max="1000"></div>
+              <div class="field"><span data-i18n="calGripTq">夹爪扭矩(ID7)</span><input type="number" id="cfgGripMaxTq" step="10" min="100" max="400"></div>
+              <div class="field"><span data-i18n="calGripForceLoad">夹爪力停(%)</span><input type="number" id="cfgGripForceLoad" step="1" min="10" max="45"></div>
             </div>
             <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink);">
               <input type="checkbox" id="cfgHwSafe" checked> <span data-i18n="calHwSafe">真机新手慢速保护（≤45°/s，首次通电建议开启）</span>
@@ -480,14 +505,14 @@
   </div>
 </div>
 
-<script src="/static/js/i18n.js?v=3.4.1"></script>
-<script src="/static/js/servo_dock.js?v=3.4.1"></script>
-<script src="/static/js/api.js?v=3.4.1"></script>
-<script src="/static/js/ui_controls.js?v=3.4.1"></script>
-<script src="/static/js/motion.js?v=3.4.1"></script>
-<script src="/static/js/render3d.js?v=3.4.1"></script>
-<script src="/static/js/gamepad.js?v=3.4.1"></script>
-<script src="/static/js/plan2d.js?v=3.4.1"></script>
-<script src="/static/js/state_sync.js?v=3.4.1"></script>
+<script src="/static/js/i18n.js?v=3.4.2"></script>
+<script src="/static/js/servo_dock.js?v=3.4.2"></script>
+<script src="/static/js/api.js?v=3.4.2"></script>
+<script src="/static/js/ui_controls.js?v=3.4.2"></script>
+<script src="/static/js/motion.js?v=3.4.2"></script>
+<script src="/static/js/render3d.js?v=3.4.2"></script>
+<script src="/static/js/gamepad.js?v=3.4.2"></script>
+<script src="/static/js/plan2d.js?v=3.4.2"></script>
+<script src="/static/js/state_sync.js?v=3.4.2"></script>
 </body>
 </html>
