@@ -233,14 +233,14 @@ class TestMK6Core(unittest.TestCase):
         ik_down = solve_ik(165.0, -52.0, 14.0, pitch_deg=180.0, roll_deg=0.0, tool="gripper")
         self.assertTrue(ik_down["ok"], ik_down.get("reason"))
         q_open = list(ik_down["angles_deg"])
-        q_open[6] = -36.0
+        q_open[6] = -95.0
         fk_open = forward_kinematics(q_open, tool="gripper")
         pw.step(0.02, fk_open, q_open, q_open, "gripper", True)
         self.assertIsNone(pw.held_block())
 
         # Close gripper onto the 20mm steel cube (gap at J7=-15 deg is ~17mm)
         q_close = list(q_open)
-        q_close[6] = -15.0
+        q_close[6] = -44.0
         fk_close = forward_kinematics(q_close, tool="gripper")
         res = pw.step(0.02, fk_close, q_close, q_close, "gripper", True)
         self.assertTrue(steel.grasped)
@@ -264,7 +264,7 @@ class TestMK6Core(unittest.TestCase):
 
         # Open gripper and verify block detaches and falls back onto desk
         q_rel = list(q_up)
-        q_rel[6] = -38.0
+        q_rel[6] = -105.0
         fk_rel = forward_kinematics(q_rel, tool="gripper")
         for _ in range(100):
             pw.step(0.02, fk_rel, q_rel, q_rel, "gripper", True)
@@ -337,22 +337,22 @@ class TestMK6Core(unittest.TestCase):
         ik_tip = solve_ik(172.0, 0.0, 20.0, pitch_deg=180.0, roll_deg=0.0, tool="gripper")
         self.assertTrue(ik_tip["ok"], ik_tip.get("reason"))
         q_open = list(ik_tip["angles_deg"])
-        q_open[6] = -38.0
+        q_open[6] = -105.0
         fk_open = forward_kinematics(q_open, tool="gripper")
         pw.step(0.02, fk_open, q_open, q_open, "gripper", True)
         self.assertFalse(b.grasped)
 
         q_cur = list(q_open)
-        q_cur[6] = -20.0
+        q_cur[6] = -50.0
         q_goal = list(q_cur)
-        q_goal[6] = -15.0
+        q_goal[6] = -40.0
         fk_cur = forward_kinematics(q_cur, tool="gripper")
         pw.step(0.02, fk_cur, q_cur, q_goal, "gripper", True)
         self.assertTrue(b.grasped)
 
         # Command jaw open even though rotated block's raw diagonal span_x (~33.9mm) > max_open_gap
         q_rel_goal = list(q_cur)
-        q_rel_goal[6] = -38.0
+        q_rel_goal[6] = -105.0
         pw.step(0.02, fk_cur, q_cur, q_rel_goal, "gripper", True)
         self.assertFalse(b.grasped)
 
@@ -370,20 +370,20 @@ class TestMK6Core(unittest.TestCase):
         ik_down = solve_ik(172.0, 0.0, 14.0, pitch_deg=180.0, roll_deg=0.0, tool="gripper")
         self.assertTrue(ik_down["ok"], ik_down.get("reason"))
         q_start = list(ik_down["angles_deg"])
-        q_start[6] = -36.0
+        q_start[6] = -95.0
         c.sim.force_pose(q_start)
         c.angles = list(q_start)
         c.goal_angles = list(q_start)
 
         q_overclose = list(q_start)
-        q_overclose[6] = 2.0
+        q_overclose[6] = 0.0
         c.set_joints(q_overclose, speed=800)
         for _ in range(30):
             c.step_50hz(0.02)
 
         self.assertIsNotNone(c.physics.held_block())
-        self.assertAlmostEqual(c.goal_angles[6], 2.0, delta=0.1)
-        self.assertLess(c.angles[6], -10.0)
+        self.assertAlmostEqual(c.goal_angles[6], 0.0, delta=0.1)
+        self.assertLess(c.angles[6], -40.0)
 
         # Single open jog must unwind from physical jaw angle and release immediately
         c.apply_gamepad_delta({"d_grip": 8.0})
@@ -400,7 +400,7 @@ class TestMK6Core(unittest.TestCase):
         self.assertGreaterEqual(tz, 35.0)
         self.assertLessEqual(tz, 50.0)
         self.assertAlmostEqual(fk["pitch_deg"], 180.0, delta=1.0)
-        self.assertLessEqual(grab["angles"][6], -35.0)
+        self.assertLessEqual(grab["angles"][6], -100.0)
 
     def test_arm_desk_solid_collision_blocks_penetration_and_raises_load(self) -> None:
         import server as srv

@@ -41,10 +41,10 @@ def _arm_desk_spheres(
         ("palm", p_palm, 18.0),
     ]
     if tool == "gripper":
-        p_fix_tip = p_tool + R_tool @ np.array([14.0, 0.0, 98.0], dtype=np.float64)
-        p_mov_tip = (T_j7 @ np.array([9.0, 0.0, 38.0, 1.0], dtype=np.float64))[:3]
-        spheres.append(("fix_tip", p_fix_tip, 2.5))
-        spheres.append(("mov_tip", p_mov_tip, 2.5))
+        p_jaw_l = p_tool + R_tool @ np.array([-10.2, 15.6, 112.5], dtype=np.float64)
+        p_jaw_r = p_tool + R_tool @ np.array([10.2, 15.6, 112.5], dtype=np.float64)
+        spheres.append(("jaw_l_tip", p_jaw_l, 2.5))
+        spheres.append(("jaw_r_tip", p_jaw_r, 2.5))
     else:
         p_pen_tip = p_tool + R_tool @ np.array([0.0, 0.0, 52.5 + float(pen_protrusion_mm)], dtype=np.float64)
         p_pen_collar = p_tool + R_tool @ np.array([0.0, 0.0, 44.0], dtype=np.float64)
@@ -217,9 +217,11 @@ class PhysicsWorld:
     BASE_COLLIDE_R = 76.0
     BASE_COLLIDE_Z = 56.0
 
-    # CAD jaw contact midpoints: fixed finger inner face in T_tool, moving jaw inner face in T_j7
-    P_FIX_LOCAL = np.array([14.0, 0.0, 95.5], dtype=np.float64)
-    P_MOV_LOCAL = np.array([12.5, 0.0, 34.0], dtype=np.float64)
+    # V3.5 Slim Parallel Rack-and-Pinion Gripper constants (mm, r_p = 12.0 mm -> 24.0 mm/rad)
+    PAD_Y_LOCAL = 15.6
+    PAD_Z_LOCAL = 103.0
+    CLOSED_GAP_MM = 0.4
+    PINION_R_MM = 12.0
 
     def __init__(self) -> None:
         self.enabled: bool = True
@@ -368,23 +370,13 @@ class PhysicsWorld:
 
     @classmethod
     def _jaw_gap_at_angle(cls, th7_deg: float) -> float:
-        r = math.radians(th7_deg)
-        c, s = math.cos(r), math.sin(r)
-        j7x, _, _ = GEOM["J7_SERVO_POS"]
-        mx, _, mz = cls.P_MOV_LOCAL
-        x_mov_in_tool = j7x + (c * mx + s * mz)
-        return max(4.0, float(cls.P_FIX_LOCAL[0] - x_mov_in_tool))
+        s_open = max(0.0, min(25.0, -math.radians(float(th7_deg)) * cls.PINION_R_MM))
+        return round(cls.CLOSED_GAP_MM + 2.0 * s_open, 4)
 
     @classmethod
     def _solve_jaw_stop_deg(cls, target_gap_mm: float) -> float:
-        lo, hi = -92.0, 5.0
-        for _ in range(14):
-            mid = 0.5 * (lo + hi)
-            if cls._jaw_gap_at_angle(mid) > target_gap_mm:
-                lo = mid
-            else:
-                hi = mid
-        return round(0.5 * (lo + hi), 2)
+        s_open = max(0.0, min(25.0, 0.5 * (float(target_gap_mm) - cls.CLOSED_GAP_MM)))
+        return round(-math.degrees(s_open / cls.PINION_R_MM), 2)
 
     @staticmethod
     def _block_corners(b: RigidBlock, R: np.ndarray) -> np.ndarray:
@@ -680,16 +672,14 @@ class PhysicsWorld:
                 self.idle_skipped_steps += 1
                 return {"held_mass_g": 0.0, "jaw_stop_deg": None, "grip_squeeze_pct": 0.0}
 
-        # Moving jaw face midpoint expressed in T_tool local coords
-        p_mov_world = (T_j7 @ np.append(self.P_MOV_LOCAL, 1.0))[:3]
-        p_mov_in_tool = R_tool_T @ (p_mov_world - p_tool)
-        gap_mm = max(4.0, float(self.P_FIX_LOCAL[0] - p_mov_in_tool[0]))
+        # V3.5 Slim Parallel Gripper symmetric gap in T_tool local coords
+        gap_mm = self._jaw_gap_at_angle(float(angles_deg[6]))
         gap_goal = self._jaw_gap_at_angle(float(goal_angles_deg[6]))
 
         jaw_stop_deg: Optional[float] = None
         grip_squeeze_pct: float = 0.0
 
-        max_open_gap = self._jaw_gap_at_angle(-88.0)
+        max_open_gap = self._jaw_gap_at_angle(-119.4)
 
         # 1. Hold / Release currently grasped block
         held = self.held_block()
@@ -698,12 +688,12 @@ class PhysicsWorld:
             R_loc = R_tool_T @ R_blk
             span_x = float(sum(held.size_mm[k] * abs(R_loc[0, k]) for k in range(3)))
             effective_span = min(span_x, max_open_gap - 3.5)
-            jaw_stop_hold = max(-33.5, self._solve_jaw_stop_deg(max(4.5, effective_span - 0.5)))
+            jaw_stop_hold = max(-110.0, self._solve_jaw_stop_deg(max(4.0, effective_span - 0.5)))
             goal_opening = (
                 (float(goal_angles_deg[6]) < float(angles_deg[6]) - 0.8 and gap_goal > effective_span + 1.0)
                 or (float(goal_angles_deg[6]) < jaw_stop_hold - 2.2)
             )
-            wide_open_release = (float(angles_deg[6]) <= -35.0) or (float(goal_angles_deg[6]) <= -36.0)
+            wide_open_release = (float(angles_deg[6]) <= -100.0) or (float(goal_angles_deg[6]) <= -100.0)
             if (not torque_enabled) or (tool != "gripper") or (gap_mm > effective_span + 2.5) or goal_opening or wide_open_release:
                 held.grasped = False
                 held.grasp_rel_pos = None
@@ -724,22 +714,21 @@ class PhysicsWorld:
                 held.vel.fill(0.0)
                 held.omega.fill(0.0)
                 held.sleeping = False
-                # Keep grasped block above desk plane Z=0
                 corners = self._block_corners(held, R_new)
                 min_z = float(np.min(corners[:, 2]))
                 if min_z < 0.0:
                     held.pos[2] += -min_z
                 jaw_stop_deg = jaw_stop_hold
                 over_close = max(0.0, float(goal_angles_deg[6]) - jaw_stop_deg)
-                grip_squeeze_pct = round(min(85.0, 15.0 + over_close * 4.5), 1)
+                grip_squeeze_pct = round(min(85.0, 15.0 + over_close * 2.5), 1)
 
         # 2. Check new grasp candidate if gripper is free & active
         if (
             held is None
             and tool == "gripper"
             and torque_enabled
-            and float(angles_deg[6]) > -35.0
-            and float(goal_angles_deg[6]) > -35.0
+            and float(angles_deg[6]) > -105.0
+            and float(goal_angles_deg[6]) > -105.0
         ):
             for b in self.blocks:
                 if b.release_cooldown_s > 0.0:
@@ -748,9 +737,9 @@ class PhysicsWorld:
                 R_loc = R_tool_T @ quat_to_rotmat(b.quat)
                 span_x = float(sum(b.size_mm[k] * abs(R_loc[0, k]) for k in range(3)))
                 effective_span = min(span_x, max_open_gap - 3.5)
-                in_x = (p_mov_in_tool[0] - 4.0) <= p_loc[0] <= (self.P_FIX_LOCAL[0] + 4.0)
-                in_y = abs(float(p_loc[1])) <= (b.size_mm[1] * 0.5 + 9.0)
-                in_z = 62.0 <= float(p_loc[2]) <= 108.0
+                in_x = abs(float(p_loc[0])) <= (gap_mm * 0.5 + 5.0)
+                in_y = abs(float(p_loc[1]) - self.PAD_Y_LOCAL) <= (b.size_mm[1] * 0.5 + 9.0)
+                in_z = 86.0 <= float(p_loc[2]) <= 116.0
                 actively_closing = float(goal_angles_deg[6]) > float(angles_deg[6]) + 0.15
                 tight_static_fit = (abs(float(goal_angles_deg[6]) - float(angles_deg[6])) <= 0.15) and (gap_mm <= effective_span + 0.5)
                 closing_or_fit = actively_closing or tight_static_fit
@@ -760,27 +749,27 @@ class PhysicsWorld:
                     for other in self.blocks:
                         if other is not b:
                             other.sleeping = False
-                    mid_x = 0.5 * (float(p_mov_in_tool[0]) + float(self.P_FIX_LOCAL[0]))
-                    p_loc[0] = max(float(p_mov_in_tool[0]) + span_x * 0.5, min(float(self.P_FIX_LOCAL[0]) - span_x * 0.5, mid_x))
+                    p_loc[0] = 0.0  # Dead-center symmetric parallel clamp
                     b.grasp_rel_pos = p_loc.copy()
                     b.grasp_rel_rot = R_loc.copy()
                     b.pos = p_tool + R_tool @ b.grasp_rel_pos
                     b.vel.fill(0.0)
                     b.omega.fill(0.0)
                     held = b
-                    jaw_stop_deg = max(-33.5, self._solve_jaw_stop_deg(max(4.5, effective_span - 0.5)))
+                    jaw_stop_deg = max(-110.0, self._solve_jaw_stop_deg(max(4.0, effective_span - 0.5)))
                     over_close = max(0.0, float(goal_angles_deg[6]) - jaw_stop_deg)
-                    grip_squeeze_pct = round(min(85.0, 15.0 + over_close * 4.5), 1)
+                    grip_squeeze_pct = round(min(85.0, 15.0 + over_close * 2.5), 1)
                     break
 
         # 3. Build arm collision spheres for nudging free blocks
         jxyz = fk["joints_xyz"]
-        p_fix_tip = p_tool + R_tool @ np.array([17.5, 0.0, 98.5], dtype=np.float64)
-        p_mov_tip = (T_j7 @ np.array([9.0, 0.0, 40.0, 1.0], dtype=np.float64))[:3]
-        p_palm = p_tool + R_tool @ np.array([-4.0, 0.0, 52.5], dtype=np.float64)
+        half_span = gap_mm * 0.5 + 3.0
+        p_jaw_l_tip = p_tool + R_tool @ np.array([-half_span, self.PAD_Y_LOCAL, 108.0], dtype=np.float64)
+        p_jaw_r_tip = p_tool + R_tool @ np.array([half_span, self.PAD_Y_LOCAL, 108.0], dtype=np.float64)
+        p_palm = p_tool + R_tool @ np.array([0.0, -4.0, 56.0], dtype=np.float64)
         p_j5 = np.array(jxyz["j5"], dtype=np.float64)
         p_j3 = np.array(jxyz["j3"], dtype=np.float64)
-        cur_pts = [p_palm, p_fix_tip, p_mov_tip, p_j5, p_j3]
+        cur_pts = [p_palm, p_jaw_l_tip, p_jaw_r_tip, p_j5, p_j3]
         radii = [18.0, 4.5, 4.5, 20.0, 20.0]
         arm_spheres: List[Tuple[np.ndarray, float, np.ndarray]] = []
         for idx, pt in enumerate(cur_pts):

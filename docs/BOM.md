@@ -1,4 +1,4 @@
-# Bill of Materials (BOM) — Project MK-VI V3.4
+# Bill of Materials (BOM) — Project MK-VI V3.5
 
 Estimated total hardware cost: **~$100–$120 USD** (**~¥720–¥850 RMB**), excluding 3D printer cost.
 
@@ -19,12 +19,12 @@ Estimated total hardware cost: **~$100–$120 USD** (**~¥720–¥850 RMB**), ex
 
 ## 2. Fasteners, Ballast & Mechanical Accessories (Zero-Nut System)
 
-All 76 screw positions use only **two** unified fastener sizes (`M2×6` and `M3×6`), using CM ultra-thin wafer-head black hex screws:
+All 84 screw positions use only **two** unified fastener sizes (`M2×6` and `M3×6`), using CM ultra-thin wafer-head black hex screws:
 
 | Qty | Item | Exact Spec & Usage | Est. Cost |
 | :---: | :--- | :--- | :---: |
 | **100** (32 used) | **M2×6 Wafer-Head Hex Screws** (Black 304/Alloy Steel) | Head Ø4.0–4.6 mm × ≤1.4 mm. 28× servo casing mounts + 4× PCB standoffs (`1.3 mm` hex key) | ~$2 / ¥8 |
-| **50–100** (44 used) | **M3×6 Wafer-Head Hex Screws** (Black 304/Alloy Steel) | Head Ø6.0–6.5 mm × ≤1.5 mm. Follow the **4+2 horn rule** (4 on active horn, 2 diagonal on passive horn = 44 total; `2.0 mm` hex key) | ~$2 / ¥8 |
+| **100** (52 used) | **M3×6 Wafer-Head Hex Screws** (Black 304/Alloy Steel) | Head Ø6.0–6.5 mm × ≤1.5 mm. Arm 4+2 horn rule (`40×`) + V3.5 Slim Parallel Gripper (`12×`: 4 pinion + 4 cover + 4 fingers; `2.0 mm` hex key) | ~$2 / ¥8 |
 | **1.5 kg** (~1.18 kg used) | **4.0 mm Solid Steel Balls** | Poured into 3 sealed base ballast chambers (`244.3 cm³`) for rock-solid tabletop stability | ~$3 / ¥18 |
 | **8 pcs** | **Ø20 × 2 mm Self-Adhesive Black Silicone Pads** | Recessed into the 8 bottom pockets (`R = 48.0 mm`) on `01B_Base_Bottom_Seal_Lid` | ~$1 / ¥5 |
 | **1 m** | **6 mm ID Black Nylon Braided Cable Sleeve** | Protects the 3-pin servo bus harness across shoulder/elbow/wrist joints | ~$1 / ¥5 |
@@ -37,7 +37,7 @@ All 76 screw positions use only **two** unified fastener sizes (`M2×6` and `M3�
 | Group | Parts | Recommended Filament | Notes |
 | :--- | :---: | :--- | :--- |
 | **Base & Pen Tool** (`cad/stl/asa/`) | 3 parts (`01A`, `01B`, `07`) | **Matte Black ASA** or **PETG** (PLA works for indoor light use) | `01A` accounts for ~335.6 cm³ volume |
-| **Arm Skeleton, Gripper & Camera Pod** (`cad/stl/cf/`) | 9 parts (`02`–`06B`, optional `08`) | **PETG-CF**, **PETG**, or **ASA** (PLA / PLA-CF okay for light demos) | **Thermal note:** PLA/PLA-CF softens around ~55°C; use PETG/PETG-CF/ASA for `02`/`03`/`04A` if running heavy sustained holds |
+| **Arm Skeleton, V3.5 Parallel Gripper & Camera Pod** (`cad/stl/cf/`) | 14 parts (`02`–`05B`, `06P_A`–`06P_E_R`, optional `08`) | **PETG-CF**, **PETG**, or **ASA** (PLA / PLA-CF okay for light demos) | **Thermal note:** PLA/PLA-CF softens around ~55°C; use PETG/PETG-CF/ASA for `02`/`03`/`04A` and the `06P` gears/racks |
 
 ---
 

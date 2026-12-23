@@ -1,7 +1,7 @@
 {
-  "version": "V3.4",
+  "version": "V3.5",
   "multi_pose_interference": {
-    "Ready_Stance (16,15,58,0,62,0,-6)": {
+    "Ready_Stance (16,15,58,0,62,0,-76.4)": {
       "hardware_mm3": 0.0,
       "link_mm3": 0.0
     },
@@ -9,11 +9,11 @@
       "hardware_mm3": 0.0,
       "link_mm3": 0.0
     },
-    "Deep_Reach_Roll (-45,40,85,90,-75,120,-12)": {
+    "Deep_Reach_Roll (-45,40,85,90,-75,120,-60)": {
       "hardware_mm3": 0.0,
       "link_mm3": 0.0
     },
-    "Extreme_Reverse (90,-60,-85,-90,80,-120,-15)": {
+    "Extreme_Reverse (90,-60,-85,-90,80,-120,-119.4)": {
       "hardware_mm3": 0.0,
       "link_mm3": 0.0
     },
@@ -25,19 +25,19 @@
       "hardware_mm3": 0.0,
       "link_mm3": 0.0
     },
-    "J3_Max_Limit (0,0,100,0,0,0,5)": {
+    "J3_Max_Limit (0,0,100,0,0,0,-10)": {
       "hardware_mm3": 0.0,
       "link_mm3": 0.0
     },
-    "J3_Min_Limit (0,0,-92,0,0,0,-42)": {
+    "J3_Min_Limit (0,0,-92,0,0,0,-119.4)": {
       "hardware_mm3": 0.0,
       "link_mm3": 0.0
     },
-    "J5_Max_Limit (0,0,0,0,100,0,5)": {
+    "J5_Max_Limit (0,0,0,0,100,0,-10)": {
       "hardware_mm3": 0.0,
       "link_mm3": 0.0
     },
-    "J5_Min_Limit (0,0,0,0,-92,0,-42)": {
+    "J5_Min_Limit (0,0,0,0,-92,0,-119.4)": {
       "hardware_mm3": 0.0,
       "link_mm3": 0.0
     }
@@ -61,7 +61,7 @@
     "ID_4 -> 04A_elbow (bottom-load -Z +plug)": 0.0,
     "ID_5 -> 04B_forearm (top-load +Z)": 0.0,
     "ID_6 -> 05A_wrist (bottom-load -Z +plug)": 0.0,
-    "ID_7 -> 06A_gripper_body (top-load +Z)": 0.0,
+    "ID_7 -> 06P_A_rack_base (rear-load -Y +plug)": 0.0,
     "01C_bezel -> 01A_base + PCB (rear -X snap-in)": 0.0
   },
   "stl_parts": {
@@ -146,23 +146,68 @@
       "vol_cm3": 10.9,
       "min_z_mm": 0.0
     },
-    "06A_Tool_Gripper_Body.stl": {
+    "06P_A_Rack_Base.stl": {
       "bbox_mm": [
-        44.0,
-        40.0,
-        108.5
+        58.0,
+        44.5,
+        90.8
       ],
-      "vol_cm3": 48.3,
+      "vol_cm3": 48.9,
       "min_z_mm": 0.0
     },
-    "06B_Tool_Gripper_Jaw.stl": {
+    "06P_B_Pinion_Gear.stl": {
       "bbox_mm": [
-        33.5,
-        50.3,
-        59.0
+        27.0,
+        27.0,
+        4.0
       ],
-      "vol_cm3": 16.6,
-      "min_z_mm": -13.5
+      "vol_cm3": 1.5,
+      "min_z_mm": 0.0
+    },
+    "06P_C_Rack_Lower.stl": {
+      "bbox_mm": [
+        47.0,
+        14.1,
+        4.5
+      ],
+      "vol_cm3": 2.3,
+      "min_z_mm": 0.0
+    },
+    "06P_C_Rack_Upper.stl": {
+      "bbox_mm": [
+        47.0,
+        14.1,
+        4.5
+      ],
+      "vol_cm3": 2.3,
+      "min_z_mm": 0.0
+    },
+    "06P_D_Rack_Cover.stl": {
+      "bbox_mm": [
+        58.0,
+        27.8,
+        2.8
+      ],
+      "vol_cm3": 3.0,
+      "min_z_mm": 0.0
+    },
+    "06P_E_Finger_L.stl": {
+      "bbox_mm": [
+        13.6,
+        73.5,
+        13.1
+      ],
+      "vol_cm3": 6.1,
+      "min_z_mm": -0.0
+    },
+    "06P_E_Finger_R.stl": {
+      "bbox_mm": [
+        13.6,
+        37.0,
+        13.1
+      ],
+      "vol_cm3": 2.4,
+      "min_z_mm": -0.0
     },
     "07_Tool_Spring_Pen_Plotter.stl": {
       "bbox_mm": [
@@ -211,8 +256,8 @@
       "routed_with_slack_mm": 109.9
     },
     "ID_6->ID_7": {
-      "straight_mm": 69.1,
-      "routed_with_slack_mm": 97.1
+      "straight_mm": 76.1,
+      "routed_with_slack_mm": 104.1
     }
   },
   "servo_centers_world_mm": {
@@ -247,9 +292,9 @@
       223.52
     ],
     "ID_7": [
-      232.47,
-      66.66,
-      166.26
+      233.14,
+      50.21,
+      161.66
     ]
   },
   "pcb_center_world_mm": [

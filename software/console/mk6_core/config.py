@@ -20,8 +20,9 @@ GEOM = {
     "J6_FLANGE_Z": 59.60,    # 59.5 + 0.10
     "TOOL_OFFSET_Z": 5.25,
     "L_WRIST_BASE": 64.85,   # J6_FLANGE_Z + TOOL_OFFSET_Z
-    "J7_SERVO_POS": (-6.0, 0.0, 63.0),
-    "GRIPPER_TIP_LOCAL": (10.0, 0.0, 98.5),   # Relative to T_tool
+    "J7_SERVO_POS": (0.0, -16.0, 63.5),
+    "GRIPPER_TIP_LOCAL": (0.0, 15.6, 104.0),  # Relative to T_tool (V3.5 slim parallel center)
+    "PINION_PITCH_R_MM": 12.0,
     "PEN_BODY_LEN": 52.50,                    # 07_Tool_Spring_Pen_Plotter height above T_tool
     "BASE_RADIUS": 74.00,                     # Ø148 mm base shell
 }
@@ -33,7 +34,7 @@ JOINT_NAMES: List[str] = [
     "J4 小臂自转",
     "J5 手腕俯仰",
     "J6 末端旋腕",
-    "J7 双指夹爪",
+    "J7 齿轮平夹爪",
 ]
 
 # Soft limits (deg): J1 ±140° matches ±145° base raceway; J4/J6 ±150° prevents internal 3P cable twisting
@@ -44,19 +45,19 @@ JOINT_LIMITS: List[Tuple[float, float]] = [
     (-150.0, 150.0),   # J4
     (-92.0, 100.0),    # J5 (link contact at -95.0 / +104.25 deg -> >=3 deg margin)
     (-150.0, 150.0),   # J6
-    (-95.0, 5.0),      # J7 (-88°=100% wide open ~65mm, +2°=0% closed)
+    (-125.0, 5.0),     # J7 (-119.4°=100% wide open 50.4mm parallel gap, 0°=0% closed 0.4mm)
 ]
 
 PRESETS: Dict[str, Dict[str, Any]] = {
-    "ready": {"label": "战斗待机", "tool": "gripper", "angles": [0.0, 15.0, 58.0, 0.0, 62.0, 0.0, -18.0]},
+    "ready": {"label": "战斗待机", "tool": "gripper", "angles": [0.0, 15.0, 58.0, 0.0, 62.0, 0.0, -76.4]},
     "home": {"label": "机械归零", "tool": "gripper", "angles": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
-    "grab": {"label": "桌面抓取", "tool": "gripper", "angles": [0.0, 31.4, 57.8, 0.0, 90.8, 0.0, -38.0]},
+    "grab": {"label": "桌面抓取", "tool": "gripper", "angles": [-5.2, 25.2, 64.1, 0.0, 90.7, 0.0, -110.0]},
     "pen_ready": {"label": "写字待机", "tool": "pen", "angles": [0.0, 20.0, 96.0, 0.0, 64.0, 0.0, 0.0]},
-    "fold": {"label": "低耗折叠", "tool": "gripper", "angles": [0.0, -55.0, 98.0, 0.0, 75.0, 0.0, 0.0]},
+    "fold": {"label": "低耗折叠", "tool": "gripper", "angles": [0.0, -55.0, 98.0, 0.0, 75.0, 0.0, -24.0]},
 }
 
 DEFAULT_CONFIG: Dict[str, Any] = {
-    "version": "V3.4",
+    "version": "V3.5",
     "baudrate": 1000000,
     "default_speed": 600,
     "default_accel": 25,
@@ -65,8 +66,8 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "gripper_force_stop_load_pct": 18.0,
     "gripper_force_stop_current_ma": 380,
     "gripper_force_backoff_deg": 1.2,
-    "gripper_close_deg": 2.0,
-    "gripper_open_deg": -88.0,
+    "gripper_close_deg": 0.0,
+    "gripper_open_deg": -119.4,
     "gripper_calibrated": False,
     "hw_safe_speed": True,
     "pen_protrusion_mm": 28.0,
@@ -129,15 +130,15 @@ def clamp_joints(angles_deg: List[float], cfg: Dict[str, Any] | None = None) -> 
 
 def gripper_pct_to_j7(pct: float, cfg: Dict[str, Any] | None = None) -> float:
     """Map 0% (closed) .. 100% (open) to J7 angle using calibrated endpoints when available."""
-    close_deg = float(cfg.get("gripper_close_deg", 2.0)) if cfg else 2.0
-    open_deg = float(cfg.get("gripper_open_deg", -88.0)) if cfg else -88.0
+    close_deg = float(cfg.get("gripper_close_deg", 0.0)) if cfg else 0.0
+    open_deg = float(cfg.get("gripper_open_deg", -119.4)) if cfg else -119.4
     p = max(0.0, min(100.0, float(pct)))
     return close_deg + (p / 100.0) * (open_deg - close_deg)
 
 
 def j7_to_gripper_pct(j7_deg: float, cfg: Dict[str, Any] | None = None) -> float:
-    close_deg = float(cfg.get("gripper_close_deg", 2.0)) if cfg else 2.0
-    open_deg = float(cfg.get("gripper_open_deg", -88.0)) if cfg else -88.0
+    close_deg = float(cfg.get("gripper_close_deg", 0.0)) if cfg else 0.0
+    open_deg = float(cfg.get("gripper_open_deg", -119.4)) if cfg else -119.4
     span = open_deg - close_deg
     if abs(span) < 1e-6:
         return 0.0

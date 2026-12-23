@@ -239,7 +239,7 @@ let staticLineVao = null, staticLineCount = 0;
 let dynLineVao = null, dynLineBuf = null, dynLineCount = 0;
 const stlMeshes = {};
 let stlLoadedCount = 0;
-const STL_IDS = ['01A', '01B', '01C', '02', '03', '04A', '04B', '05A', '05B', '06A', '06B', '07', '08'];
+const STL_IDS = ['01A', '01B', '01C', '02', '03', '04A', '04B', '05A', '05B', '06P_A', '06P_B', '06P_CL', '06P_CR', '06P_D', '06P_EL', '06P_ER', '07', '08'];
 
 function compileShader(type, src) {
   const s = gl.createShader(type);
@@ -748,12 +748,22 @@ function buildAssemblyDrawList(ang) {
   pushMesh(stlMeshes['05B'], Tj6, cCF, 0.52, 0.10);
 
   const Ttool = m4Mul(Tj6, m4Trans(0, 0, 5.25));
-  let tipLocal = [10.0, 0.0, 98.5];
+  let tipLocal = [0.0, 15.6, 104.0];
   if (tool === 'gripper') {
-    pushMesh(stlMeshes['06A'], Ttool, cCF, 0.54, 0.10);
-    pushServo(m4Mul(Ttool, m4Trans(-6.0, 0, 63.0)));
-    const Tj7 = m4Mul(Ttool, m4Mul(m4Trans(-6.0, 0, 63.0), m4RotY(th7)));
-    pushMesh(stlMeshes['06B'], Tj7, cCF, 0.50, 0.12);
+    const sOpen = Math.max(0.0, Math.min(25.0, -th7 * 12.0));
+    const thetaPin = sOpen / 12.0;
+    const cGear = [0.74, 0.77, 0.82];
+    pushMesh(stlMeshes['06P_A'], Ttool, cCF, 0.54, 0.10);
+    pushMesh(stlMeshes['06P_D'], Ttool, cLid, 0.58, 0.08);
+    pushServo(m4Mul(Ttool, m4Trans(0.0, -16.0, 63.5)));
+    const Tpin = m4Mul(Ttool, m4Mul(m4Trans(0.0, 0.0, 63.5), m4RotY(thetaPin)));
+    pushMesh(stlMeshes['06P_B'], Tpin, cGear, 0.28, 0.65);
+    const TjawL = m4Mul(Ttool, m4Trans(-sOpen, 0.0, 0.0));
+    const TjawR = m4Mul(Ttool, m4Trans(sOpen, 0.0, 0.0));
+    pushMesh(stlMeshes['06P_CL'], TjawL, cOrange, 0.45, 0.15);
+    pushMesh(stlMeshes['06P_EL'], TjawL, cCF, 0.50, 0.12);
+    pushMesh(stlMeshes['06P_CR'], TjawR, cOrange, 0.45, 0.15);
+    pushMesh(stlMeshes['06P_ER'], TjawR, cCF, 0.50, 0.12);
   } else {
     pushMesh(stlMeshes['07'], Ttool, cASA, 0.56, 0.05);
     const refLen = Math.max(4.0, penPro - 8.0);

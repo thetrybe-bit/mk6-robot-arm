@@ -266,18 +266,11 @@
           <td><span class="tag-m3">M3*6 × 5</span> (4锁舵盘 + 1侧锁顶丝)</td>
         </tr>
         <tr>
-          <td><code>06A_Tool_Gripper_Body.stl</code></td>
-          <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 3 盘)</td>
-          <td><code>44.0 × 40.0 × 108.5</code></td>
-          <td>公燕尾快拆底座 + U槽滑入 7号舵机 (ID7) + 加深尾线舱</td>
-          <td><span class="tag-m2">M2*6 × 4</span></td>
-        </tr>
-        <tr>
-          <td><code>06B_Tool_Gripper_Jaw.stl</code></td>
-          <td><strong>黑色 PA6-CF / PETG-CF</strong> (第 3 盘)</td>
-          <td><code>33.5 × 50.3 × 59.0</code></td>
-          <td>双耳内凸台接 ID7 主副舵盘，微锯齿 V 型槽夹持</td>
-          <td><span class="tag-m3">M3*6 × 4</span></td>
+          <td><code>06P_A..E (7件 V3.5平夹爪)</code></td>
+          <td><strong>黑色 PETG-CF / ASA</strong> (默认标配 · 全平放 Z=0)</td>
+          <td><code>58.0 × 44.5 × 115.0</code></td>
+          <td>公燕尾快换底座 + Ø27mm 齿轮齿条双对称横移平夹（0.4–50.4mm），Ø22.6mm 镂空视窗直视齿轮</td>
+          <td><span class="tag-m2">M2*6 × 4</span> + <span class="tag-m3">M3*6 × 12</span></td>
         </tr>
         <tr>
           <td><code>07_Tool_Spring_Pen_Plotter.stl</code></td>
@@ -355,9 +348,9 @@ const JOINT_DATA = [
   },
   {
     id: 7, tab: "J7 夹爪 & 写字头",
-    title: "双快拆末端工具：7号舵机夹爪 (06A+06B) & 同轴写字笔头 (07)",
+    title: "双快拆末端工具：V3.5 袖珍齿轮平夹爪 (06P_A..E) & 同轴写字笔头 (07)",
     items: [
-      "<strong>工具 ① 舵机夹爪 (ID 7)</strong>：7 号舵机从 <code>06A</code> 顶部 U 型槽滑入（<span class='tag-m2'>4 颗 M2*6</span>），加厚 <code>24.4mm</code> 双耳的 <code>06B 活动指</code> 跨骑主/副舵盘（<span class='tag-m3'>4 颗 M3*6</span>）。",
+      "<strong>工具 ① V3.5 袖珍齿轮平夹爪 (ID 7 · 默认标配)</strong>：7 号舵机从 <code>06P_A</code> 后方装入（<span class='tag-m2'>4 颗 M2*6</span>），<code>Ø27mm Z=16</code> 齿轮（<span class='tag-m3'>4 颗 M3*6</span>）同步驱动上下双齿条横移平夹（<code>0.4–50.4 mm</code>），前盖 <code>Ø22.6mm</code> 镂空视窗（<span class='tag-m3'>4 颗 M3*6</span>），双指各 <span class='tag-m3'>2 颗 M3*6</span>。",
       "<strong>工具 ② 同轴悬浮写字笔头 (07)</strong>：与手腕完全同轴，底层藏 <code>Ø5.4mm</code> 弹簧座（塞普通按动笔簧），笔身从前端 <code>+Z</code> 敞开孔穿出，侧面平铣面预留 <span class='tag-m3'>1 颗 M3*6</span> 螺纹孔直接顶紧固定笔杆。"
     ]
   }

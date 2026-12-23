@@ -1,6 +1,6 @@
 [English](README.md) | [简体中文](README_CN.md)
 
-# Project MK-VI (V3.4) — Open-Source 6-DOF Desktop Robot Arm
+# Project MK-VI (V3.5) — Open-Source 6-DOF Desktop Robot Arm
 
 [![CI](https://github.com/thetrybe-bit/mk6-robot-arm/actions/workflows/ci.yml/badge.svg)](https://github.com/thetrybe-bit/mk6-robot-arm/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/thetrybe-bit/mk6-robot-arm?include_prereleases&label=CAD%20%26%20SW)](https://github.com/thetrybe-bit/mk6-robot-arm/releases)
@@ -27,13 +27,14 @@
 </p>
 
 > [!NOTE]
-> **Project Status (`V3.4`):** Upgraded from physical Prototype #1 build feedback! **`v3.4`** fixes all three real-world mechanical assembly traps found on the first physical build: (1) corrected swapped ST-3215 top M2 mounting holes (`-29.00 mm` instead of the factory-sealed `-32.75 mm` case screws across all 7 pockets), (2) added Ø20.4 mm coaxial clevis horn seat pads (`0.20 mm` total dual-side gap) + `M3_WALL_PAS = 4.00 mm` with worst-case asymmetric passive-side screw engagement verification (`49.60 mm³`, ~3.6 full M3 threads), and (3) expanded all servo tail bays (`≥15 mm`), deepened the `01A` base wire raceway (`7.0 mm` at `R=29.0 mm`), and replaced narrow side ducts on `04A/05A` with sleek symmetric rear `5264-3P` cable trunks backed by a new 3D plug bend-envelope interference audit (`0.0000 mm³`). Real-world motion demos and camera vision extensions are next!
+> **Project Status (`V3.5`):** **Slim Rack-and-Pinion Parallel Gripper is now the DEFAULT end-effector** across Code-CAD, WebGL2 Console, and the new **MuJoCo 4.2.0 + MuJoCo Studio** physics sandbox (`simulation/mujoco/`)! Replaces the old single-pivot side-hinged jaw with a compact **`58 × 115 mm`** dual-symmetric parallel gripper (`0.4–50.4 mm` stroke, `Ø27 mm` `Z=16` involute pinion, `Ø22.6 mm` open spinning-pinion viewport cover, zero nuts, drop-in compatible with existing V3.4 `05B` dovetail rotors). Also ships with **`22%` J7 torque limiting, 50 Hz force-feedback soft-stop clutch, and a 2-point gripper calibration wizard**.
 
 ---
 
 ## Why MK-VI?
 
-- **Pure Python Code-CAD + Automated Interference Audit:** No opaque proprietary CAD blobs. [`cad/generate_mk6_cad.py`](cad/generate_mk6_cad.py) procedurally builds all 13 watertight STLs (incl. snap-in curved rear I/O bezel `01C_Rear_IO_Bezel.stl` & optional dorsal wrist camera pod `08_Wrist_Camera_Pod.stl`) and verifies 10 extreme poses, full-360° `J6` wrist roll clearance, 7 servo slide-in + post-PCB bezel snap-in sweeps, and fastener head clearances against [`cad/mk6_fit_verification.json`](cad/mk6_fit_verification.json) (`0.0000 mm³` overlap).
+- **Pure Python Code-CAD + Automated Interference Audit:** [`cad/generate_mk6_cad.py`](cad/generate_mk6_cad.py) procedurally builds all **18 watertight printable STLs** (incl. the new 7-piece **V3.5 Slim Parallel Gripper**, snap-in rear I/O bezel `01C_Rear_IO_Bezel.stl` & optional dorsal wrist camera pod `08_Wrist_Camera_Pod.stl`) plus **17 assembly-frame MuJoCo meshes**, verifying 10 extreme poses, full-360° `J6` wrist roll clearance, spinning pinion screw heads, 7 servo slide-in sweeps, and `5264-3P` plug bend envelopes (`0.0000 mm³` overlap).
+- **MuJoCo 4.2.0 & Studio Physics Sandbox (`simulation/mujoco/`):** Real `<equality><joint>` rack-and-pinion coupling (`<0.01 mm` error), `J6` 90° mid-air rotation pick-and-place demo, and a tunable **ST-3215 Realism Simulator** (50 Hz bus latency/jitter/packet drops, 12-bit quantization, gear backlash, deadband wobble, Stribeck friction & 12V sag). See [`simulation/mujoco/README.md`](simulation/mujoco/README.md).
 - **Zero-Hardware WebGL2 Digital Twin & Physics Sandbox:** Clone and run immediately without any servos. Includes real STL mesh rendering on a solid 3D workbench with arm-vs-desk collision blocking & Coulomb friction resistance, 6-DOF analytical + DLS inverse kinematics, a NumPy 3D rigid-body grasp/stacking sandbox, camera-relative jogging + a `2D Plane` top-down XY radar & Z-height/pressure rail, persistent 7-servo live telemetry dock, PS5 DualSense proportional haptic teleoperation, keyframe teach & replay, and a single-stroke vector pen plotter engine.
 - **Real-Hardware Console OS & Safety Diagnostics (`v3.3.1`):** Supports automatic online servo chain detection with weighted DLS Jacobian velocity routing (even when upper joints are disconnected or approaching joint limits), configurable fixed facing + planar WASD (`W/S/A/D` + `E/Q`), slow `+6°` per-servo direction self-check with zero-jump sign flip, a 2-step safe straighten-and-reset wizard, and ST-3215 stall/thermal/EEPROM middle (`2048`) calibration diagnostics.
 - **Low-Cost, Zero-Nut Hardware Stack (~$100–$120):** Uses 7× standardized **Feetech ST-3215-C018** (12V 30 kg·cm dual-shaft) servos, 1× **Waveshare Bus Servo Adapter (A)**, only **two screw sizes** (`M2×6` and `M3×6`), a 1.18 kg steel-ball weighted base, and a 60° **dovetail quick-change tool mount** (dual-jaw gripper & coaxial spring pen plotter).
@@ -102,7 +103,7 @@ Verified against official Waveshare/Feetech `ST3215.dxf` / `ST3215.step` dual-bo
 | **3D 5264-3P Plug Bend Envelopes** | `0.0000 mm³` | `14.5 mm` rear plug + thick cable bend clearance across 10 poses × 7 servos |
 | **Wrist Camera Pod 360° `J6` Roll** | `0.0000 mm³` | `08_Wrist_Camera_Pod.stl` + IMX415/AR0234 envelope across 22 `J6`/`J7` sweep poses |
 | **Fastener Head & Worst-Case Reach** | `0.0000 mm³` | 32× `M2×6` (fixed `-29.00 mm` holes) + 44× `M3×6` (passive worst-case: `49.60 mm³`) + 2× pod `M3×6` (`53.00 mm³`) |
-| **Watertight Single-Component STLs** | `13 / 13 PASS` | 4× Base/Bezel/Pen (`cad/stl/asa/`) + 9× Arm/Gripper/Camera Pod (`cad/stl/cf/`) |
+| **Watertight Single-Component STLs** | `18 / 18 PASS` | 4× Base/Bezel/Pen (`cad/stl/asa/`) + 14× Arm/V3.5 Parallel Gripper/Camera Pod (`cad/stl/cf/`) |
 | **Base Steel-Ball Ballast Capacity** | `244.3 cm³` (~`1.18 kg`) | 3 sealed outer chambers + lowered ceiling for `7.0 mm` deep `R=29 mm` raceway |
 | **Max Daisy-Chain Cable Span** | `139.2 mm / 200 mm` | Longest span (`ID_2 → ID_3`, including +28 mm bend slack) fits stock cables |
 
@@ -144,9 +145,10 @@ mk6-robot-arm/
 - [x] WebGL2 Digital Twin with real STL rendering, NumPy rigid-body physics sandbox, and PS5 DualSense control
 - [x] Dynamic active-chain Jacobian WASD, safe `+6°` direction check, 2-step straighten reset & ST-3215 diagnostics (`v3.3.1`)
 - [x] V3.4 physical-build hardware fixes: `-29.00 mm` top M2 holes, Ø20.4 mm clevis seat pads + worst-case passive screw audit, and `≥15 mm` 5264-3P plug & thick cable trunks (`v3.4`)
-- [ ] Physical V3.4 demo videos, payload benchmarks & Camera/Vision module (overhead/wrist camera for chess, object sorting & vision-guided pen plotting)
+- [x] V3.5 Slim Rack-and-Pinion Parallel Gripper (`58 × 115 mm`, `0.4–50.4 mm` stroke) as default + MuJoCo 4.2.0 Studio sandbox (`simulation/mujoco/`) with ST-3215 realism simulator (`v3.5`)
+- [ ] Physical V3.5 demo videos, payload benchmarks & Camera/Vision module (overhead/wrist camera for chess, object sorting & vision-guided pen plotting)
 - [ ] Time-synchronized S-curve trajectory interpolation & `SYNC READ (0x82)` dedicated serial thread
-- [ ] Auto-export URDF / MuJoCo XML from `generate_mk6_cad.py` + Hugging Face LeRobot dataset recording
+- [ ] Hugging Face LeRobot dataset recording integration
 
 ---
 

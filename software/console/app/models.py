@@ -14,6 +14,7 @@ RECORDINGS_PATH = os.path.join(APP_DIR, "recordings.json")
 _STL_ROOT = os.path.join(REPO_ROOT, "cad", "stl")
 _STL_ASA = os.path.join(_STL_ROOT, "asa")
 _STL_CF = os.path.join(_STL_ROOT, "cf")
+_STL_MJ = os.path.join(REPO_ROOT, "simulation", "mujoco", "mk6_v35", "meshes")
 STL_PARTS: Dict[str, str] = {
     "01A": os.path.join(_STL_ASA, "01A_Base_Weighted_Shell.stl"),
     "01B": os.path.join(_STL_ASA, "01B_Base_Bottom_Seal_Lid.stl"),
@@ -24,8 +25,13 @@ STL_PARTS: Dict[str, str] = {
     "04B": os.path.join(_STL_CF, "04B_Forearm_Roll_Clevis.stl"),
     "05A": os.path.join(_STL_CF, "05A_Wrist_Pitch_Housing.stl"),
     "05B": os.path.join(_STL_CF, "05B_Wrist_Dovetail_Rotor.stl"),
-    "06A": os.path.join(_STL_CF, "06A_Tool_Gripper_Body.stl"),
-    "06B": os.path.join(_STL_CF, "06B_Tool_Gripper_Jaw.stl"),
+    "06P_A": os.path.join(_STL_MJ, "06P_A_Rack_Base.stl"),
+    "06P_B": os.path.join(_STL_MJ, "06P_B_Pinion_Gear.stl"),
+    "06P_CL": os.path.join(_STL_MJ, "06P_C_Rack_Lower.stl"),
+    "06P_CR": os.path.join(_STL_MJ, "06P_C_Rack_Upper.stl"),
+    "06P_D": os.path.join(_STL_MJ, "06P_D_Rack_Cover.stl"),
+    "06P_EL": os.path.join(_STL_MJ, "06P_E_Finger_L.stl"),
+    "06P_ER": os.path.join(_STL_MJ, "06P_E_Finger_R.stl"),
     "07": os.path.join(_STL_ASA, "07_Tool_Spring_Pen_Plotter.stl"),
     "08": os.path.join(_STL_CF, "08_Wrist_Camera_Pod.stl"),
 }

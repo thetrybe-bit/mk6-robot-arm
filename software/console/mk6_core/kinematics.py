@@ -161,14 +161,15 @@ def _analytical_ik_candidates(
     tool: str,
     pen_protrusion_mm: float,
 ) -> List[List[float]]:
-    x_off, _, z_off = tool_tip_offset(tool, pen_protrusion_mm)
+    x_off, y_off, z_off = tool_tip_offset(tool, pen_protrusion_mm)
     l5_z = GEOM["L_WRIST_BASE"] + z_off
     phi = math.radians(pitch_deg)
     th6 = _wrap_deg(roll_deg)
 
-    # Account for radial gripper X-offset under wrist rotation th6
-    u_x = x_off * math.cos(math.radians(th6))
-    u_y = x_off * math.sin(math.radians(th6))
+    # Account for radial gripper XY-offset under wrist rotation th6
+    c6, s6 = math.cos(math.radians(th6)), math.sin(math.radians(th6))
+    u_x = x_off * c6 - y_off * s6
+    u_y = x_off * s6 + y_off * c6
     r_target = math.hypot(x, y)
     if r_target <= abs(u_y) + 1e-4:
         return []

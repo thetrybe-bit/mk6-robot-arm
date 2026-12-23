@@ -28,7 +28,7 @@ jobs:
 
       - name: Syntax check Python files
         run: |
-          python -m py_compile cad/generate_mk6_cad.py software/console/launch.py software/console/server.py software/console/app/*.py software/console/app/routes/*.py software/calibration/calibrate_servos.py
+          python -m py_compile cad/generate_mk6_cad.py simulation/mujoco/*.py software/console/launch.py software/console/server.py software/console/app/*.py software/console/app/routes/*.py software/calibration/calibrate_servos.py
 
       - name: Run MK-VI core unit tests
         run: |
@@ -45,9 +45,13 @@ jobs:
           sys.path.insert(0, os.path.abspath("software/console"))
           import server
 
-          assert len(server.STL_PARTS) == 13, f"Expected 13 STL parts, got {len(server.STL_PARTS)}"
+          assert len(server.STL_PARTS) == 18, f"Expected 18 STL parts, got {len(server.STL_PARTS)}"
           for part_id, fpath in server.STL_PARTS.items():
               assert os.path.isfile(fpath), f"Missing STL for {part_id}: {fpath}"
+
+          asa_stls = [f for f in os.listdir("cad/stl/asa") if f.endswith(".stl")]
+          cf_stls = [f for f in os.listdir("cad/stl/cf") if f.endswith(".stl")]
+          assert len(asa_stls) == 4 and len(cf_stls) == 14, f"Expected 4 ASA + 14 CF printable STLs, got {len(asa_stls)} + {len(cf_stls)}"
 
           preview_stl = os.path.abspath("cad/stl/preview/00_MK6_Full_Assembly_Preview.stl")
           assert os.path.isfile(preview_stl), f"Missing preview STL: {preview_stl}"
@@ -61,5 +65,5 @@ jobs:
           assert abs(report["screw_head_max_overlap_mm3"]) < 1e-6
           assert abs(report["plug_bend_max_overlap_mm3"]) < 1e-6
           assert abs(report["camera_pod_j6_sweep_max_overlap_mm3"]) < 1e-6
-          print("All 13 printable STLs (incl. 01C_Rear_IO_Bezel & 08_Wrist_Camera_Pod), preview STL, and V3.4 zero-interference report verified.")
+          print("All 18 printable STLs (incl. V3.5 slim parallel gripper), 17 MuJoCo meshes, preview STL, and V3.5 zero-interference report verified.")
           EOF

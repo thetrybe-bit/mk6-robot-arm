@@ -664,51 +664,220 @@ def build_male_dovetail_tongue():
     return (tongue + plate) - dimple
 
 
-# ==================== Part 06A & 06B: Servo-Driven Claw Gripper (ID 7) ====================
+# ==================== Part 06P: V3.5 Slim Rack-and-Pinion Parallel Gripper (ID 7) ====================
 
-J7_SERVO_POS = (-6.0, 0.0, 63.0)
+J7_SERVO_POS = (0.0, -16.0, 63.5)
 T_SERVO_7_LOCAL = mat4_trans(*J7_SERVO_POS)
 
+PG_PINION_Z = 63.5
+PG_Y_HORN = J7_SERVO_POS[1] + SERVO_Y_HORN_ACT  # +2.625 mm
+PG_Y_BACK_FACE = 2.55
+PG_MOD = 1.5
+PG_Z_TEETH = 16
+PG_ALPHA_RAD = math.radians(20.0)
+PG_R_PITCH = 0.5 * PG_MOD * PG_Z_TEETH          # 12.00 mm
+PG_R_BASE = PG_R_PITCH * math.cos(PG_ALPHA_RAD)
+PG_R_ADD = PG_R_PITCH + PG_MOD                  # 13.50 mm (Ø27.0 mm OD)
+PG_R_ROOT = PG_R_PITCH - 1.25 * PG_MOD          # 10.125 mm
+PG_PITCH_LINEAR = math.pi * PG_MOD
+PG_BACKLASH_FLANK = 0.08
+PG_Y_PINION_MIN = PG_Y_HORN                     # +2.625
+PG_Y_PINION_MAX = PG_Y_HORN + 4.00              # +6.625
+PG_RACK_SHIFT = 0.22
+PG_Z_REF_UPPER = PG_PINION_Z + PG_R_PITCH + PG_RACK_SHIFT  # 75.72
+PG_Z_REF_LOWER = PG_PINION_Z - PG_R_PITCH - PG_RACK_SHIFT  # 51.28
+PG_Y_RACK_MIN = 2.75
+PG_Y_RACK_MAX = 7.25
+PG_Y_MID_RACK = 0.5 * (PG_Y_RACK_MIN + PG_Y_RACK_MAX)      # 5.00
+PG_Y_RIB_MAX = 5.10
+PG_Y_COVER_MIN = 7.50
+PG_Y_COVER_MAX = 10.30
+PG_HOUSING_HALF_X = 29.0                        # 58.0 mm total width
+PG_Y_FOOT_MIN = 7.30
+PG_Y_FOOT_MAX = 10.80
+PG_Y_FINGER_MAX = 20.40
+PG_Y_PAD_CENTER = 0.5 * (PG_Y_FOOT_MAX + PG_Y_FINGER_MAX)  # 15.60
+PG_Z_FINGER_TIP = 115.0
+PG_HALF_GAP_CLOSED = 0.20
+PG_STROKE_MAX = 25.0                            # 0.4 ~ 50.4 mm parallel opening
+PG_COVER_BOLTS = ((-21.5, 58.3), (-21.5, 68.7), (21.5, 58.3), (21.5, 68.7))
+PG_FINGER_R_BOLTS = ((3.2, 81.8), (10.6, 81.8))
+PG_FINGER_L_BOLTS = ((-3.2, 45.2), (-10.6, 45.2))
+PG_PINION_BOLTS = ((HORN_PCD_R, 0.0), (-HORN_PCD_R, 0.0), (0.0, HORN_PCD_R), (0.0, -HORN_PCD_R))
 
-def build_gripper_pair():
+
+def extrude_xz_to_y(pts_xz, y0: float, y1: float) -> m.Manifold:
+    """Extrude a CCW 2D polygon in (X, Z) along +Y from y0 to y1."""
+    poly = np.asarray(pts_xz, dtype=np.float64)
+    area2 = 0.0
+    for i in range(len(poly)):
+        x1, z1 = poly[i]
+        x2, z2 = poly[(i + 1) % len(poly)]
+        area2 += x1 * z2 - x2 * z1
+    if area2 < 0.0:
+        poly = poly[::-1].copy()
+    cs = m.CrossSection([poly.tolist()])
+    solid = m.Manifold.extrude(cs, float(y1 - y0))
+    return solid.rotate([90.0, 0.0, 0.0]).translate([0.0, float(y1), 0.0])
+
+
+def _pg_inv_alpha(r: float) -> float:
+    a = math.acos(min(1.0, max(-1.0, PG_R_BASE / r)))
+    return math.tan(a) - a
+
+
+def _pg_servo_cutout_clipped() -> m.Manifold:
+    """ST-3215 pocket with top-boss window clipped to tool Y<=+0.85 mm so rack backplate stays solid."""
+    hw = SERVO_W * 0.5 + TOL_SLIP
+    y_bot = SERVO_Y_CASE_BOT - 50.0
+    y_top = SERVO_Y_CASE_TOP + TOL_SLIP_Y_TOP
+    z_rear = SERVO_Z_REAR - 0.30
+    z_front = SERVO_Z_FRONT + TOL_SLIP
+    cut = box_xyz(-hw, hw, y_bot, y_top, z_rear, z_front)
+    cut = cut + cyl(10.0, HORN_R + 1.4, HORN_R + 1.4, 40).rotate([-90, 0, 0]).translate([0, SERVO_Y_CASE_TOP - 1.0, 0])
+    cut = cut + cyl(10.0, HORN_R + 1.4, HORN_R + 1.4, 40).rotate([90, 0, 0]).translate([0, SERVO_Y_CASE_BOT + 1.0, 0])
+    cut = cut + box_xyz(-7.30, 7.30, SERVO_Y_CASE_TOP - 0.5, SERVO_TOP_BOSS_Y + 0.325, -34.6, -8.5)
+    cut = cut + box_xyz(-9.65, 9.65, SERVO_Y_CASE_BOT - 5.0, SERVO_Y_CASE_BOT + 0.5, -30.5, z_front)
+    cut = cut + box_xyz(-11.0, 11.0, SERVO_Y_CASE_BOT - 6.0, 6.5, SERVO_Z_REAR - 16.0, -14.0)
+    y_cb_start = SERVO_Y_CASE_TOP + M2_WALL
+    for sx in (-10.25, 10.25):
+        for sz in (-8.30, -29.00):
+            cut = cut + cyl(20.0, M2_THRU_R, M2_THRU_R, 20).rotate([-90, 0, 0]).translate([sx, SERVO_Y_CASE_TOP - 1.0, sz])
+            cut = cut + cyl(16.0, M2_HEAD_R, M2_HEAD_R, 24).rotate([-90, 0, 0]).translate([sx, y_cb_start, sz])
+    return cut
+
+
+def build_parallel_gripper_parts():
+    """
+    Returns (rack_base, pinion_local, rack_l, rack_u, rack_cover, finger_l, finger_r, pinion_heads_local).
+    pinion_local & pinion_heads_local are centered at (0, Y, 0) for direct rotation around +Y at Z=63.5.
+    """
+    # --- 06P_B: Slim Z=16, m=1.5mm involute pinion (Ø27 mm OD, 4.0 mm thick) ---
+    inv_a0 = math.tan(PG_ALPHA_RAD) - PG_ALPHA_RAD
+    half_psi_p = (math.pi / (2.0 * PG_Z_TEETH)) - (PG_BACKLASH_FLANK / PG_R_PITCH)
+    dphi = 2.0 * math.pi / PG_Z_TEETH
+    r_samples = np.linspace(PG_R_BASE, PG_R_ADD, 8)
+    pts = []
+    for i in range(PG_Z_TEETH):
+        phi_c = i * dphi
+        psi_b = half_psi_p + inv_a0
+        pts.append((PG_R_ROOT * math.sin(phi_c - 0.5 * dphi), PG_R_ROOT * math.cos(phi_c - 0.5 * dphi)))
+        pts.append((PG_R_ROOT * math.sin(phi_c - psi_b - 0.040), PG_R_ROOT * math.cos(phi_c - psi_b - 0.040)))
+        for r in r_samples:
+            hpsi = half_psi_p + inv_a0 - _pg_inv_alpha(float(r))
+            pts.append((float(r) * math.sin(phi_c - hpsi), float(r) * math.cos(phi_c - hpsi)))
+        pts.append((PG_R_ADD * math.sin(phi_c), PG_R_ADD * math.cos(phi_c)))
+        for r in r_samples[::-1]:
+            hpsi = half_psi_p + inv_a0 - _pg_inv_alpha(float(r))
+            pts.append((float(r) * math.sin(phi_c + hpsi), float(r) * math.cos(phi_c + hpsi)))
+        pts.append((PG_R_ROOT * math.sin(phi_c + psi_b + 0.040), PG_R_ROOT * math.cos(phi_c + psi_b + 0.040)))
+    pinion_local = extrude_xz_to_y(pts, PG_Y_PINION_MIN, PG_Y_PINION_MAX)
+    pinion_local = pinion_local - cyl(16.0, 3.40, 3.40, 36).rotate([-90, 0, 0]).translate([0.0, PG_Y_PINION_MIN - 2.0, 0.0])
+    pinion_heads_local = None
+    for hx, hz in PG_PINION_BOLTS:
+        pinion_local = pinion_local - cyl(16.0, M3_THRU_R, M3_THRU_R, 24).rotate([-90, 0, 0]).translate([hx, PG_Y_PINION_MIN - 2.0, hz])
+        hd = cyl(1.50, 3.40, 3.40, 28).rotate([-90, 0, 0]).translate([hx, PG_Y_PINION_MAX, hz])
+        pinion_heads_local = hd if pinion_heads_local is None else (pinion_heads_local + hd)
+
+    # --- 06P_C: Dual symmetric involute racks (47 mm long, 4.5 mm thick) ---
+    p = PG_PITCH_LINEAR
+    z_root = PG_Z_REF_UPPER + 1.25 * PG_MOD
+    z_tip = PG_Z_REF_UPPER - PG_MOD
+    half_w_ref = 0.25 * p - 0.06
+    tan_a = math.tan(PG_ALPHA_RAD)
+    half_w_tip = half_w_ref - PG_MOD * tan_a
+    half_w_root = half_w_ref + 1.25 * PG_MOD * tan_a
+    x_left, x_right, z_spine_top = -33.0, 14.0, 85.8
+    rpts = [(x_right, z_spine_top), (x_left, z_spine_top), (x_left, z_root)]
+    for k in range(-7, 2):
+        xc = (k + 0.5) * p
+        x0, x1, x2, x3 = xc - half_w_root, xc - half_w_tip, xc + half_w_tip, xc + half_w_root
+        if x0 <= x_left + 0.05 or x3 >= x_right - 0.05:
+            continue
+        rpts.extend([(x0, z_root), (x1, z_tip), (x2, z_tip), (x3, z_root)])
+    rpts.append((x_right, z_root))
+    rack_u = extrude_xz_to_y(rpts, PG_Y_RACK_MIN, PG_Y_RACK_MAX)
+    rack_u = rack_u + box_xyz(x_left, x_right, PG_Y_RACK_MIN, PG_Y_RIB_MAX, z_spine_top - 0.2, 88.3)
+    for bx, bz in PG_FINGER_R_BOLTS:
+        rack_u = rack_u - cyl(3.9, M3_TAP_R, M3_TAP_R, 24).rotate([90, 0, 0]).translate([bx, PG_Y_RACK_MAX + 0.2, bz])
+    t_rot180 = mat4_trans(0.0, PG_Y_MID_RACK, PG_PINION_Z) @ mat4_rot_y(180.0) @ mat4_trans(0.0, -PG_Y_MID_RACK, -PG_PINION_Z)
+    rack_l = apply_mat4(rack_u, t_rot180)
+
+    # --- 06P_A: Slim 58 mm housing base + 05B dovetail quick-swap tongue ---
     base = build_male_dovetail_tongue()
-    cradle_7 = rounded_drum_cradle(11.5, J7_SERVO_POS[2], r_drum=16.5, y_min=-CRADLE_HALF_Y, y_max=CRADLE_HALF_Y, ch=1.0).translate([J7_SERVO_POS[0], 0, 0])
-
-    stat_root = rounded_span(4.0, 21.5, -11.0, 11.0, 11.5, 58.5, r=2.4, ch=0.8)
-    stat_tip = rounded_span(14.0, 20.5, -8.5, 8.5, 56.5, 108.5, r=1.8, ch=0.8)
-    stat_arm = m.Manifold.batch_hull([
-        rounded_span(8.0, 21.5, -10.0, 10.0, 48.5, 56.5, r=2.0, ch=0.5),
-        rounded_span(14.0, 20.5, -8.5, 8.5, 58.5, 66.5, r=1.8, ch=0.5)
+    neck = m.Manifold.batch_hull([
+        chamfer_cyl(6.0, 19.8, ch=1.0, segs=48).translate([0.0, 0.0, 10.0]),
+        rounded_span(-16.5, 16.5, -24.5, PG_Y_BACK_FACE, 27.0, 35.0, r=3.0, ch=0.6),
     ])
-    body = base + cradle_7 + stat_root + stat_arm + stat_tip
+    cradle = rounded_span(-17.0, 17.0, -24.5, PG_Y_BACK_FACE, 28.0, 75.0, r=3.0, ch=0.8)
+    backplate = rounded_span(-PG_HOUSING_HALF_X, PG_HOUSING_HALF_X, -0.425, PG_Y_BACK_FACE, 36.2, 90.8, r=2.6, ch=0.6)
+    for xs in (-1, 1):
+        x_in, x_out = xs * 13.0, xs * (PG_HOUSING_HALF_X - 3.0)
+        gus = m.Manifold.batch_hull([
+            rounded_span(min(x_in, xs * 16.5), max(x_in, xs * 16.5), -0.425, PG_Y_BACK_FACE, 27.5, 36.2, r=1.5, ch=0.0),
+            rounded_span(min(x_out, xs * 15.0), max(x_out, xs * 15.0), -0.425, PG_Y_BACK_FACE, 36.2, 50.0, r=1.5, ch=0.0),
+        ])
+        backplate = backplate + gus
+    islands = rounded_span(-PG_HOUSING_HALF_X, PG_HOUSING_HALF_X, PG_Y_BACK_FACE - 0.1, PG_Y_COVER_MIN, 53.1, 73.9, r=2.0, ch=0.0)
+    upper_wall = rounded_span(-PG_HOUSING_HALF_X, PG_HOUSING_HALF_X, -2.0, PG_Y_COVER_MIN, 86.1, 90.8, r=1.8, ch=0.4)
+    lower_wall = rounded_span(-PG_HOUSING_HALF_X, PG_HOUSING_HALF_X, -2.0, PG_Y_COVER_MIN, 36.2, 40.9, r=1.8, ch=0.4)
+    rack_base = base + neck + cradle + backplate + islands + upper_wall + lower_wall
+    rack_base = rack_base - cyl(14.0, 14.5, 14.5, 64).rotate([-90, 0, 0]).translate([0.0, PG_Y_BACK_FACE - 0.2, PG_PINION_Z])
+    rack_base = rack_base - box_xyz(-PG_HOUSING_HALF_X - 2.0, PG_HOUSING_HALF_X + 2.0, PG_Y_BACK_FACE, 5.40, 85.8, 88.65)
+    rack_base = rack_base - box_xyz(-PG_HOUSING_HALF_X - 2.0, PG_HOUSING_HALF_X + 2.0, PG_Y_BACK_FACE, 5.40, 38.35, 41.2)
+    rack_base = rack_base - apply_mat4(_pg_servo_cutout_clipped(), T_SERVO_7_LOCAL)
+    rack_base = rack_base - rounded_span(-12.5, 12.5, -27.0, -8.5, 13.0, 29.0, r=2.5, ch=0.0)
+    rack_base = rack_base - cyl(8.0, 11.0, 11.0, 48).rotate([-90, 0, 0]).translate([0.0, -1.5, PG_PINION_Z])
+    low_zone = box_xyz(-60.0, 60.0, -60.0, 60.0, -2.0, 27.0)
+    rack_base = rack_base - (low_zone - cyl(32.0, 27.5, 27.5, 64).translate([0.0, 0.0, -3.0]))
+    for bx, bz in PG_COVER_BOLTS:
+        rack_base = rack_base - cyl(5.4, M3_TAP_R, M3_TAP_R, 24).rotate([90, 0, 0]).translate([bx, PG_Y_COVER_MIN + 0.2, bz])
 
-    body = body - cyl(46.0, 2.2, 2.2, 4).translate([14.0, 0.0, 60.5])
-    for sz in (66.5, 73.5, 80.5, 87.5, 94.5, 101.5):
-        body = body - box_xyz(13.0, 15.0, -9.0, 9.0, sz - 0.6, sz + 0.6)
+    # --- 06P_D: Slim 58 mm front keeper cover with Ø22.6 mm open spinning-pinion viewport ---
+    rack_cover = rounded_span(-PG_HOUSING_HALF_X, PG_HOUSING_HALF_X, PG_Y_COVER_MIN, PG_Y_COVER_MAX, 49.6, 77.4, r=2.2, ch=0.4)
+    rack_cover = rack_cover - cyl(10.0, 11.3, 11.3, 64).rotate([-90, 0, 0]).translate([0.0, PG_Y_COVER_MIN - 2.0, PG_PINION_Z])
+    rack_cover = rack_cover - cyl(0.8, 11.3, 12.1, 64).rotate([-90, 0, 0]).translate([0.0, PG_Y_COVER_MAX - 0.75, PG_PINION_Z])
+    for bx, bz in PG_COVER_BOLTS:
+        rack_cover = rack_cover - cyl(10.0, M3_THRU_R, M3_THRU_R, 24).rotate([-90, 0, 0]).translate([bx, PG_Y_COVER_MIN - 2.0, bz])
+        rack_cover = rack_cover - cyl(4.0, M3_HEAD_R, M3_HEAD_R, 28).rotate([-90, 0, 0]).translate([bx, PG_Y_COVER_MIN + 1.30, bz])
 
-    s7_cut = apply_mat4(servo_stator_cutout(top_m2=True, bot_m2=False, rear_cable_tunnel=15.0, front_clear=True), T_SERVO_7_LOCAL)
-    cable_win_7 = rounded_span(-26.0, -1.5, -10.5, 10.5, 13.0, 29.0, r=2.8, ch=0.0)
-    body = (body - s7_cut - cable_win_7) - box_xyz(-35, 12, CRADLE_HALF_Y, 30, 34.0, 92.0) - box_xyz(-35, 12, -30, -CRADLE_HALF_Y, 34.0, 92.0)
+    # --- 06P_E: Slim bolt-on parallel fingers (115 mm tall) ---
+    def _build_finger(is_right: bool) -> m.Manifold:
+        sgn = 1.0 if is_right else -1.0
+        z_bot, z_foot_top, z_gus_hi = (78.0, 85.5, 86.0) if is_right else (41.5, 49.0, 55.0)
+        bolts = PG_FINGER_R_BOLTS if is_right else PG_FINGER_L_BOLTS
+        x_f0, x_f1 = (0.30, 13.8) if is_right else (-13.8, -0.30)
+        x_b0, x_b1 = (PG_HALF_GAP_CLOSED, 6.7) if is_right else (-6.7, -PG_HALF_GAP_CLOSED)
+        x_g0, x_g1 = (PG_HALF_GAP_CLOSED + 0.5, 13.8) if is_right else (-13.8, -(PG_HALF_GAP_CLOSED + 0.5))
+        x_g2, x_g3 = (PG_HALF_GAP_CLOSED + 0.5, 6.7) if is_right else (-6.7, -(PG_HALF_GAP_CLOSED + 0.5))
+        foot = rounded_span(x_f0, x_f1, PG_Y_FOOT_MIN, PG_Y_FOOT_MAX + 0.1, z_bot, z_foot_top, r=1.5, ch=0.0)
+        blade = rounded_span(x_b0, x_b1, PG_Y_FOOT_MAX - 0.1, PG_Y_FINGER_MAX, z_bot, PG_Z_FINGER_TIP, r=1.4, ch=0.5)
+        gus = m.Manifold.batch_hull([
+            rounded_span(x_g0, x_g1, PG_Y_FOOT_MAX, PG_Y_FINGER_MAX, z_bot, z_gus_hi, r=1.4, ch=0.35),
+            rounded_span(x_g2, x_g3, PG_Y_FOOT_MAX, PG_Y_FINGER_MAX, 91.0, 93.0, r=1.3, ch=0.35),
+        ])
+        f = foot + blade + gus
+        tip_ch = box_xyz(-2.8, 2.8, PG_Y_FOOT_MAX - 1.0, PG_Y_FINGER_MAX + 1.0, -2.8, 2.8).rotate([0.0, 45.0, 0.0]).translate([sgn * (PG_HALF_GAP_CLOSED - 1.1), 0.0, PG_Z_FINGER_TIP + 1.1])
+        f = f - tip_ch
+        for gz in (94.0, 99.0, 104.0, 109.0, 113.0):
+            gr = box_xyz(-0.85, 0.85, PG_Y_FOOT_MAX - 1.0, PG_Y_FINGER_MAX + 1.0, -0.85, 0.85).rotate([0.0, 45.0, 0.0]).translate([sgn * PG_HALF_GAP_CLOSED, 0.0, gz])
+            f = f - gr
+        vn = box_xyz(-1.0, 1.0, -1.0, 1.0, 91.0, PG_Z_FINGER_TIP + 2.0).rotate([0.0, 0.0, 45.0]).translate([sgn * PG_HALF_GAP_CLOSED, PG_Y_PAD_CENTER, 0.0])
+        f = f - vn
+        for bx, bz in bolts:
+            f = f - cyl(20.0, M3_THRU_R, M3_THRU_R, 24).rotate([-90, 0, 0]).translate([bx, PG_Y_FOOT_MIN - 2.0, bz])
+            f = f - cyl(20.0, M3_HEAD_R, M3_HEAD_R, 28).rotate([-90, 0, 0]).translate([bx, PG_Y_FOOT_MIN + 2.80, bz])
+        return f
 
-    # --- 06B: Moving Jaw ---
-    jaw_ears = []
-    for ys in (-1, 1):
-        y_in, y_out = ys * CLEVIS_Y, ys * (CLEVIS_Y + 6.2)
-        jaw_ears.append(strut_xz_extrude_y((0, 0), (10.0, 25.0), 13.5, 10.0, min(y_in, y_out), max(y_in, y_out), ch=0.8))
+    finger_l = _build_finger(False)
+    finger_r = _build_finger(True)
+    return rack_base, pinion_local, rack_l, rack_u, rack_cover, finger_l, finger_r, pinion_heads_local
 
-    jaw_bridge = rounded_span(2.0, 12.5, -25.0, 25.0, 19.5, 28.0, r=2.4, ch=0.8)
-    jaw_finger = rounded_span(6.0, 12.5, -8.5, 8.5, 20.0, 45.5, r=1.8, ch=0.8)
-    moving_jaw = jaw_ears[0] + jaw_ears[1] + jaw_bridge + jaw_finger
 
-    moving_jaw = moving_jaw - box_xyz(-25, 25, -CLEVIS_Y, CLEVIS_Y, -20.0, 19.0)
-    moving_jaw = moving_jaw + clevis_horn_pads_y(active_pos_y=True, passive_neg_y=True)
-    moving_jaw = moving_jaw - clevis_horn_holes_y(active_pos_y=True, passive_neg_y=True)
-
-    moving_jaw = moving_jaw - cyl(28.0, 2.2, 2.2, 4).translate([12.5, 0.0, 20.0])
-    for sz in (24.0, 31.0, 38.0):
-        moving_jaw = moving_jaw - box_xyz(11.5, 13.5, -9.0, 9.0, sz - 0.6, sz + 0.6)
-
-    return body, moving_jaw
+def _pg_lay_flat_z0(part: m.Manifold, rot_x_deg: float) -> m.Manifold:
+    p = part.rotate([rot_x_deg, 0.0, 0.0]) if abs(rot_x_deg) > 1e-6 else part
+    min_z = float(np.min(p.to_mesh().vert_properties[:, 2]))
+    return p.translate([0.0, 0.0, -min_z])
 
 
 # ==================== Part 07: Coaxial Spring-Buffered Pen Plotter ====================
@@ -837,11 +1006,17 @@ def compute_assembly_transforms(angles_deg=(16.0, 15.0, 58.0, 0.0, 62.0, 0.0, -6
     T["05B_rotor"] = T_j6
 
     T_tool = T_j6 @ mat4_trans(0, 0, 5.25)
-    T["06A_gripper_body"] = T_tool
+    # V3.5 Slim Parallel Gripper: th7 <= 0 opens symmetrically (s = -rad(th7) * 12 mm)
+    s_open = max(0.0, min(PG_STROKE_MAX, -math.radians(th7) * PG_R_PITCH))
+    theta_pin_deg = math.degrees(s_open / PG_R_PITCH)
+    T["06P_A_rack_base"] = T_tool
+    T["06P_D_rack_cover"] = T_tool
+    T["06P_B_pinion_gear"] = T_tool @ mat4_trans(0.0, 0.0, PG_PINION_Z) @ mat4_rot_y(theta_pin_deg)
+    T["06P_C_rack_lower"] = T_tool @ mat4_trans(-s_open, 0.0, 0.0)
+    T["06P_E_finger_l"] = T_tool @ mat4_trans(-s_open, 0.0, 0.0)
+    T["06P_C_rack_upper"] = T_tool @ mat4_trans(+s_open, 0.0, 0.0)
+    T["06P_E_finger_r"] = T_tool @ mat4_trans(+s_open, 0.0, 0.0)
     T["servo_7"] = T_tool @ T_SERVO_7_LOCAL
-
-    T_j7 = T_tool @ mat4_trans(*J7_SERVO_POS) @ mat4_rot_y(th7)
-    T["06B_gripper_jaw"] = T_j7
 
     return T
 
@@ -879,7 +1054,7 @@ def build_servo_casing_and_horns():
 
 def main():
     print("=" * 100)
-    print("Building Project MK-VI V3.4 Production 3D CAD Suite (M2 Fix + Clevis Seat Pads + 5264-3P Plug Trunks)")
+    print("Building Project MK-VI V3.5 Production 3D CAD Suite (Slim 58x115mm Parallel Gripper + Full Audits)")
     print("=" * 100)
 
     base_shell, base_lid, ballast_void = build_base_shell_and_lid()
@@ -888,7 +1063,7 @@ def main():
     upper = build_upper_arm()
     fore_a, fore_b = build_forearm_pair()
     wrist_a, wrist_b = build_wrist_pair()
-    grip_a, grip_b = build_gripper_pair()
+    rack_base, pinion_local, rack_l, rack_u, rack_cover, finger_l, finger_r, pinion_heads_local = build_parallel_gripper_parts()
     pen_head = build_spring_pen_plotter()
     cam_pod = build_wrist_camera_pod()
     cam_hw_solid = camera_imx415_solid()
@@ -908,23 +1083,28 @@ def main():
         "04B_forearm": fore_b,
         "05A_wrist": wrist_a,
         "05B_rotor": wrist_b,
-        "06A_gripper_body": grip_a,
-        "06B_gripper_jaw": grip_b,
+        "06P_A_rack_base": rack_base,
+        "06P_B_pinion_gear": pinion_local,
+        "06P_C_rack_lower": rack_l,
+        "06P_C_rack_upper": rack_u,
+        "06P_D_rack_cover": rack_cover,
+        "06P_E_finger_l": finger_l,
+        "06P_E_finger_r": finger_r,
         "08_cam_pod": cam_pod,
     }
 
-    # [1] Multi-Pose 3D Boolean Interference Audit (10 poses incl. J1/J3/J5 limits + pen tool)
+    # [1] Multi-Pose 3D Boolean Interference Audit (10 poses incl. J1/J3/J5/J7 limits + pen tool)
     test_poses = {
-        "Ready_Stance (16,15,58,0,62,0,-6)": (16.0, 15.0, 58.0, 0.0, 62.0, 0.0, -6.0),
+        "Ready_Stance (16,15,58,0,62,0,-76.4)": (16.0, 15.0, 58.0, 0.0, 62.0, 0.0, -76.4),
         "Vertical_Zero (0,0,0,0,0,0,0)": (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
-        "Deep_Reach_Roll (-45,40,85,90,-75,120,-12)": (-45.0, 40.0, 85.0, 90.0, -75.0, 120.0, -12.0),
-        "Extreme_Reverse (90,-60,-85,-90,80,-120,-15)": (90.0, -60.0, -85.0, -90.0, 80.0, -120.0, -15.0),
+        "Deep_Reach_Roll (-45,40,85,90,-75,120,-60)": (-45.0, 40.0, 85.0, 90.0, -75.0, 120.0, -60.0),
+        "Extreme_Reverse (90,-60,-85,-90,80,-120,-119.4)": (90.0, -60.0, -85.0, -90.0, 80.0, -120.0, -119.4),
         "J1_Max_Limit (140,0,0,0,0,0,0)": (140.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
         "J1_Min_Limit (-140,0,0,0,0,0,0)": (-140.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
-        "J3_Max_Limit (0,0,100,0,0,0,5)": (0.0, 0.0, 100.0, 0.0, 0.0, 0.0, 5.0),
-        "J3_Min_Limit (0,0,-92,0,0,0,-42)": (0.0, 0.0, -92.0, 0.0, 0.0, 0.0, -42.0),
-        "J5_Max_Limit (0,0,0,0,100,0,5)": (0.0, 0.0, 0.0, 0.0, 100.0, 0.0, 5.0),
-        "J5_Min_Limit (0,0,0,0,-92,0,-42)": (0.0, 0.0, 0.0, 0.0, -92.0, 0.0, -42.0),
+        "J3_Max_Limit (0,0,100,0,0,0,-10)": (0.0, 0.0, 100.0, 0.0, 0.0, 0.0, -10.0),
+        "J3_Min_Limit (0,0,-92,0,0,0,-119.4)": (0.0, 0.0, -92.0, 0.0, 0.0, 0.0, -119.4),
+        "J5_Max_Limit (0,0,0,0,100,0,-10)": (0.0, 0.0, 0.0, 0.0, 100.0, 0.0, -10.0),
+        "J5_Min_Limit (0,0,0,0,-92,0,-119.4)": (0.0, 0.0, 0.0, 0.0, -92.0, 0.0, -119.4),
     }
 
     print(f"\n[1] Multi-Pose 3D Boolean Interference Audit ({len(test_poses)} Poses)...")
@@ -952,14 +1132,14 @@ def main():
                 lk_inter += v_ij
                 if v_ij > 0.01:
                     print(f"      [WARN {pose_name}] {keys[i]} <-> {keys[j]}: {v_ij:.3f} mm^3")
-        pen_inter = (apply_mat4(pen_head, Tp["06A_gripper_body"]) ^ (w_links["05B_rotor"] + w_links["08_cam_pod"])).volume()
+        pen_inter = (apply_mat4(pen_head, Tp["06P_A_rack_base"]) ^ (w_links["05B_rotor"] + w_links["08_cam_pod"])).volume()
         lk_inter += pen_inter
-        print(f"    Pose {pose_name:<46} -> HW: {hw_inter:7.4f} mm^3 | Link+Pen: {lk_inter:7.4f} mm^3")
+        print(f"    Pose {pose_name:<48} -> HW: {hw_inter:7.4f} mm^3 | Link+Pen: {lk_inter:7.4f} mm^3")
         assert hw_inter < 1e-4 and lk_inter < 1e-4, f"Pose interference detected in {pose_name}!"
         inter_report[pose_name] = {"hardware_mm3": round(hw_inter, 4), "link_mm3": round(lk_inter, 4)}
 
-    # [2] 3D Screw-Head & Passive-Tip Audit (incl. Asymmetric Worst-Case Active-Flush Clamping)
-    print("\n[2] 3D Screw-Head, Flush-Clamped Tip & Worst-Case Passive Engagement Audit...")
+    # [2] 3D Screw-Head & Passive-Tip Audit (incl. spinning 4x M3 pinion heads!)
+    print("\n[2] 3D Screw-Head, Flush-Clamped Tip & Spinning Pinion Head Audit...")
     m2_heads_local = None
     for sx in (-10.25, 10.25):
         for sz in (-8.30, -29.00):
@@ -980,7 +1160,6 @@ def main():
 
     m3_act_shafts_flush = m3_act_shafts_local.translate([0.0, -TOL_HORN_PAD, 0.0])
     m3_pas_shafts_flush = m3_pas_shafts_local.translate([0.0, +TOL_HORN_PAD, 0.0])
-    # Worst-case asymmetric clamp: active pad pulled 100% flush onto active horn -> full 0.20mm gap pushed to passive side!
     m3_pas_shafts_worst = m3_pas_shafts_local.translate([0.0, -TOL_HORN_PAD, 0.0])
 
     m3_axial_shafts_local, m3_axial_heads_local = None, None
@@ -995,13 +1174,14 @@ def main():
     m2_mating_pairs = [
         ("servo_1", "02_yoke"), ("servo_2", "03_upper"), ("servo_3", "04A_elbow"),
         ("servo_4", "04B_forearm"), ("servo_5", "05A_wrist"), ("servo_6", "05B_rotor"),
-        ("servo_7", "06B_gripper_jaw"),
+        ("servo_7", "06P_B_pinion_gear"), ("servo_7", "06P_C_rack_lower"), ("servo_7", "06P_C_rack_upper"),
     ]
     clevis_pairs = [
         ("servo_2", "02_yoke", "03_upper"), ("servo_3", "03_upper", "04A_elbow"),
-        ("servo_5", "04B_forearm", "05A_wrist"), ("servo_7", "06A_gripper_body", "06B_gripper_jaw"),
+        ("servo_5", "04B_forearm", "05A_wrist"),
     ]
     axial_pairs = [("servo_1", "02_yoke"), ("servo_4", "04B_forearm"), ("servo_6", "05B_rotor")]
+    pin_neighbors = ("06P_A_rack_base", "06P_C_rack_lower", "06P_C_rack_upper", "06P_D_rack_cover", "06P_E_finger_l", "06P_E_finger_r")
 
     for pose_name, pose_ang in test_poses.items():
         Tp = compute_assembly_transforms(pose_ang)
@@ -1010,6 +1190,11 @@ def main():
             ov = (apply_mat4(m2_heads_local, Tp[s_key]) ^ w_links[mate_key]).volume()
             max_screw_overlap = max(max_screw_overlap, ov)
             assert ov < 1e-4, f"M2 head overlap in {pose_name}: {s_key} vs {mate_key} = {ov}"
+        w_pin_heads = apply_mat4(pinion_heads_local, Tp["06P_B_pinion_gear"])
+        for nb in pin_neighbors:
+            ov_ph = (w_pin_heads ^ w_links[nb]).volume()
+            max_screw_overlap = max(max_screw_overlap, ov_ph)
+            assert ov_ph < 1e-4, f"Pinion M3 head overlap in {pose_name} vs {nb} = {ov_ph}"
         for s_key, host_key, clevis_key in clevis_pairs:
             w_cas = apply_mat4(servo_casing, Tp[s_key])
             w_h_act = apply_mat4(servo_horn_act, Tp[s_key])
@@ -1045,13 +1230,12 @@ def main():
             assert ov_cas < 1e-4 and ov_self < 1e-4, f"Axial M3 overlap in {pose_name} {rotor_key}"
             assert (sh_z ^ w_h_act).volume() > 50.0, f"Insufficient axial M3 engagement on {rotor_key}!"
             if rotor_key == "05B_rotor":
-                ov_tool = (hd_z ^ w_links["06A_gripper_body"]).volume()
-                ov_pen = (hd_z ^ apply_mat4(pen_head, Tp["06A_gripper_body"])).volume()
+                ov_tool = (hd_z ^ w_links["06P_A_rack_base"]).volume()
+                ov_pen = (hd_z ^ apply_mat4(pen_head, Tp["06P_A_rack_base"])).volume()
                 max_screw_overlap = max(max_screw_overlap, ov_tool, ov_pen)
                 assert ov_tool < 1e-4 and ov_pen < 1e-4, "05B M3 head collides with tool dovetail!"
-    print(f"    All M2*6 & M3*6 (nominal + flush + worst-case passive) -> Max Collision: {max_screw_overlap:7.4f} mm^3 | Min Passive Worst-Case: {min_pas_worst_eng:5.2f} mm^3 [PASS]")
+    print(f"    All M2*6 & M3*6 (incl. spinning pinion heads) -> Max Collision: {max_screw_overlap:7.4f} mm^3 | Min Passive Worst-Case: {min_pas_worst_eng:5.2f} mm^3 [PASS]")
 
-    # Check twin lateral M3x6 clamping bolts for 08_Wrist_Camera_Pod on 05A
     pod_m3_bolts = (
         cyl(6.0, 1.50, 1.50, 16).rotate([90, 0, 0]).translate([-40.0, 20.55, 50.5])
         + cyl(6.0, 1.50, 1.50, 16).rotate([-90, 0, 0]).translate([-40.0, -20.55, 50.5])
@@ -1062,7 +1246,6 @@ def main():
     )
     s6_local_all = apply_mat4(servo_solid + plug_bend_solid, T_SERVO_6_LOCAL)
     pod_bolt_hw_ov = ((pod_m3_bolts + pod_m3_heads) ^ (s6_local_all + cam_pod)).volume()
-    # Check engagement against un-tapped solid wall envelope of 05A (using wrist_a + tap plug check)
     tap_plugs = (
         cyl(5.5, M3_TAP_R, M3_TAP_R, 20).rotate([90, 0, 0]).translate([-40.0, 18.5, 50.5])
         + cyl(5.5, M3_TAP_R, M3_TAP_R, 20).rotate([-90, 0, 0]).translate([-40.0, -18.5, 50.5])
@@ -1079,8 +1262,8 @@ def main():
     for pose_name, pose_ang in test_poses.items():
         Tp = compute_assembly_transforms(pose_ang)
         all_p = None
-        for v in link_map.values():
-            w_v = apply_mat4(v, Tp[next(k for k, val in link_map.items() if val is v)])
+        for k, v in link_map.items():
+            w_v = apply_mat4(v, Tp[k])
             all_p = w_v if all_p is None else (all_p + w_v)
         for i in range(1, 8):
             w_plug = apply_mat4(plug_bend_solid, Tp[f"servo_{i}"])
@@ -1096,58 +1279,60 @@ def main():
     cam_assy_local = cam_pod + cam_hw_solid + pod_m3_bolts + pod_m3_heads
     max_cam_j6_ov = 0.0
     for j6_ang in range(-150, 151, 30):
-        for j7_ang in (-42.0, 5.0):
+        for j7_ang in (-119.4, 0.0):
             Tp = compute_assembly_transforms((0.0, 20.0, 40.0, 0.0, 60.0, float(j6_ang), j7_ang))
             Ti = np.linalg.inv(Tp["05A_wrist"])
             tool_obs = (
                 apply_mat4(wrist_b, Ti @ Tp["05B_rotor"])
-                + apply_mat4(grip_a, Ti @ Tp["06A_gripper_body"])
-                + apply_mat4(grip_b, Ti @ Tp["06B_gripper_jaw"])
-                + apply_mat4(pen_head, Ti @ Tp["06A_gripper_body"])
+                + apply_mat4(rack_base, Ti @ Tp["06P_A_rack_base"])
+                + apply_mat4(pinion_local, Ti @ Tp["06P_B_pinion_gear"])
+                + apply_mat4(rack_l, Ti @ Tp["06P_C_rack_lower"])
+                + apply_mat4(rack_u, Ti @ Tp["06P_C_rack_upper"])
+                + apply_mat4(rack_cover, Ti @ Tp["06P_D_rack_cover"])
+                + apply_mat4(finger_l, Ti @ Tp["06P_E_finger_l"])
+                + apply_mat4(finger_r, Ti @ Tp["06P_E_finger_r"])
+                + apply_mat4(pen_head, Ti @ Tp["06P_A_rack_base"])
                 + apply_mat4(servo_solid + plug_bend_solid, Ti @ Tp["servo_7"])
             )
             ov_c = (cam_assy_local ^ tool_obs).volume()
             max_cam_j6_ov = max(max_cam_j6_ov, ov_c)
-            if ov_c > 0.01:
-                print(f"      [WARN CAM J6={j6_ang}, J7={j7_ang}]: {ov_c:.3f} mm^3")
             assert ov_c < 1e-4, f"Camera pod J6 sweep collision at J6={j6_ang}, J7={j7_ang}: {ov_c:.3f} mm^3"
-    print(f"    08_Wrist_Camera_Pod + IMX415 vs 05B/06A/06B/07/ID_7 -> Max Collision: {max_cam_j6_ov:7.4f} mm^3 [PASS]")
+    print(f"    08_Wrist_Camera_Pod + IMX415 vs 05B/06P_*/07/ID_7 -> Max Collision: {max_cam_j6_ov:7.4f} mm^3 [PASS]")
 
-    # [3] Full 7-Servo Insertion-Path Sweep Audit (bottom-load joints include plugged-in 5264-3P bend solid!)
-    print("\n[3] 7-Servo Insertion-Path Sweep Audit (20 steps, 0..65mm; bottom-load includes 5264-3P plug)...")
+    # [3] Full 7-Servo Insertion-Path Sweep Audit
+    print("\n[3] 7-Servo Insertion-Path Sweep Audit (20 steps, 0..65mm)...")
     servo_with_plug = servo_solid + plug_bend_solid
     sweep_specs = [
-        ("ID_1 -> 01A_base (bottom-load -Z +plug)", base_shell, T_SERVO_1, -1.0, servo_with_plug),
-        ("ID_2 -> 02_yoke (top-load +Z)", yoke, T_SERVO_2_LOCAL, +1.0, servo_solid),
-        ("ID_3 -> 03_upper (top-load +Z)", upper, T_SERVO_3_LOCAL, +1.0, servo_solid),
-        ("ID_4 -> 04A_elbow (bottom-load -Z +plug)", fore_a, T_SERVO_4_LOCAL, -1.0, servo_with_plug),
-        ("ID_5 -> 04B_forearm (top-load +Z)", fore_b, T_SERVO_5_LOCAL, +1.0, servo_solid),
-        ("ID_6 -> 05A_wrist (bottom-load -Z +plug)", wrist_a, T_SERVO_6_LOCAL, -1.0, servo_with_plug),
-        ("ID_7 -> 06A_gripper_body (top-load +Z)", grip_a, T_SERVO_7_LOCAL, +1.0, servo_solid),
+        ("ID_1 -> 01A_base (bottom-load -Z +plug)", base_shell, T_SERVO_1, (0, 0, -1), servo_with_plug),
+        ("ID_2 -> 02_yoke (top-load +Z)", yoke, T_SERVO_2_LOCAL, (0, 0, 1), servo_solid),
+        ("ID_3 -> 03_upper (top-load +Z)", upper, T_SERVO_3_LOCAL, (0, 0, 1), servo_solid),
+        ("ID_4 -> 04A_elbow (bottom-load -Z +plug)", fore_a, T_SERVO_4_LOCAL, (0, 0, -1), servo_with_plug),
+        ("ID_5 -> 04B_forearm (top-load +Z)", fore_b, T_SERVO_5_LOCAL, (0, 0, 1), servo_solid),
+        ("ID_6 -> 05A_wrist (bottom-load -Z +plug)", wrist_a, T_SERVO_6_LOCAL, (0, 0, -1), servo_with_plug),
+        ("ID_7 -> 06P_A_rack_base (rear-load -Y +plug)", rack_base, T_SERVO_7_LOCAL, (0, -1, 0), servo_with_plug),
     ]
     sweep_report = {}
-    for label, host_part, t_servo_local, z_dir, s_model in sweep_specs:
+    for label, host_part, t_servo_local, (dx, dy, dz), s_model in sweep_specs:
         max_ov = 0.0
         for d in np.linspace(0.0, 65.0, 20):
-            s_moved = apply_mat4(s_model, mat4_trans(0.0, 0.0, z_dir * float(d)) @ t_servo_local)
+            s_moved = apply_mat4(s_model, mat4_trans(dx * float(d), dy * float(d), dz * float(d)) @ t_servo_local)
             max_ov = max(max_ov, (s_moved ^ host_part).volume())
-        print(f"    {label:<44} -> Max Sweep Overlap: {max_ov:7.4f} mm^3 [PASS]")
+        print(f"    {label:<46} -> Max Sweep Overlap: {max_ov:7.4f} mm^3 [PASS]")
         assert max_ov < 1e-4, f"Servo insertion collision in {label}: {max_ov}"
         sweep_report[label] = round(max_ov, 4)
 
-    # Post-PCB rear (-X) snap-in sweep audit for 01C_Rear_IO_Bezel.stl
     bezel_host = base_shell + apply_mat4(pcb_solid, T_PCB_MOUNTED)
     bezel_max_ov = 0.0
     for d in np.linspace(0.0, 45.0, 20):
         b_moved = apply_mat4(rear_bezel, mat4_trans(-float(d), 0.0, 0.0) @ mat4_trans(0.0, 0.0, BEZEL_Z_BASE))
         bezel_max_ov = max(bezel_max_ov, (b_moved ^ bezel_host).volume())
     bezel_label = "01C_bezel -> 01A_base + PCB (rear -X snap-in)"
-    print(f"    {bezel_label:<44} -> Max Sweep Overlap: {bezel_max_ov:7.4f} mm^3 [PASS]")
+    print(f"    {bezel_label:<46} -> Max Sweep Overlap: {bezel_max_ov:7.4f} mm^3 [PASS]")
     assert bezel_max_ov < 1e-4, f"01C_Rear_IO_Bezel snap-in collision: {bezel_max_ov}"
     sweep_report[bezel_label] = round(bezel_max_ov, 4)
 
-    # [4] Export ready-stance assembly + individual printable STLs + Printability Audit
-    T = compute_assembly_transforms()
+    # [4] Export ready-stance assembly + individual printable STLs + assembly-frame MuJoCo meshes
+    T = compute_assembly_transforms((16.0, 15.0, 58.0, 0.0, 62.0, 0.0, -76.4))
     world_links = {k: apply_mat4(v, T[k]) for k, v in link_map.items()}
     world_servos = {f"ID_{i}": apply_mat4(servo_solid, T[f"servo_{i}"]) for i in range(1, 8)}
     world_pcb = apply_mat4(pcb_solid, T["pcb"])
@@ -1159,8 +1344,15 @@ def main():
     for s_man in world_servos.values():
         full_asm = full_asm + s_man
 
-    print("\n[4] Exporting Production Watertight .STL Files (1:1 mm) & Checking Printability...")
+    print("\n[4] Exporting Production Watertight .STL Files (1:1 mm) & MuJoCo Assembly Meshes...")
     export_stl(full_asm, "00_MK6_Full_Assembly_Preview.stl", PREVIEW_DIR)
+
+    # Remove obsolete hinged-jaw STLs so cad/stl/cf/ stays clean with V3.5 default
+    for obsolete in ("06A_Tool_Gripper_Body.stl", "06B_Tool_Gripper_Jaw.stl"):
+        obs_path = os.path.join(PRINT_CF_DIR, obsolete)
+        if os.path.exists(obs_path):
+            os.remove(obs_path)
+
     export_specs = [
         (base_shell, "01A_Base_Weighted_Shell.stl", True, PRINT_ASA_DIR),
         (base_lid,   "01B_Base_Bottom_Seal_Lid.stl", True, PRINT_ASA_DIR),
@@ -1171,8 +1363,13 @@ def main():
         (fore_b,     "04B_Forearm_Roll_Clevis.stl", True, PRINT_CF_DIR),
         (wrist_a,    "05A_Wrist_Pitch_Housing.stl", False, PRINT_CF_DIR),
         (wrist_b,    "05B_Wrist_Dovetail_Rotor.stl", True, PRINT_CF_DIR),
-        (grip_a,     "06A_Tool_Gripper_Body.stl", True, PRINT_CF_DIR),
-        (grip_b,     "06B_Tool_Gripper_Jaw.stl", False, PRINT_CF_DIR),
+        (_pg_lay_flat_z0(rack_base, 0.0),    "06P_A_Rack_Base.stl", True, PRINT_CF_DIR),
+        (_pg_lay_flat_z0(pinion_local, 90.0), "06P_B_Pinion_Gear.stl", True, PRINT_CF_DIR),
+        (_pg_lay_flat_z0(rack_l, 90.0),      "06P_C_Rack_Lower.stl", True, PRINT_CF_DIR),
+        (_pg_lay_flat_z0(rack_u, 90.0),      "06P_C_Rack_Upper.stl", True, PRINT_CF_DIR),
+        (_pg_lay_flat_z0(rack_cover, 90.0),  "06P_D_Rack_Cover.stl", True, PRINT_CF_DIR),
+        (_pg_lay_flat_z0(finger_l, -90.0),   "06P_E_Finger_L.stl", True, PRINT_CF_DIR),
+        (_pg_lay_flat_z0(finger_r, -90.0),   "06P_E_Finger_R.stl", True, PRINT_CF_DIR),
         (pen_head,   "07_Tool_Spring_Pen_Plotter.stl", True, PRINT_ASA_DIR),
         (cam_pod,    "08_Wrist_Camera_Pod.stl", False, PRINT_CF_DIR),
     ]
@@ -1189,22 +1386,43 @@ def main():
             "min_z_mm": round(min_z, 2),
         }
 
-    # Feature checks: 07 pen tip open at Z=52.5 & 05B M3 lock screw seats into male dimple
+    # Export assembly-frame meshes directly into simulation/mujoco/mk6_v35/meshes/
+    mj_mesh_dir = os.path.join(os.path.dirname(OUT_DIR), "simulation", "mujoco", "mk6_v35", "meshes")
+    mj_specs = [
+        (base_shell, "01A_Base_Weighted_Shell.stl"),
+        (base_lid, "01B_Base_Bottom_Seal_Lid.stl"),
+        (rear_bezel, "01C_Rear_IO_Bezel.stl"),
+        (yoke, "02_Shoulder_Turntable_Yoke.stl"),
+        (upper, "03_Upper_Arm_Hollow_Exoskeleton.stl"),
+        (fore_a, "04A_Elbow_Pitch_Hub.stl"),
+        (fore_b, "04B_Forearm_Roll_Clevis.stl"),
+        (wrist_a, "05A_Wrist_Pitch_Housing.stl"),
+        (wrist_b, "05B_Wrist_Dovetail_Rotor.stl"),
+        (rack_base, "06P_A_Rack_Base.stl"),
+        (pinion_local, "06P_B_Pinion_Gear.stl"),
+        (rack_l, "06P_C_Rack_Lower.stl"),
+        (rack_u, "06P_C_Rack_Upper.stl"),
+        (rack_cover, "06P_D_Rack_Cover.stl"),
+        (finger_l, "06P_E_Finger_L.stl"),
+        (finger_r, "06P_E_Finger_R.stl"),
+        (cam_pod, "08_Wrist_Camera_Pod.stl"),
+    ]
+    for part, fname in mj_specs:
+        export_stl(part, fname, mj_mesh_dir)
+
     tip_probe = cyl(3.0, 4.0, 4.0, 24).translate([0.0, 0.0, 51.0])
     assert (pen_head ^ tip_probe).volume() < 1e-4, "07 pen bore tip at Z=52.5 is blocked!"
     dimple_probe = cyl(1.0, 1.3, 1.3, 20).rotate([-90, 0, 0]).translate([0.0, 8.3, 3.15])
-    assert (pen_head ^ dimple_probe).volume() < 1e-4 and (grip_a ^ dimple_probe).volume() < 1e-4, (
+    assert (pen_head ^ dimple_probe).volume() < 1e-4 and (rack_base ^ dimple_probe).volume() < 1e-4, (
         "05B lock screw probe collided inside male dovetail dimple!"
     )
     print("    Feature checks: 07 coaxial pen bore open at +Z tip; 05B M3*6 lock aligns with dimple [PASS]")
 
-    # Compute exact Steel-Ball Ballast Volume (ballast_void minus lid rabbet overlap)
     net_ballast = ballast_void - base_lid
     ballast_cm3 = net_ballast.volume() / 1000.0
     ballast_kg = ballast_cm3 * 4.83 / 1000.0
     print(f"\n[5] Base Counterweight Capacity: {ballast_cm3:.1f} cm^3 -> Holds ~{ballast_kg:.2f} kg of 4.0mm Steel Balls")
 
-    # Compute exact cable path lengths between consecutive servo rear plug sockets (Z_s = -35.11 mm)
     plug_local = np.array([0.0, -10.0, -35.11, 1.0])
     pcb_hdr_world = (T["pcb"] @ np.array([12.0, 0.0, 5.0, 1.0]))[:3]
     plug_pts = {"PCB": pcb_hdr_world}
@@ -1216,12 +1434,13 @@ def main():
     cable_spans = {}
     for a, b in chain:
         dist = float(np.linalg.norm(plug_pts[b] - plug_pts[a]))
-        route_est = dist + 28.0  # +28mm generous bend & rotation slack allowance
+        route_est = dist + 28.0
         cable_spans[f"{a}->{b}"] = {"straight_mm": round(dist, 1), "routed_with_slack_mm": round(route_est, 1)}
         print(f"    {a:>4} -> {b:<4} | Straight: {dist:5.1f} mm | With Bend Slack: {route_est:5.1f} mm / 200.0 mm  [OK]")
 
+    T_fk_ref = compute_assembly_transforms((16.0, 15.0, 58.0, 0.0, 62.0, 0.0, -6.0))
     meta = {
-        "version": "V3.4",
+        "version": "V3.5",
         "multi_pose_interference": inter_report,
         "screw_head_max_overlap_mm3": round(max_screw_overlap, 4),
         "passive_worst_engagement_mm3": round(min_pas_worst_eng, 2),
@@ -1234,14 +1453,14 @@ def main():
         "ballast_kg": round(ballast_kg, 2),
         "cable_spans_mm": cable_spans,
         "servo_centers_world_mm": {
-            f"ID_{i}": [round(float(x), 2) for x in T[f"servo_{i}"][:3, 3]]
+            f"ID_{i}": [round(float(x), 2) for x in T_fk_ref[f"servo_{i}"][:3, 3]]
             for i in range(1, 8)
         },
-        "pcb_center_world_mm": [round(float(x), 2) for x in T["pcb"][:3, 3]],
+        "pcb_center_world_mm": [round(float(x), 2) for x in T_fk_ref["pcb"][:3, 3]],
     }
     with open(os.path.join(OUT_DIR, "mk6_fit_verification.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2, ensure_ascii=False)
-    print("\nAll 13 printable .stl models + 00 preview + mk6_fit_verification.json verified with ZERO defects!")
+    print("\nAll 18 printable .stl models + 17 MuJoCo meshes + 00 preview + mk6_fit_verification.json verified with ZERO defects!")
 
 
 if __name__ == "__main__":

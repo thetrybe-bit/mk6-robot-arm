@@ -1,0 +1,201 @@
+<mujoco model="mk6_v35">
+  <compiler angle="radian" meshdir="meshes" autolimits="true"/>
+
+  <default>
+    <default class="mk6_v35">
+      <joint damping="0.06" armature="0.008" frictionloss="0.015"/>
+      <default class="visual">
+        <geom group="2" type="mesh" contype="0" conaffinity="0" density="0" mass="0"/>
+      </default>
+      <default class="collision">
+        <geom group="3" contype="1" conaffinity="1" condim="4"
+              friction="0.8 0.015 0.002" solref="0.005 1"
+              rgba="0.20 0.75 0.35 0.45"/>
+      </default>
+      <default class="jaw_pad">
+        <geom group="3" contype="1" conaffinity="1" condim="4"
+              friction="1.25 0.02 0.002" solref="0.005 1"
+              rgba="0.95 0.55 0.15 0.50"/>
+      </default>
+    </default>
+  </default>
+
+  <asset>
+    <material name="asa_matte" rgba="0.14 0.15 0.17 1" roughness="0.65" metallic="0.05"/>
+    <material name="cf_satin" rgba="0.11 0.12 0.14 1" roughness="0.42" metallic="0.18"/>
+    <material name="bezel_dark" rgba="0.09 0.10 0.12 1" roughness="0.55" metallic="0.10"/>
+    <material name="cam_pod_mat" rgba="0.13 0.14 0.17 1" roughness="0.48" metallic="0.15"/>
+    <material name="servo_metal" rgba="0.18 0.19 0.22 1" roughness="0.35" metallic="0.45"/>
+    <material name="gear_metal" rgba="0.72 0.75 0.80 1" roughness="0.28" metallic="0.65"/>
+    <material name="rack_accent" rgba="0.88 0.44 0.14 1" roughness="0.45" metallic="0.15"/>
+
+    <mesh name="base_shell_vis" file="01A_Base_Weighted_Shell.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="base_lid_vis" file="01B_Base_Bottom_Seal_Lid.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="rear_bezel_vis" file="01C_Rear_IO_Bezel.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="shoulder_yoke_vis" file="02_Shoulder_Turntable_Yoke.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="upper_arm_vis" file="03_Upper_Arm_Hollow_Exoskeleton.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="elbow_hub_vis" file="04A_Elbow_Pitch_Hub.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="forearm_roll_vis" file="04B_Forearm_Roll_Clevis.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="wrist_pitch_vis" file="05A_Wrist_Pitch_Housing.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="wrist_roll_vis" file="05B_Wrist_Dovetail_Rotor.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="rack_base_vis" file="06P_A_Rack_Base.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="rack_cover_vis" file="06P_D_Rack_Cover.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="pinion_gear_vis" file="06P_B_Pinion_Gear.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="rack_lower_vis" file="06P_C_Rack_Lower.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="rack_upper_vis" file="06P_C_Rack_Upper.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="finger_l_vis" file="06P_E_Finger_L.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="finger_r_vis" file="06P_E_Finger_R.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+    <mesh name="wrist_cam_pod_vis" file="08_Wrist_Camera_Pod.stl" scale="0.001 0.001 0.001" inertia="shell"/>
+  </asset>
+
+  <worldbody>
+    <body name="mk6_v35" childclass="mk6_v35">
+      <geom name="base_shell_visual" class="visual" mesh="base_shell_vis" material="asa_matte" pos="0 0 0"/>
+      <geom name="base_lid_visual" class="visual" mesh="base_lid_vis" material="asa_matte" pos="0 0 -0.00005"/>
+      <geom name="rear_bezel_visual" class="visual" mesh="rear_bezel_vis" material="bezel_dark" pos="0 0 0.0078"/>
+      <geom name="base_col" class="collision" type="cylinder" pos="0 0 0.025" size="0.074 0.025" mass="1.25"/>
+
+      <body name="shoulder_yoke" pos="0 0 0.0521">
+        <joint name="j1_base" type="hinge" axis="0 0 1" range="-2.4435 2.4435"/>
+        <geom name="shoulder_yoke_visual" class="visual" mesh="shoulder_yoke_vis" material="cf_satin"/>
+        <geom name="servo_2_proxy_visual" class="visual" type="box" pos="0 0 0.056" size="0.011 0.018 0.019"
+              material="servo_metal"/>
+        <geom name="yoke_col" class="collision" type="box" pos="0 0 0.032" size="0.022 0.024 0.030" mass="0.145"
+              rgba="0.25 0.55 0.90 0.45"/>
+
+        <body name="upper_arm" pos="0 0 0.0560">
+          <joint name="j2_shoulder" type="hinge" axis="0 1 0" range="-1.3090 1.3963"/>
+          <geom name="upper_arm_visual" class="visual" mesh="upper_arm_vis" material="cf_satin"/>
+          <geom name="upper_arm_col" class="collision" type="box" pos="0 0 0.056" size="0.017 0.024 0.054" mass="0.155"
+                rgba="0.25 0.55 0.90 0.45"/>
+
+          <body name="elbow_hub" pos="0 0 0.1120">
+            <joint name="j3_elbow" type="hinge" axis="0 1 0" range="-1.6057 1.7453"/>
+            <geom name="elbow_hub_visual" class="visual" mesh="elbow_hub_vis" material="cf_satin"/>
+            <geom name="elbow_hub_col" class="collision" type="box" pos="-0.016 0 0.034" size="0.030 0.022 0.026"
+                  mass="0.130" rgba="0.25 0.55 0.90 0.45"/>
+
+            <body name="forearm_roll" pos="0 0 0.0596">
+              <joint name="j4_forearm_roll" type="hinge" axis="0 0 1" range="-2.6180 2.6180"/>
+              <geom name="forearm_roll_visual" class="visual" mesh="forearm_roll_vis" material="cf_satin"/>
+              <geom name="forearm_roll_col" class="collision" type="cylinder" pos="0 0 0.034" size="0.020 0.030"
+                    mass="0.120" rgba="0.25 0.55 0.90 0.45"/>
+
+              <body name="wrist_pitch" pos="0 0 0.0640">
+                <joint name="j5_wrist_pitch" type="hinge" axis="0 1 0" range="-1.6057 1.7453"/>
+                <geom name="wrist_pitch_visual" class="visual" mesh="wrist_pitch_vis" material="cf_satin"/>
+                <geom name="wrist_cam_pod_visual" class="visual" mesh="wrist_cam_pod_vis" material="cam_pod_mat"/>
+                <camera name="wrist_cam" pos="-0.049 0 0.0765" xyaxes="0 -1 0 -0.9703 0 0.2419" fovy="62"/>
+                <geom name="wrist_pitch_col" class="collision" type="box" pos="-0.014 0 0.034" size="0.028 0.021 0.025"
+                      mass="0.115" rgba="0.25 0.55 0.90 0.45"/>
+                <geom name="cam_pod_col" class="collision" type="box" pos="-0.045 0 0.064" size="0.016 0.020 0.018"
+                      mass="0.025" rgba="0.25 0.55 0.90 0.45"/>
+
+                <body name="wrist_roll" pos="0 0 0.0596">
+                  <joint name="j6_wrist_roll" type="hinge" axis="0 0 1" range="-2.6180 2.6180"/>
+                  <geom name="wrist_roll_visual" class="visual" mesh="wrist_roll_vis" material="cf_satin"/>
+                  <geom name="wrist_roll_col" class="collision" type="cylinder" pos="0 0 0.006" size="0.021 0.006"
+                        mass="0.025" rgba="0.25 0.55 0.90 0.45"/>
+
+                  <body name="gripper_body" pos="0 0 0.00525">
+                    <geom name="rack_base_visual" class="visual" mesh="rack_base_vis" material="cf_satin"/>
+                    <geom name="rack_cover_visual" class="visual" mesh="rack_cover_vis" material="bezel_dark"/>
+                    <geom name="servo_7_proxy_visual" class="visual" type="box" pos="0 -0.016 0.051"
+                          size="0.012 0.016 0.022" material="servo_metal"/>
+                    <geom name="gripper_cradle_col" class="collision" type="box" pos="0 -0.008 0.052"
+                          size="0.029 0.021 0.032" mass="0.095"/>
+                    <site name="gripper_tcp" group="4" type="sphere" pos="0 0.0156 0.104" size="0.005"
+                          rgba="0.95 0.25 0.25 0.35"/>
+
+                    <body name="gripper_pinion" pos="0 0 0.0635">
+                      <joint name="j7_gripper" type="hinge" axis="0 1 0" range="0.0 2.10"
+                             damping="0.04" armature="0.006" frictionloss="0.01"/>
+                      <geom name="pinion_gear_visual" class="visual" mesh="pinion_gear_vis" material="gear_metal"/>
+                      <geom name="pinion_inertia" class="collision" contype="0" conaffinity="0"
+                            type="cylinder" size="0.0115 0.0020" pos="0 0.0046 0" euler="1.5708 0 0"
+                            mass="0.007" rgba="0.72 0.75 0.80 0.35"/>
+                    </body>
+
+                    <body name="gripper_jaw_left" pos="0 0 0">
+                      <joint name="jaw_left_slide" type="slide" axis="-1 0 0" range="0.0 0.0255"
+                             damping="0.4" armature="0.002" frictionloss="0.02"/>
+                      <geom name="rack_lower_visual" class="visual" mesh="rack_lower_vis" material="rack_accent"/>
+                      <geom name="finger_l_visual" class="visual" mesh="finger_l_vis" material="cf_satin"/>
+                      <geom name="gripper_jaw_l_pad_col" class="jaw_pad" type="box" pos="-0.00345 0.0156 0.103"
+                            size="0.00325 0.0048 0.012" mass="0.014"/>
+                    </body>
+
+                    <body name="gripper_jaw_right" pos="0 0 0">
+                      <joint name="jaw_right_slide" type="slide" axis="1 0 0" range="0.0 0.0255"
+                             damping="0.4" armature="0.002" frictionloss="0.02"/>
+                      <geom name="rack_upper_visual" class="visual" mesh="rack_upper_vis" material="rack_accent"/>
+                      <geom name="finger_r_visual" class="visual" mesh="finger_r_vis" material="cf_satin"/>
+                      <geom name="gripper_jaw_r_pad_col" class="jaw_pad" type="box" pos="0.00345 0.0156 0.103"
+                            size="0.00325 0.0048 0.012" mass="0.014"/>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <contact>
+    <exclude name="ex_base_yoke" body1="mk6_v34" body2="shoulder_yoke"/>
+    <exclude name="ex_yoke_upper" body1="shoulder_yoke" body2="upper_arm"/>
+    <exclude name="ex_upper_elbow" body1="upper_arm" body2="elbow_hub"/>
+    <exclude name="ex_elbow_forearm" body1="elbow_hub" body2="forearm_roll"/>
+    <exclude name="ex_forearm_wrist_p" body1="forearm_roll" body2="wrist_pitch"/>
+    <exclude name="ex_wrist_p_roll" body1="wrist_pitch" body2="wrist_roll"/>
+    <exclude name="ex_wrist_p_grip_body" body1="wrist_pitch" body2="gripper_body"/>
+    <exclude name="ex_wrist_p_grip_pin" body1="wrist_pitch" body2="gripper_pinion"/>
+    <exclude name="ex_wrist_p_jaw_l" body1="wrist_pitch" body2="gripper_jaw_left"/>
+    <exclude name="ex_wrist_p_jaw_r" body1="wrist_pitch" body2="gripper_jaw_right"/>
+    <exclude name="ex_wrist_r_grip_body" body1="wrist_roll" body2="gripper_body"/>
+    <exclude name="ex_wrist_r_grip_pin" body1="wrist_roll" body2="gripper_pinion"/>
+    <exclude name="ex_wrist_r_jaw_l" body1="wrist_roll" body2="gripper_jaw_left"/>
+    <exclude name="ex_wrist_r_jaw_r" body1="wrist_roll" body2="gripper_jaw_right"/>
+    <exclude name="ex_grip_body_pin" body1="gripper_body" body2="gripper_pinion"/>
+    <exclude name="ex_grip_body_jaw_l" body1="gripper_body" body2="gripper_jaw_left"/>
+    <exclude name="ex_grip_body_jaw_r" body1="gripper_body" body2="gripper_jaw_right"/>
+    <exclude name="ex_pin_jaw_l" body1="gripper_pinion" body2="gripper_jaw_left"/>
+    <exclude name="ex_pin_jaw_r" body1="gripper_pinion" body2="gripper_jaw_right"/>
+    <exclude name="ex_jaw_l_jaw_r" body1="gripper_jaw_left" body2="gripper_jaw_right"/>
+  </contact>
+
+  <equality>
+    <joint name="eq_pinion_jaw_l" joint1="jaw_left_slide" joint2="j7_gripper"
+           polycoef="0 0.012 0 0 0" solref="0.003 1" solimp="0.98 0.995 0.001"/>
+    <joint name="eq_pinion_jaw_r" joint1="jaw_right_slide" joint2="j7_gripper"
+           polycoef="0 0.012 0 0 0" solref="0.003 1" solimp="0.98 0.995 0.001"/>
+  </equality>
+
+  <actuator>
+    <position name="act_j1_base" joint="j1_base" kp="22" dampratio="1.0" forcerange="-2.35 2.35"
+              ctrllimited="true" ctrlrange="-2.4435 2.4435"/>
+    <position name="act_j2_shoulder" joint="j2_shoulder" kp="22" dampratio="1.0" forcerange="-2.35 2.35"
+              ctrllimited="true" ctrlrange="-1.3090 1.3963"/>
+    <position name="act_j3_elbow" joint="j3_elbow" kp="22" dampratio="1.0" forcerange="-2.35 2.35"
+              ctrllimited="true" ctrlrange="-1.6057 1.7453"/>
+    <position name="act_j4_forearm_roll" joint="j4_forearm_roll" kp="22" dampratio="1.0" forcerange="-2.35 2.35"
+              ctrllimited="true" ctrlrange="-2.6180 2.6180"/>
+    <position name="act_j5_wrist_pitch" joint="j5_wrist_pitch" kp="22" dampratio="1.0" forcerange="-2.35 2.35"
+              ctrllimited="true" ctrlrange="-1.6057 1.7453"/>
+    <position name="act_j6_wrist_roll" joint="j6_wrist_roll" kp="22" dampratio="1.0" forcerange="-2.35 2.35"
+              ctrllimited="true" ctrlrange="-2.6180 2.6180"/>
+    <!-- J7 capped to 22% of ST-3215 (2.94 N·m) = 0.65 N·m (~6.6 kg·cm); 0 rad = closed, 2.0833 rad = 50 mm parallel gap -->
+    <position name="act_j7_gripper" joint="j7_gripper" kp="8" dampratio="1.0" forcerange="-0.65 0.65"
+              ctrllimited="true" ctrlrange="0.0 2.0833"/>
+  </actuator>
+
+  <sensor>
+    <jointpos name="sens_j2_pos" joint="j2_shoulder"/>
+    <jointpos name="sens_j7_pos" joint="j7_gripper"/>
+    <actuatorfrc name="sens_j2_torque" actuator="act_j2_shoulder"/>
+    <actuatorfrc name="sens_j7_torque" actuator="act_j7_gripper"/>
+    <framepos name="tcp_pos" objtype="site" objname="gripper_tcp"/>
+  </sensor>
+</mujoco>

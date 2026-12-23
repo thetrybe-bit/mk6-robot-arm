@@ -735,8 +735,8 @@ class ArmController(ServoToolsMixin, MotionMixin, TeachPlotMixin, PS5Mixin):
 
                     # Layer 2: 50Hz Gripper Force-Feedback Soft-Stop Clutch (ID 7)
                     if self.torque_enabled and not self.gripper_cal.get("active") and self.telemetry[6].get("online"):
-                        close_deg = float(self.cfg.get("gripper_close_deg", 2.0))
-                        open_deg = float(self.cfg.get("gripper_open_deg", -40.0))
+                        close_deg = float(self.cfg.get("gripper_close_deg", 0.0))
+                        open_deg = float(self.cfg.get("gripper_open_deg", -119.4))
                         close_dir = 1.0 if close_deg >= open_deg else -1.0
                         diff_toward_close = (float(self.goal_angles[6]) - float(self.angles[6])) * close_dir
                         cmd_closing = (

@@ -1,6 +1,6 @@
-# 3D Printing Guide — Project MK-VI V3.4
+# 3D Printing Guide — Project MK-VI V3.5
 
-All 13 printable `.stl` files in [`cad/stl/`](../cad/stl/) are exported at **1:1 millimeter (mm)** scale and verified to be watertight, single-component manifolds (`mk6_fit_verification.json`). Print **1 copy** of each file (`01C_Rear_IO_Bezel.stl` is an optional aesthetic snap-in rear cover; `08_Wrist_Camera_Pod.stl` is optional for wrist vision).
+All 18 printable `.stl` files in [`cad/stl/`](../cad/stl/) are exported at **1:1 millimeter (mm)** scale and verified to be watertight, single-component manifolds (`mk6_fit_verification.json`). Print **1 copy** of each file (`01C_Rear_IO_Bezel.stl` is an optional aesthetic snap-in rear cover; `08_Wrist_Camera_Pod.stl` is optional for wrist vision). All 7 **V3.5 Slim Parallel Gripper** (`06P_*`) parts are pre-oriented flat on `Z=0`!
 
 - **Estimated total filament**: **~730–780 g** (with 4 wall loops, 25% Gyroid infill, and tree supports). Prepare a 1 kg spool.
 
@@ -41,8 +41,13 @@ All 13 printable `.stl` files in [`cad/stl/`](../cad/stl/) are exported at **1:1
 | `04B_Forearm_Roll_Clevis.stl` | `cf/` | `43.0 × 43.0 × 76.3` | `35.2` | Flat as-is (`Z=0`). |
 | `05A_Wrist_Pitch_Housing.stl` | `cf/` | `68.3 × 50.3 × 73.7` | `51.5` | **Print UPSIDE-DOWN** (same as `04A`); includes twin side M3×6 mounts for `08` camera pod. |
 | `05B_Wrist_Dovetail_Rotor.stl` | `cf/` | `42.0 × 42.0 × 12.4` | `10.9` | Flat as-is (`Z=0`), `0.16 mm` layer height recommended. |
-| `06A_Tool_Gripper_Body.stl` | `cf/` | `44.0 × 40.0 × 108.5` | `48.3` | Flat as-is (`Z=0`); support under overhang above male dovetail. |
-| `06B_Tool_Gripper_Jaw.stl` | `cf/` | `33.5 × 50.3 × 59.0` | `16.6` | **Lay on side** (outer clevis ear flat on bed, same as `03`). |
+| `06P_A_Rack_Base.stl` | `cf/` | `58.0 × 44.5 × 90.8` | — | Upright (`Z=0`); tree support under servo pocket lip only. Drop-in replacement on `05B`. |
+| `06P_B_Pinion_Gear.stl` | `cf/` | `27.0 × 27.0 × 4.0` | — | Flat (`Z=0`), **`0.16 mm` layer height**, zero supports. `m=1.5 mm, Z=16`. |
+| `06P_C_Rack_Lower.stl` | `cf/` | `47.0 × 14.1 × 4.5` | — | Flat (`Z=0`), **`0.16 mm` layer height**, zero supports. |
+| `06P_C_Rack_Upper.stl` | `cf/` | `47.0 × 14.1 × 4.5` | — | Flat (`Z=0`), **`0.16 mm` layer height**, zero supports. |
+| `06P_D_Rack_Cover.stl` | `cf/` | `58.0 × 27.8 × 2.8` | — | Flat (`Z=0`), zero supports. `Ø22.6 mm` open spinning-pinion viewport. |
+| `06P_E_Finger_L.stl` | `cf/` | `13.6 × 73.5 × 13.1` | — | Flat (`Z=0`), zero supports. |
+| `06P_E_Finger_R.stl` | `cf/` | `13.6 × 37.0 × 13.1` | — | Flat (`Z=0`), zero supports. |
 | `08_Wrist_Camera_Pod.stl` *(optional)* | `cf/` | `42.8 × 42.8 × 45.0` | `13.6` | **Lay flat on saddle side flank or front visor**; tree supports (`On build plate only`). Bolts onto `05A` with 2× `M3×6` **or** clamps via twin zip-tie grooves without reprinting `05A`. |
 
 ---
